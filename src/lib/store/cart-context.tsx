@@ -38,33 +38,64 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('giftart_cart', JSON.stringify(cart));
   }, [cart]);
 
+  const buildCartItemKey = (item: {
+    id: string;
+    variantId?: string;
+    selectedDesign?: string;
+    selectedColor?: string;
+    selectedCapacity?: string;
+    selectedSize?: string;
+    personalizationOption?: string;
+    personalizationName?: string;
+  }) =>
+    [
+      item.id,
+      item.variantId || item.selectedDesign || '',
+      item.selectedColor || '',
+      item.selectedCapacity || item.selectedSize || '',
+      item.personalizationOption || '',
+      item.personalizationName || ''
+    ].join('-');
+
   const addToCart = (product: Product, quantity: number, options?: Partial<CartItem>) => {
     setCart(prev => {
-      const itemKey = options?.cartItemId || `${product.id}-${options?.selectedColor || ''}-${options?.selectedCapacity || options?.selectedSize || ''}-${options?.personalizationName || ''}`;
-      const existingItemIndex = prev.findIndex(item => 
-        (item.cartItemId || `${item.id}-${item.selectedColor || ''}-${item.selectedCapacity || item.selectedSize || ''}-${item.personalizationName || ''}`) === itemKey
+      const itemKey = options?.cartItemId || buildCartItemKey({
+        id: product.id,
+        variantId: options?.variantId,
+        selectedDesign: options?.selectedDesign,
+        selectedColor: options?.selectedColor,
+        selectedCapacity: options?.selectedCapacity,
+        selectedSize: options?.selectedSize,
+        personalizationOption: options?.personalizationOption,
+        personalizationName: options?.personalizationName
+      });
+      const existingItemIndex = prev.findIndex(item =>
+        (item.cartItemId || buildCartItemKey(item)) === itemKey
       );
 
       if (existingItemIndex > -1) {
         const newCart = [...prev];
-        newCart[existingItemIndex].quantity += quantity;
+        newCart[existingItemIndex] = {
+          ...newCart[existingItemIndex],
+          quantity: newCart[existingItemIndex].quantity + quantity
+        };
         return newCart;
       }
 
-      const effectivePrice = options?.variantPrice || product.price;
+      const effectivePrice = options?.variantPrice ?? product.price;
       const effectiveImage = options?.variantImage || product.image;
       const effectiveGstType = options?.gstType || product.gstType || 'percentage';
       const effectiveGstRate = options?.gstRate !== undefined ? Number(options.gstRate) : (product.gstRate !== undefined ? Number(product.gstRate) : 0);
 
       return [...prev, {
         ...product,
+        ...options,
         price: effectivePrice,
         image: effectiveImage,
         cartItemId: itemKey,
         quantity,
         gstType: effectiveGstType,
-        gstRate: effectiveGstRate,
-        ...options
+        gstRate: effectiveGstRate
       }];
     });
   };

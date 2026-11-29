@@ -170,8 +170,11 @@ export default function OrderTrackingPage() {
             <div className="space-y-4">
                {order.items?.map((item: any, i: number) => (
                  <div key={i} className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-slate-600">{item.qty}x {item.name}</span>
-                    <span className="font-black text-slate-800">₹{item.price.toLocaleString()}</span>
+                    <span className="font-bold text-slate-600">
+                      {item.qty ?? item.quantity ?? 1}x {item.name}
+                      {item.selectedDesign ? ` (Design: ${item.selectedDesign})` : ''}
+                    </span>
+                    <span className="font-black text-slate-800">₹{((item.price || 0) * (item.qty ?? item.quantity ?? 1)).toLocaleString()}</span>
                  </div>
                ))}
                <div className="pt-4 border-t border-slate-50 flex justify-between items-end">

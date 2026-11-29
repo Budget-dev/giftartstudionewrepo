@@ -19,12 +19,14 @@ import {
   Maximize2,
   Crop,
   Upload,
-  CheckCircle2
+  CheckCircle2,
+  Type
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
@@ -46,9 +48,15 @@ import {
 } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Banner, BannerLayoutStyle, ImageTransform } from '@/lib/types';
+import { Banner, BannerLayoutStyle, BannerOverlayConfig, ImageTransform } from '@/lib/types';
 import { compressImageFile, getImageTransformStyle, getOptimizedImageUrl } from '@/lib/image-optimizer';
 import { HeroTornPaper } from '@/components/ui/hero-torn-paper';
+import {
+  BannerOverlay,
+  BANNER_FONT_OPTIONS,
+  DEFAULT_BANNER_OVERLAY,
+  BANNER_OVERLAY_PRESETS
+} from '@/components/ui/banner-overlay';
 import { ImageTransformEditor } from '@/components/admin/image-transform-editor';
 
 type BannerPlacement = 'hero' | 'collection' | 'seasonal';
@@ -169,6 +177,11 @@ export default function AdminBannersPage() {
   const [mobileStyle, setMobileStyle] = useState<BannerLayoutStyle>(DEFAULT_MOBILE_STYLE);
   const [desktopTransform, setDesktopTransform] = useState<ImageTransform>(DEFAULT_TRANSFORM);
   const [mobileTransform, setMobileTransform] = useState<ImageTransform>(DEFAULT_TRANSFORM);
+  const [overlay, setOverlay] = useState<BannerOverlayConfig>({ ...DEFAULT_BANNER_OVERLAY });
+
+  const updateOverlay = <K extends keyof BannerOverlayConfig>(key: K, val: BannerOverlayConfig[K]) => {
+    setOverlay(prev => ({ ...prev, [key]: val }));
+  };
 
   const bannersQuery = useMemo(() => {
     if (!db) return null;
@@ -193,6 +206,7 @@ export default function AdminBannersPage() {
       desktopTransform: doc.desktopTransform || { ...DEFAULT_TRANSFORM },
       mobileTransform: doc.mobileTransform || { ...DEFAULT_TRANSFORM },
       tornPaperBottom: doc.tornPaperBottom !== false,
+      overlay: doc.overlay ? { ...DEFAULT_BANNER_OVERLAY, ...doc.overlay } : undefined,
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt
     })).sort((a, b) => a.order - b.order);
@@ -215,6 +229,7 @@ export default function AdminBannersPage() {
     setMobileStyle({ ...DEFAULT_MOBILE_STYLE });
     setDesktopTransform({ ...DEFAULT_TRANSFORM });
     setMobileTransform({ ...DEFAULT_TRANSFORM });
+    setOverlay({ ...DEFAULT_BANNER_OVERLAY });
     setAdjustTab('desktop');
     setEditingBanner(null);
   };
@@ -238,6 +253,7 @@ export default function AdminBannersPage() {
     setMobileStyle({ ...DEFAULT_MOBILE_STYLE, ...(banner.mobileStyle || {}) });
     setDesktopTransform({ ...DEFAULT_TRANSFORM, ...(banner.desktopTransform || {}) });
     setMobileTransform({ ...DEFAULT_TRANSFORM, ...(banner.mobileTransform || {}) });
+    setOverlay({ ...DEFAULT_BANNER_OVERLAY, ...(banner.overlay || {}) });
     setAdjustTab('desktop');
     setIsDialogOpen(true);
   };
@@ -290,6 +306,14 @@ export default function AdminBannersPage() {
         mobileStyle,
         desktopTransform,
         mobileTransform,
+        overlay: {
+          ...overlay,
+          enabled: Boolean(overlay.enabled),
+          heading: (overlay.heading || '').trim(),
+          subtitle: (overlay.subtitle || '').trim(),
+          ctaText: (overlay.ctaText || '').trim(),
+          ctaLink: (overlay.ctaLink || '').trim(),
+        },
         updatedAt: serverTimestamp()
       };
 
@@ -541,8 +565,10 @@ export default function AdminBannersPage() {
                 )}
 
                 {activePlacementTab === 'hero' && b.tornPaperBottom !== false && (
-                  <HeroTornPaper className="absolute -bottom-[1px] left-0 right-0 scale-y-75 origin-bottom" />
+                  <HeroTornPaper className="absolute -bottom-[1px] left-0 right-0 scale-y-75 origin-bottom z-20" />
                 )}
+
+                <BannerOverlay overlay={b.overlay} fallbackLink={b.linkUrl} compact className="z-10" />
 
                 {/* Badges Overlay */}
                 <div className="absolute top-3 left-3 flex items-center gap-2 z-20">
@@ -796,6 +822,337 @@ export default function AdminBannersPage() {
                     </button>
                   </div>
                 </div>
+
+                {/* Text, Subtitle, Font & Photoshop Glow Studio */}
+                <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-50 via-white to-pink-50/60 border border-purple-200 space-y-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-black text-purple-950 flex items-center gap-1.5">
+                        <Type className="w-3.5 h-3.5 text-purple-600" />
+                        <span>Banner Text, Subtitle, CTA &amp; Glow Studio</span>
+                      </p>
+                      <p className="text-[10px] text-slate-500 mt-0.5">
+                        Add custom heading, subtitle &amp; CTA button with Photoshop-style font, colour &amp; outer glow.
+                      </p>
+                    </div>
+                    <Switch
+                      checked={Boolean(overlay.enabled)}
+                      onCheckedChange={(checked) => updateOverlay('enabled', checked)}
+                    />
+                  </div>
+
+                  {overlay.enabled && (
+                    <div className="space-y-3 pt-3 border-t border-purple-100">
+                      {/* Quick Style Presets */}
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-bold text-slate-500 uppercase">Quick Studio Presets:</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {BANNER_OVERLAY_PRESETS.map((preset) => (
+                            <button
+                              key={preset.name}
+                              type="button"
+                              onClick={() => setOverlay(prev => ({ ...prev, ...preset.patch }))}
+                              className="px-2.5 py-1 rounded-lg bg-white hover:bg-purple-100 border border-purple-200 text-[10px] font-bold text-purple-800 transition-colors"
+                            >
+                              <Sparkles className="w-2.5 h-2.5 inline mr-1 text-purple-600" />
+                              {preset.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Heading, Subtitle, CTA Text & Link */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="space-y-1 sm:col-span-2">
+                          <Label className="text-[11px] font-bold text-slate-700">Banner Heading / Title</Label>
+                          <Input
+                            value={overlay.heading || ''}
+                            onChange={(e) => updateOverlay('heading', e.target.value)}
+                            placeholder="e.g. Magical Personalized Gifts"
+                            className="h-9 rounded-xl text-xs bg-white font-bold"
+                          />
+                        </div>
+                        <div className="space-y-1 sm:col-span-2">
+                          <Label className="text-[11px] font-bold text-slate-700">Subtitle / Offer Line</Label>
+                          <Input
+                            value={overlay.subtitle || ''}
+                            onChange={(e) => updateOverlay('subtitle', e.target.value)}
+                            placeholder="e.g. Custom names printed with love • Free delivery"
+                            className="h-9 rounded-xl text-xs bg-white"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-bold text-slate-700">CTA Button Text (Optional)</Label>
+                          <Input
+                            value={overlay.ctaText || ''}
+                            onChange={(e) => updateOverlay('ctaText', e.target.value)}
+                            placeholder="e.g. Explore Collection (blank = hidden)"
+                            className="h-9 rounded-xl text-xs bg-white font-bold"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-bold text-slate-700">CTA Button Link</Label>
+                          <Input
+                            value={overlay.ctaLink || ''}
+                            onChange={(e) => updateOverlay('ctaLink', e.target.value)}
+                            placeholder="/shop or /collections"
+                            className="h-9 rounded-xl text-xs bg-white"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Font Family, Weight, Italic, Alignment, Backdrop */}
+                      <div className="grid grid-cols-2 gap-2.5 text-xs">
+                        <div className="space-y-1 col-span-2 sm:col-span-1">
+                          <Label className="text-[11px] font-bold text-slate-700">Font Family</Label>
+                          <select
+                            value={overlay.fontFamily || BANNER_FONT_OPTIONS[0].value}
+                            onChange={(e) => updateOverlay('fontFamily', e.target.value)}
+                            className="w-full h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
+                          >
+                            {BANNER_FONT_OPTIONS.map((f) => (
+                              <option key={f.label} value={f.value}>{f.label}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="space-y-1 col-span-2 sm:col-span-1">
+                          <Label className="text-[11px] font-bold text-slate-700">Weight &amp; Style</Label>
+                          <div className="flex gap-1.5">
+                            <select
+                              value={overlay.fontWeight || '900'}
+                              onChange={(e) => updateOverlay('fontWeight', e.target.value as any)}
+                              className="flex-1 h-9 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold"
+                            >
+                              <option value="500">Medium</option>
+                              <option value="700">Bold</option>
+                              <option value="900">Extra Black</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => updateOverlay('italic', !overlay.italic)}
+                              className={cn(
+                                "h-9 px-3 rounded-xl border text-xs font-black italic",
+                                overlay.italic ? "bg-purple-600 text-white border-purple-600" : "bg-white text-slate-600 border-slate-200"
+                              )}
+                              title="Italic style"
+                            >
+                              I
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-bold text-slate-700">Horizontal Align</Label>
+                          <select
+                            value={overlay.textAlign || 'center'}
+                            onChange={(e) => updateOverlay('textAlign', e.target.value as any)}
+                            className="w-full h-9 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold"
+                          >
+                            <option value="left">Left</option>
+                            <option value="center">Center</option>
+                            <option value="right">Right</option>
+                          </select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-bold text-slate-700">Vertical Position</Label>
+                          <select
+                            value={overlay.verticalAlign || 'center'}
+                            onChange={(e) => updateOverlay('verticalAlign', e.target.value as any)}
+                            className="w-full h-9 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold"
+                          >
+                            <option value="top">Top</option>
+                            <option value="center">Middle</option>
+                            <option value="bottom">Bottom</option>
+                          </select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-bold text-slate-700">Backdrop Contrast</Label>
+                          <select
+                            value={overlay.backdropStyle || 'gradient'}
+                            onChange={(e) => updateOverlay('backdropStyle', e.target.value as any)}
+                            className="w-full h-9 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold"
+                          >
+                            <option value="none">Transparent (None)</option>
+                            <option value="gradient">Soft Dark Gradient</option>
+                            <option value="dark-blur">Dark Glass Card</option>
+                            <option value="light-blur">Light Frosted Card</option>
+                          </select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-bold text-slate-700">CTA Shape</Label>
+                          <select
+                            value={overlay.ctaBorderRadius || 'pill'}
+                            onChange={(e) => updateOverlay('ctaBorderRadius', e.target.value as any)}
+                            className="w-full h-9 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold"
+                          >
+                            <option value="pill">Pill (Rounded Full)</option>
+                            <option value="rounded">Rounded Box</option>
+                            <option value="square">Sharp Square</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Sliders: Title Size, Subtitle Size, Letter Spacing */}
+                      <div className="grid grid-cols-3 gap-2 pt-1 border-t border-purple-100">
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[10px] font-bold text-slate-600">
+                            <span>Title Size</span>
+                            <span>{overlay.titleSize || 52}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={20}
+                            max={96}
+                            step={2}
+                            value={overlay.titleSize || 52}
+                            onChange={(e) => updateOverlay('titleSize', Number(e.target.value))}
+                            className="w-full accent-purple-600"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[10px] font-bold text-slate-600">
+                            <span>Subtitle</span>
+                            <span>{overlay.subtitleSize || 18}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={12}
+                            max={36}
+                            step={1}
+                            value={overlay.subtitleSize || 18}
+                            onChange={(e) => updateOverlay('subtitleSize', Number(e.target.value))}
+                            className="w-full accent-purple-600"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[10px] font-bold text-slate-600">
+                            <span>Tracking</span>
+                            <span>{overlay.letterSpacing || 0}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={-2}
+                            max={12}
+                            step={1}
+                            value={overlay.letterSpacing || 0}
+                            onChange={(e) => updateOverlay('letterSpacing', Number(e.target.value))}
+                            className="w-full accent-purple-600"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Photoshop-Style Colours + Outer Glow + Drop Shadow */}
+                      <div className="p-3 rounded-xl bg-white border border-purple-100 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-black text-slate-800">Photoshop Glow, Colours &amp; Shadow</span>
+                          <label className="flex items-center gap-1.5 text-[11px] font-bold text-purple-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(overlay.glowEnabled)}
+                              onChange={(e) => updateOverlay('glowEnabled', e.target.checked)}
+                              className="accent-purple-600"
+                            />
+                            <span>Outer Glow</span>
+                          </label>
+                        </div>
+
+                        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                          <label className="flex flex-col items-center gap-1 text-[9px] font-bold text-slate-600">
+                            <input
+                              type="color"
+                              value={overlay.titleColor || '#ffffff'}
+                              onChange={(e) => updateOverlay('titleColor', e.target.value)}
+                              className="w-8 h-8 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white"
+                            />
+                            <span>Heading</span>
+                          </label>
+                          <label className="flex flex-col items-center gap-1 text-[9px] font-bold text-slate-600">
+                            <input
+                              type="color"
+                              value={overlay.subtitleColor || '#f8fafc'}
+                              onChange={(e) => updateOverlay('subtitleColor', e.target.value)}
+                              className="w-8 h-8 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white"
+                            />
+                            <span>Subtitle</span>
+                          </label>
+                          <label className="flex flex-col items-center gap-1 text-[9px] font-bold text-purple-700">
+                            <input
+                              type="color"
+                              value={overlay.glowColor || '#a855f7'}
+                              onChange={(e) => updateOverlay('glowColor', e.target.value)}
+                              className="w-8 h-8 rounded-lg border border-purple-300 cursor-pointer p-0.5 bg-white"
+                            />
+                            <span>Text Glow</span>
+                          </label>
+                          <label className="flex flex-col items-center gap-1 text-[9px] font-bold text-slate-600">
+                            <input
+                              type="color"
+                              value={overlay.ctaBgColor || '#ffffff'}
+                              onChange={(e) => updateOverlay('ctaBgColor', e.target.value)}
+                              className="w-8 h-8 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white"
+                            />
+                            <span>CTA Bg</span>
+                          </label>
+                          <label className="flex flex-col items-center gap-1 text-[9px] font-bold text-slate-600">
+                            <input
+                              type="color"
+                              value={overlay.ctaTextColor || '#4c1d95'}
+                              onChange={(e) => updateOverlay('ctaTextColor', e.target.value)}
+                              className="w-8 h-8 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white"
+                            />
+                            <span>CTA Text</span>
+                          </label>
+                          <label className="flex flex-col items-center gap-1 text-[9px] font-bold text-purple-700">
+                            <input
+                              type="color"
+                              value={overlay.ctaGlowColor || '#e879f9'}
+                              onChange={(e) => updateOverlay('ctaGlowColor', e.target.value)}
+                              className="w-8 h-8 rounded-lg border border-purple-300 cursor-pointer p-0.5 bg-white"
+                            />
+                            <span>CTA Glow</span>
+                          </label>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3 pt-1">
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[10px] font-bold text-slate-600">
+                              <span>Glow Spread</span>
+                              <span>{overlay.glowIntensity ?? 18}px</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={45}
+                              step={1}
+                              value={overlay.glowIntensity ?? 18}
+                              onChange={(e) => updateOverlay('glowIntensity', Number(e.target.value))}
+                              className="w-full accent-purple-600"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[10px] font-bold text-slate-600">
+                              <span>Drop Shadow</span>
+                              <span>{overlay.shadowStrength ?? 10}px</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={28}
+                              step={1}
+                              value={overlay.shadowStrength ?? 10}
+                              onChange={(e) => updateOverlay('shadowStrength', Number(e.target.value))}
+                              className="w-full accent-purple-600"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* RIGHT COLUMN: Live Template Preview + Crop/CSS Adjustment Panel */}
@@ -913,8 +1270,15 @@ export default function AdminBannersPage() {
                               </div>
                             )}
                             {placement === 'hero' && tornPaperBottom && (
-                              <HeroTornPaper className="absolute -bottom-[1px] left-0 right-0 scale-y-50 origin-bottom" />
+                              <HeroTornPaper className="absolute -bottom-[1px] left-0 right-0 scale-y-50 origin-bottom z-20" />
                             )}
+                            <BannerOverlay
+                              overlay={overlay}
+                              fallbackLink={linkUrl}
+                              isMobile={isMobileTab}
+                              compact
+                              className="z-10"
+                            />
                           </div>
                         </div>
                       </div>

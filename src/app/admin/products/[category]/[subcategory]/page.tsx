@@ -11,14 +11,15 @@ import {
   ArrowLeft, 
   Loader2, 
   ExternalLink,
-  Package
+  Package,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { ProductFormDialog } from '@/components/admin/product-form-dialog';
 
 export default function SubcategoryProductsPage({ params }: { params: Promise<{ category: string; subcategory: string }> }) {
   const resolvedParams = use(params);
@@ -29,8 +30,6 @@ export default function SubcategoryProductsPage({ params }: { params: Promise<{ 
   const { toast } = useToast();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<any>(null);
 
   // Query products matching this category and subcategory from Firestore
   const productsQuery = useMemo(() => {
@@ -54,16 +53,18 @@ export default function SubcategoryProductsPage({ params }: { params: Promise<{ 
     );
   }, [products, searchTerm]);
 
-  // Open Add Dialog
-  const handleOpenAdd = () => {
-    setEditingProduct(null);
-    setIsAddOpen(true);
-  };
-
-  // Open Edit Dialog
-  const handleOpenEdit = (p: any) => {
-    setEditingProduct(p);
-    setIsAddOpen(true);
+  const handleTogglePublish = async (p: any) => {
+    if (!db) return;
+    const nextPublished = p.isPublished === false;
+    try {
+      await updateDoc(doc(db, 'products', p.id), { isPublished: nextPublished });
+      toast({
+        title: nextPublished ? 'Product Published!' : 'Moved to Draft',
+        description: nextPublished ? 'Item is now live on the website.' : 'Item is hidden from storefront customers.',
+      });
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Error', description: err.message });
+    }
   };
 
   const handleDelete = async (id: string, name: string) => {
@@ -104,26 +105,14 @@ export default function SubcategoryProductsPage({ params }: { params: Promise<{ 
           </p>
         </div>
 
-        <button
-          onClick={handleOpenAdd}
+        <Link
+          href={`/admin/products/manage?category=${encodeURIComponent(category)}&subcategory=${encodeURIComponent(subcategory)}&returnTo=${encodeURIComponent(`/admin/products/${category}/${subcategory}`)}`}
           className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs shadow-md shadow-purple-500/20 active:scale-95 transition-all"
         >
           <Plus className="w-4 h-4" />
           <span>+ Add {formattedSub} Item</span>
-        </button>
+        </Link>
       </div>
-
-      {/* Product Form Modal */}
-      <ProductFormDialog
-        open={isAddOpen}
-        onOpenChange={(open) => {
-          setIsAddOpen(open);
-          if (!open) setEditingProduct(null);
-        }}
-        defaultCategory={category}
-        defaultSubcategory={subcategory}
-        productToEdit={editingProduct}
-      />
 
       {/* Table Card */}
       <div className="bg-white rounded-[2.2rem] border border-slate-100 p-5 md:p-6 shadow-sm space-y-4">
@@ -228,6 +217,19 @@ export default function SubcategoryProductsPage({ params }: { params: Promise<{ 
 
                       <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => handleTogglePublish(p)}
+                            className={cn(
+                              "px-2 py-1 rounded-lg text-[10px] font-bold border inline-flex items-center gap-1 transition-colors",
+                              p.isPublished !== false
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                : "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
+                            )}
+                            title={p.isPublished !== false ? "Live on Store" : "Draft — Click to Publish"}
+                          >
+                            {p.isPublished !== false ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                            <span>{p.isPublished !== false ? 'Live' : 'Draft'}</span>
+                          </button>
                           <Link
                             href={`/product?id=${p.id}`}
                             as={`/product/${p.id}`}
@@ -237,13 +239,13 @@ export default function SubcategoryProductsPage({ params }: { params: Promise<{ 
                           >
                             <ExternalLink className="w-4 h-4" />
                           </Link>
-                          <button
-                            onClick={() => handleOpenEdit(p)}
+                          <Link
+                            href={`/admin/products/manage?id=${encodeURIComponent(p.id)}&returnTo=${encodeURIComponent(`/admin/products/${category}/${subcategory}`)}`}
                             className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-100 transition-colors"
                             title="Edit Product"
                           >
                             <Edit2 className="w-4 h-4" />
-                          </button>
+                          </Link>
                           <button
                             onClick={() => handleDelete(p.id, p.name || p.title)}
                             className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"

@@ -45,7 +45,7 @@ export function ShopContent({ category, subcategory, onOpenFilters }: ShopConten
   // Robust, forgiving matching logic
   const filteredProducts = useMemo(() => {
     if (!allProducts || allProducts.length === 0) return [];
-    let result = [...allProducts];
+    let result = allProducts.filter((p: any) => p.isPublished !== false);
 
     // Subcategory matching
     if (subcategory) {

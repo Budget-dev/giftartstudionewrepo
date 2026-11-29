@@ -43,18 +43,22 @@ export function getThumbnailImageUrl(url: string | undefined | null): string {
 }
 
 /**
- * Returns inline CSS transform styling from a saved ImageTransform ({ zoom, x, y }).
+ * Returns inline CSS transform and objectFit styling from a saved ImageTransform ({ zoom, x, y, fit }).
  */
 export function getImageTransformStyle(transform?: ImageTransform | null): React.CSSProperties {
   if (!transform) return {};
   const zoom = Number(transform.zoom) || 1;
   const x = Number(transform.x) || 0;
   const y = Number(transform.y) || 0;
-  if (zoom === 1 && x === 0 && y === 0) return {};
-  return {
-    transform: `translate(${x}%, ${y}%) scale(${zoom})`,
-    transformOrigin: 'center center',
-  };
+  const style: React.CSSProperties = {};
+  if (transform.fit) {
+    style.objectFit = transform.fit;
+  }
+  if (zoom !== 1 || x !== 0 || y !== 0) {
+    style.transform = `translate(${x}%, ${y}%) scale(${zoom})`;
+    style.transformOrigin = 'center center';
+  }
+  return style;
 }
 
 /**

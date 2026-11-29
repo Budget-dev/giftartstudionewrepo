@@ -807,20 +807,39 @@ export default function AdminDashboard() {
                   {selectedOrder.items?.map((item: any, i: number) => {
                     const itemColor = item.selectedColor || item.color;
                     const itemCapacity = item.selectedCapacity || item.capacity;
+                    const itemQty = Number(item.qty ?? item.quantity ?? 1);
+                    const itemImg = item.variantImage || item.image;
+                    const itemSku = item.variantSku || item.sku;
 
                     return (
                       <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-2xl border border-slate-100 bg-white gap-3 shadow-sm">
                         <div className="flex items-center gap-3">
                           <div className="w-14 h-14 rounded-2xl bg-slate-100 overflow-hidden relative shrink-0 border border-slate-100">
-                            {item.image || item.variantImage ? (
-                              <img src={item.image || item.variantImage} alt={item.name} className="w-full h-full object-cover" />
+                            {itemImg ? (
+                              <img src={itemImg} alt={item.selectedDesign || item.name} className="w-full h-full object-cover" />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">📦</div>
                             )}
                           </div>
                           <div className="space-y-1">
                             <p className="font-bold text-xs text-slate-800 leading-snug">{item.name}</p>
+                            {item.selectedDesign && (
+                              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 font-bold text-[10px] border border-indigo-200">
+                                <span>Selected Design:</span>
+                                <span className="font-black">{item.selectedDesign}</span>
+                              </div>
+                            )}
                             <div className="flex flex-wrap items-center gap-1.5">
+                              {item.variantId && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono font-bold text-[10px]">
+                                  ID: {item.variantId}
+                                </span>
+                              )}
+                              {itemSku && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono font-bold text-[10px]">
+                                  SKU: {itemSku}
+                                </span>
+                              )}
                               {/* Colour variant badge */}
                               {itemColor && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 font-bold text-[10px] border border-purple-200">
@@ -832,19 +851,25 @@ export default function AdminDashboard() {
                               {/* Capacity variant badge */}
                               {itemCapacity && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-bold text-[10px] border border-sky-200">
-                                  <span>Capacity:</span>
+                                  <span>Capacity / Size:</span>
                                   <span className="font-extrabold">{itemCapacity}</span>
                                 </span>
                               )}
 
-                              <span className="text-[10px] text-slate-400 font-semibold">
-                                Qty: {item.quantity || 1}
+                              {item.customization && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">
+                                  Name: &quot;{item.customization}&quot;
+                                </span>
+                              )}
+
+                              <span className="text-[10px] text-slate-500 font-bold">
+                                Qty: {itemQty}
                               </span>
                             </div>
                           </div>
                         </div>
                         <p className="font-black text-sm text-slate-800 shrink-0 self-end sm:self-center">
-                          ₹{(Number(item.price) * (item.quantity || 1)).toLocaleString()}
+                          ₹{(Number(item.price) * itemQty).toLocaleString()}
                         </p>
                       </div>
                     );

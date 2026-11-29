@@ -81,17 +81,31 @@ export default function OrdersPage() {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 
-    const itemsHtml = order.items?.map((item: any) => `
+    const itemsHtml = order.items?.map((item: any) => {
+      const itemQty = Number(item.qty ?? item.quantity ?? 1);
+      const itemImg = item.variantImage || item.image || '';
+      const itemSku = item.variantSku || item.sku || '';
+      return `
       <tr>
         <td style="padding: 10px; border-bottom: 1px solid #eee;">
-          <strong>${item.name}</strong>
-          ${item.selectedColor || item.color ? `<div style="font-size: 11px; color: #6d28d9; margin-top: 3px;">Colour: <strong>${item.selectedColor || item.color}</strong></div>` : ''}
-          ${item.selectedCapacity || item.capacity ? `<div style="font-size: 11px; color: #0284c7; margin-top: 2px;">Capacity: <strong>${item.selectedCapacity || item.capacity}</strong></div>` : ''}
+          <div style="display: flex; align-items: center; gap: 10px;">
+            ${itemImg ? `<img src="${itemImg}" alt="" style="width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0; flex-shrink: 0;" />` : ''}
+            <div>
+              <strong>${item.name}</strong>
+              ${item.selectedDesign ? `<div style="font-size: 11px; color: #4338ca; margin-top: 3px;">Selected Design: <strong>${item.selectedDesign}</strong>${item.variantId ? ` <span style="color:#64748b;">(ID: ${item.variantId})</span>` : ''}</div>` : ''}
+              ${itemSku ? `<div style="font-size: 10px; color: #475569; font-family: monospace; margin-top: 2px;">SKU: ${itemSku}</div>` : ''}
+              ${item.selectedColor || item.color ? `<div style="font-size: 11px; color: #6d28d9; margin-top: 2px;">Colour: <strong>${item.selectedColor || item.color}</strong></div>` : ''}
+              ${item.selectedCapacity || item.capacity ? `<div style="font-size: 11px; color: #0284c7; margin-top: 2px;">Capacity / Size: <strong>${item.selectedCapacity || item.capacity}</strong></div>` : ''}
+              ${item.customization ? `<div style="font-size: 11px; color: #0f766e; margin-top: 2px;">Custom Name: <strong>${item.customization}</strong></div>` : ''}
+              ${item.personalizationOption ? `<div style="font-size: 11px; color: #b45309; margin-top: 2px;">Style: <strong>${item.personalizationOption}</strong></div>` : ''}
+            </div>
+          </div>
         </td>
-        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center; font-weight: bold;">${item.quantity || 1}</td>
-        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">₹${((item.price || 0) * (item.quantity || 1)).toLocaleString()}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center; font-weight: bold;">${itemQty}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">₹${((item.price || 0) * itemQty).toLocaleString()}</td>
       </tr>
-    `).join('') || '';
+    `;
+    }).join('') || '';
 
     printWindow.document.write(`
       <html>
@@ -123,7 +137,7 @@ export default function OrdersPage() {
           <div style="font-size: 12px; font-weight: bold; margin-top: 14px;">ITEMS TO PACK &amp; SHIP:</div>
           <table>
             <thead>
-              <tr><th>Item & Specifications (Colour & Capacity)</th><th style="text-align: center;">Qty</th><th style="text-align: right;">Amount</th></tr>
+              <tr><th>Item & Specifications (Design, Colour & Capacity / Size)</th><th style="text-align: center;">Qty</th><th style="text-align: right;">Amount</th></tr>
             </thead>
             <tbody>
               ${itemsHtml}
@@ -629,20 +643,39 @@ export default function OrdersPage() {
                   {selectedOrder.items?.map((item: any, i: number) => {
                     const itemColor = item.selectedColor || item.color;
                     const itemCapacity = item.selectedCapacity || item.capacity;
+                    const itemQty = Number(item.qty ?? item.quantity ?? 1);
+                    const itemImg = item.variantImage || item.image;
+                    const itemSku = item.variantSku || item.sku;
 
                     return (
                       <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-2xl border border-slate-100 bg-white gap-3 shadow-sm">
                         <div className="flex items-center gap-3">
-                          <div className="w-14 h-14 rounded-2xl bg-slate-100 overflow-hidden relative shrink-0 border border-slate-100">
-                            {item.image || item.variantImage ? (
-                              <img src={item.image || item.variantImage} alt={item.name} className="w-full h-full object-cover" />
+                          <div className="w-16 h-16 rounded-2xl bg-slate-100 overflow-hidden relative shrink-0 border border-slate-200">
+                            {itemImg ? (
+                              <img src={itemImg} alt={item.selectedDesign || item.name} className="w-full h-full object-cover" />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">📦</div>
                             )}
                           </div>
                           <div className="space-y-1">
                             <p className="font-bold text-xs text-slate-800 leading-snug">{item.name}</p>
+                            {item.selectedDesign && (
+                              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-800 font-bold text-[11px] border border-indigo-200">
+                                <span>Selected Design:</span>
+                                <span className="font-black">{item.selectedDesign}</span>
+                              </div>
+                            )}
                             <div className="flex flex-wrap items-center gap-1.5">
+                              {item.variantId && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono font-bold text-[10px]">
+                                  ID: {item.variantId}
+                                </span>
+                              )}
+                              {itemSku && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono font-bold text-[10px]">
+                                  SKU: {itemSku}
+                                </span>
+                              )}
                               {/* Colour badge */}
                               {itemColor && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 font-bold text-[10px] border border-purple-200">
@@ -654,19 +687,31 @@ export default function OrdersPage() {
                               {/* Capacity badge */}
                               {itemCapacity && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-bold text-[10px] border border-sky-200">
-                                  <span>Capacity:</span>
+                                  <span>Capacity / Size:</span>
                                   <span className="font-extrabold">{itemCapacity}</span>
                                 </span>
                               )}
 
-                              <span className="text-[10px] text-slate-400 font-semibold">
-                                Qty: {item.quantity || 1}
+                              {item.customization && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">
+                                  Name: &quot;{item.customization}&quot;
+                                </span>
+                              )}
+
+                              {item.personalizationOption && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-bold text-[10px] border border-amber-200">
+                                  Style: {item.personalizationOption}
+                                </span>
+                              )}
+
+                              <span className="text-[10px] text-slate-600 font-bold">
+                                Qty: {itemQty}
                               </span>
                             </div>
                           </div>
                         </div>
                         <p className="font-black text-sm text-slate-800 shrink-0 self-end sm:self-center">
-                          ₹{(Number(item.price) * (item.quantity || 1)).toLocaleString()}
+                          ₹{(Number(item.price) * itemQty).toLocaleString()}
                         </p>
                       </div>
                     );

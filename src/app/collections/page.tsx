@@ -44,13 +44,16 @@ export default function CollectionsPage() {
   const { data: allProducts, loading: allLoading } = useCollection<any>(allProductsQuery);
 
   const displayBestSellers = useMemo(() => {
-    if (bestSellers && bestSellers.length > 0) return bestSellers;
-    return allProducts?.slice(0, 4) || [];
+    const pubBest = (bestSellers || []).filter((p: any) => p.isPublished !== false);
+    if (pubBest.length > 0) return pubBest;
+    return (allProducts || []).filter((p: any) => p.isPublished !== false).slice(0, 4);
   }, [bestSellers, allProducts]);
 
   const displayNewArrivals = useMemo(() => {
-    if (newArrivals && newArrivals.length > 0) return newArrivals;
-    return allProducts?.slice(2, 6) || allProducts?.slice(0, 4) || [];
+    const pubNew = (newArrivals || []).filter((p: any) => p.isPublished !== false);
+    if (pubNew.length > 0) return pubNew;
+    const pubAll = (allProducts || []).filter((p: any) => p.isPublished !== false);
+    return pubAll.slice(2, 6).length > 0 ? pubAll.slice(2, 6) : pubAll.slice(0, 4);
   }, [newArrivals, allProducts]);
 
   useEffect(() => {

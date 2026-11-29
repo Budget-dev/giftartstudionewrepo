@@ -9,6 +9,7 @@ import { collection, query, where, limit, orderBy } from 'firebase/firestore';
 import { useMemo, useEffect, useState } from 'react';
 import { cacheProduct, cacheProducts } from '@/lib/product-cache';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
+import { BannerOverlay } from '@/components/ui/banner-overlay';
 
 interface FestiveSectionProps {
   cms?: {
@@ -118,6 +119,12 @@ export function FestiveSection({ cms }: FestiveSectionProps) {
         {currentBanner.linkUrl && (
           <Link href={currentBanner.linkUrl} className="absolute inset-0 z-10" aria-label={sectionTitle} />
         )}
+
+        <BannerOverlay
+          overlay={(currentBanner as any).overlay}
+          fallbackLink={currentBanner.linkUrl}
+          className="z-20"
+        />
 
         {seasonalBanners.length > 1 && (
           <>

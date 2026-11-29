@@ -9,6 +9,7 @@ import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, limit, orderBy } from 'firebase/firestore';
 import { cacheProduct, cacheProducts } from '@/lib/product-cache';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
+import { BannerOverlay } from '@/components/ui/banner-overlay';
 
 interface MobileFestiveCarouselProps {
   cms?: any;
@@ -129,6 +130,12 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
               />
             </motion.div>
           </AnimatePresence>
+          <BannerOverlay
+            overlay={(currentBanner as any).overlay}
+            fallbackLink={(currentBanner as any).linkUrl}
+            isMobile
+            className="z-10"
+          />
         </div>
 
         {/* Heading Area */}

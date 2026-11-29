@@ -54,12 +54,13 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const [selectedVariantOption, setSelectedVariantOption] = useState('');
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [selectedCapacity, setSelectedCapacity] = useState<string>('');
+  const [selectedDesignId, setSelectedDesignId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'description' | 'specifications' | 'box' | 'care'>('description');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isVideoOpen, setIsVideoOpen] = useState(false);
 
   const { toast } = useToast();
-  const { addToCart } = useCart();
+  const { addToCart, cartCount } = useCart();
   const router = useRouter();
 
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: 'start' });
@@ -157,7 +158,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
     }
     if (detectedItemName === 'Bottle' || detectedItemName === 'Tumbler') {
       return {
-        'Capacity': capacities.join(' / '),
+        'Capacity / Size': capacities.join(' / '),
         'Material': 'Food-grade, BPA-Free Stainless Steel / PP',
         'Weight': '~ 210 g',
         'Dimensions': '7.2 × 22 cm',
@@ -166,7 +167,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
     }
     if (detectedItemName === 'Lunch Box') {
       return {
-        'Capacity': capacities.join(' / '),
+        'Capacity / Size': capacities.join(' / '),
         'Material': 'Stainless Steel Interior + Food-Grade BPA-Free Shell',
         'Lock Type': '4-Side Secure Airtight Snap Lock',
         'Microwave Safe': 'Inner tray warm safe',
@@ -217,6 +218,24 @@ export function ProductDetails({ product }: ProductDetailsProps) {
       'Store with lid open to ensure complete ventilation and drying'
     ];
   }, [product.careInstructions]);
+
+  const selectableDesigns = useMemo(() => {
+    if (!product.enableDesignSelection || !Array.isArray(product.designs)) return [];
+    return product.designs.filter((d) => Boolean(d?.name && d?.image));
+  }, [product.enableDesignSelection, product.designs]);
+
+  // Reset / set default design whenever product or designs change
+  useEffect(() => {
+    if (selectableDesigns.length === 0) {
+      setSelectedDesignId('');
+      return;
+    }
+    const stillExists = selectableDesigns.some((d) => d.id === selectedDesignId);
+    if (!stillExists) {
+      const firstAvailable = selectableDesigns.find((d) => d.stockStatus !== 'Out of Stock') || selectableDesigns[0];
+      setSelectedDesignId(firstAvailable.id);
+    }
+  }, [product.id, selectableDesigns, selectedDesignId]);
 
   // Set default variants
   useEffect(() => {
@@ -353,41 +372,62 @@ export function ProductDetails({ product }: ProductDetailsProps) {
     }
   };
 
+  const activeDesignObj = useMemo(() => {
+    if (selectableDesigns.length === 0) return null;
+    return selectableDesigns.find((d) => d.id === selectedDesignId) || selectableDesigns[0] || null;
+  }, [selectableDesigns, selectedDesignId]);
+
   const activeColorObj = useMemo(() => {
     return colors.find(c => c.name.toLowerCase() === (selectedColor || '').toLowerCase()) || (colors.length > 0 ? colors[0] : null);
   }, [colors, selectedColor]);
 
-  // Gallery images dynamically switches to color-specific photos when available!
+  // Gallery images dynamically focus the selected design photo (when enabled) or color-specific photos
   const galleryImages = useMemo(() => {
-    if (activeColorObj && (activeColorObj as any).images && (activeColorObj as any).images.length > 0) {
-      return (activeColorObj as any).images;
+    const baseList = (activeColorObj && (activeColorObj as any).images && (activeColorObj as any).images.length > 0)
+      ? (activeColorObj as any).images
+      : (product.images?.length ? product.images : [product.image]);
+
+    if (activeDesignObj?.image) {
+      const deduped = [activeDesignObj.image, ...baseList.filter((img: string) => img !== activeDesignObj.image)];
+      return deduped;
     }
-    const list = product.images?.length ? product.images : [product.image];
-    if (!list.length) return ['https://placehold.co/800'];
-    return list;
-  }, [product, activeColorObj]);
+
+    if (!baseList.length) return ['https://placehold.co/800'];
+    return baseList;
+  }, [product, activeColorObj, activeDesignObj]);
 
   const isOutOfStock = useMemo(() => {
     if (product.inventoryStatus === 'Out of Stock') return true;
+    if (activeDesignObj) return activeDesignObj.stockStatus === 'Out of Stock';
     if (activeColorObj && (activeColorObj as any).stockStatus === 'Out of Stock') return true;
     return false;
-  }, [product.inventoryStatus, activeColorObj]);
+  }, [product.inventoryStatus, activeDesignObj, activeColorObj]);
 
   const isLowStock = useMemo(() => {
     if (product.inventoryStatus === 'Low Stock') return true;
+    if (activeDesignObj && activeDesignObj.stockStatus === 'Low Stock') return true;
     if (activeColorObj && (activeColorObj as any).stockStatus === 'Low Stock') return true;
     return false;
-  }, [product.inventoryStatus, activeColorObj]);
+  }, [product.inventoryStatus, activeDesignObj, activeColorObj]);
 
-  // Dynamic price calculation based on selected colour variant if that colour has its own pricing
+  // Dynamic price calculation based on selected design or colour variant
   const currentPrice = useMemo(() => {
+    if (activeDesignObj && activeDesignObj.price && Number(activeDesignObj.price) > 0) {
+      return Number(activeDesignObj.price);
+    }
     if (activeColorObj && (activeColorObj as any).price && Number((activeColorObj as any).price) > 0) {
       return Number((activeColorObj as any).price);
     }
     return product.price || 0;
-  }, [activeColorObj, product.price]);
+  }, [activeDesignObj, activeColorObj, product.price]);
 
   const currentOldPrice = useMemo(() => {
+    if (activeDesignObj && activeDesignObj.oldPrice && Number(activeDesignObj.oldPrice) > 0) {
+      return Number(activeDesignObj.oldPrice);
+    }
+    if (activeDesignObj && activeDesignObj.price && Number(activeDesignObj.price) > 0) {
+      return Math.round(Number(activeDesignObj.price) * 1.3);
+    }
     if (activeColorObj && (activeColorObj as any).oldPrice && Number((activeColorObj as any).oldPrice) > 0) {
       return Number((activeColorObj as any).oldPrice);
     }
@@ -395,7 +435,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
       return Math.round(Number((activeColorObj as any).price) * 1.3);
     }
     return product.oldPrice || Math.round((product.price || 0) * 1.3);
-  }, [activeColorObj, product.oldPrice, product.price]);
+  }, [activeDesignObj, activeColorObj, product.oldPrice, product.price]);
 
   const discountPercentage = useMemo(() => {
     if (currentOldPrice && currentOldPrice > currentPrice) {
@@ -405,79 +445,79 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   }, [currentPrice, currentOldPrice]);
 
   const skuCode = useMemo(() => {
+    if (activeDesignObj?.sku) return activeDesignObj.sku;
     if (product.sku) return product.sku;
     const catCode = (product.category || 'GAS').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase();
     const subCode = (product.subcategory || 'WB').replace(/[^a-zA-Z]/g, '').slice(0, 4).toUpperCase();
     const idCode = (product.id || '001').slice(-3).toUpperCase();
     return `GAS-${catCode}-${subCode}-${idCode}`;
-  }, [product.sku, product.category, product.subcategory, product.id]);
+  }, [activeDesignObj, product.sku, product.category, product.subcategory, product.id]);
 
   const maxChars = product.personalizationMaxChars || 12;
+
+  const handleSelectDesign = (designId: string) => {
+    setSelectedDesignId(designId);
+    setSelectedImage(0);
+    emblaApi?.scrollTo(0);
+  };
 
   const handleSelectColor = (colorName: string) => {
     setSelectedColor(colorName);
     setSelectedImage(0); // Immediately switch main photo to the first image of this color
   };
 
-  const handleAddToCart = () => {
-    if (isOutOfStock) {
-      toast({ variant: 'destructive', title: 'Out of Stock', description: 'This item/colour is currently out of stock.' });
-      return;
-    }
+  const buildCartSelection = () => {
     const colorPhoto = (activeColorObj && (activeColorObj as any).images && (activeColorObj as any).images[0]) || product.image;
+    const chosenImage = activeDesignObj?.image || colorPhoto;
     const variantEffectivePrice = currentPrice;
 
-    addToCart(
-      {
+    return {
+      productPayload: {
         ...product,
         price: variantEffectivePrice,
         oldPrice: currentOldPrice
       },
-      quantity,
-      {
+      options: {
         personalizationName,
         selectedColor,
         selectedCapacity,
         personalizationOption: selectedVariantOption,
-        variantImage: colorPhoto,
+        ...(activeDesignObj ? {
+          variantId: activeDesignObj.id,
+          selectedDesign: activeDesignObj.name,
+          variantSku: activeDesignObj.sku || skuCode,
+        } : {}),
+        variantImage: chosenImage,
         variantPrice: variantEffectivePrice,
         gstType: product.gstType || 'percentage',
         gstRate: Number(product.gstRate) || 0
-      }
-    );
+      },
+      variantEffectivePrice
+    };
+  };
+
+  const handleAddToCart = () => {
+    if (isOutOfStock) {
+      toast({ variant: 'destructive', title: 'Out of Stock', description: 'This item/design is currently out of stock.' });
+      return;
+    }
+    const { productPayload, options, variantEffectivePrice } = buildCartSelection();
+    addToCart(productPayload, quantity, options);
+    const labelSuffix = [activeDesignObj?.name, selectedColor].filter(Boolean).join(' • ');
     toast({
       title: "Added to Bag!",
-      description: `${product.name} (${selectedColor || ''} • ₹${variantEffectivePrice.toLocaleString()}) added to your cart.`
+      description: `${product.name} (${labelSuffix ? `${labelSuffix} • ` : ''}₹${variantEffectivePrice.toLocaleString()}) added to your cart.`
     });
   };
 
   const handleBuyNow = async () => {
     if (isOutOfStock) {
-      toast({ variant: 'destructive', title: 'Out of Stock', description: 'This item/colour is currently out of stock.' });
+      toast({ variant: 'destructive', title: 'Out of Stock', description: 'This item/design is currently out of stock.' });
       return;
     }
     setIsProcessing(true);
-    const colorPhoto = (activeColorObj && (activeColorObj as any).images && (activeColorObj as any).images[0]) || product.image;
-    const variantEffectivePrice = currentPrice;
-
-    addToCart(
-      {
-        ...product,
-        price: variantEffectivePrice,
-        oldPrice: currentOldPrice
-      },
-      quantity,
-      {
-        personalizationName,
-        selectedColor,
-        selectedCapacity,
-        personalizationOption: selectedVariantOption,
-        variantImage: colorPhoto,
-        variantPrice: variantEffectivePrice,
-        gstType: product.gstType || 'percentage',
-        gstRate: Number(product.gstRate) || 0
-      }
-    );
+    const { productPayload, options } = buildCartSelection();
+    addToCart(productPayload, quantity, options);
     setTimeout(() => router.push('/checkout'), 350);
   };
 
@@ -645,43 +685,134 @@ export function ProductDetails({ product }: ProductDetailsProps) {
             </div>
           </div>
 
-          {/* Price & Stock / SKU Row */}
-          <div className="flex items-center justify-between pt-1 pb-1 border-b border-slate-100">
-            <div className="flex items-center gap-3">
-              <span className="text-3xl sm:text-4xl font-extrabold text-slate-900">
-                ₹{currentPrice.toLocaleString()}
-              </span>
-              {currentOldPrice > currentPrice && (
-                <span className="text-lg sm:text-xl text-slate-400 line-through font-medium">
-                  ₹{currentOldPrice.toLocaleString()}
+          {/* Selectable Design / Style Variants (Above Personalize Your Item) */}
+          {selectableDesigns.length > 0 && (
+            <div className="space-y-2.5 pt-1">
+              <div className="text-xs font-semibold text-slate-700 flex items-center justify-between">
+                <div>
+                  Select Design:{' '}
+                  <span className="font-bold text-[#5f259f]">
+                    {activeDesignObj?.name || 'Choose a design'}
+                  </span>
+                </div>
+                <span className="text-[11px] font-bold text-slate-400">
+                  {selectableDesigns.length} options
                 </span>
-              )}
-              {discountPercentage > 0 && (
-                <span className="bg-[#fee2e2] text-[#ef4444] font-bold text-xs px-2.5 py-1 rounded-md">
-                  {discountPercentage}% OFF
-                </span>
-              )}
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+                {selectableDesigns.map((design) => {
+                  const isSelected = activeDesignObj?.id === design.id;
+                  const isDesignOOS = design.stockStatus === 'Out of Stock';
+                  return (
+                    <button
+                      key={design.id}
+                      type="button"
+                      onClick={() => handleSelectDesign(design.id)}
+                      className={cn(
+                        "group/des flex flex-col items-center rounded-2xl p-1.5 border-2 bg-white transition-all text-center relative",
+                        isSelected
+                          ? "border-[#5f259f] bg-[#faf5ff] ring-2 ring-[#e9c9f2] shadow-sm"
+                          : "border-slate-200 hover:border-purple-300",
+                        isDesignOOS && "opacity-60"
+                      )}
+                    >
+                      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-50">
+                        <img
+                          src={getThumbnailImageUrl(design.image)}
+                          alt={design.name}
+                          style={getImageTransformStyle((product as any).imageTransforms?.[design.image])}
+                          className="w-full h-full object-cover"
+                        />
+                        {isSelected && (
+                          <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#5f259f] text-white flex items-center justify-center shadow">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </div>
+                        )}
+                      </div>
+                      <span className={cn(
+                        "mt-1.5 text-[10px] font-bold leading-tight line-clamp-2",
+                        isSelected ? "text-[#5f259f]" : "text-slate-700"
+                      )}>
+                        {design.name}
+                      </span>
+                      {design.price && Number(design.price) > 0 && (
+                        <span className="text-[9px] font-extrabold text-purple-600">
+                          ₹{Number(design.price).toLocaleString()}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Color & Capacity / Size Selectors (Moved ABOVE Personalize Your Item) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 pb-1">
+            {/* Color Swatches */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-700 flex items-center justify-between">
+                <div>
+                  Colour: <span className="font-bold text-slate-900">{selectedColor || colors[0]?.name}</span>
+                </div>
+                {activeColorObj && (activeColorObj as any).price && Number((activeColorObj as any).price) > 0 && (
+                  <span className="text-[11px] font-extrabold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">
+                    ₹{Number((activeColorObj as any).price).toLocaleString()}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                {colors.map((c) => {
+                  const isSelected = (selectedColor || colors[0]?.name) === c.name;
+                  const hasColorImages = Array.isArray((c as any).images) && (c as any).images.length > 0;
+                  const customPrice = (c as any).price && Number((c as any).price) > 0 ? Number((c as any).price) : null;
+                  return (
+                    <button
+                      key={c.name}
+                      type="button"
+                      onClick={() => handleSelectColor(c.name)}
+                      title={`${c.name}${customPrice ? ` - ₹${customPrice.toLocaleString()}` : ''}${hasColorImages ? ` (${(c as any).images.length} photos)` : ''}`}
+                      style={{ backgroundColor: c.hex }}
+                      className={cn(
+                        "w-8 h-8 rounded-full transition-transform shadow-sm relative flex items-center justify-center",
+                        isSelected
+                          ? "ring-2 ring-offset-2 ring-[#5f259f] scale-110"
+                          : "hover:scale-105 opacity-90"
+                      )}
+                    >
+                      {isSelected && (
+                        <Check className="w-3.5 h-3.5 text-white drop-shadow-md stroke-[3]" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="text-right space-y-0.5">
-              {isOutOfStock ? (
-                <div className="text-xs font-bold text-rose-600 flex items-center justify-end gap-1">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>
-                  Out of Stock
-                </div>
-              ) : isLowStock ? (
-                <div className="text-xs font-bold text-amber-600 flex items-center justify-end gap-1">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 inline-block animate-ping"></span>
-                  Only Few Left!
-                </div>
-              ) : (
-                <div className="text-xs font-bold text-emerald-600 flex items-center justify-end gap-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
-                  In Stock
-                </div>
-              )}
-              <div className="text-[10px] text-slate-400 font-mono font-medium">
-                SKU: {skuCode}
+            {/* Capacity / Size Pills */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-700">
+                Capacity / Size:
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {capacities.map((cap) => {
+                  const isSelected = (selectedCapacity || capacities[0]) === cap;
+                  return (
+                    <button
+                      key={cap}
+                      type="button"
+                      onClick={() => setSelectedCapacity(cap)}
+                      className={cn(
+                        "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all border",
+                        isSelected
+                          ? "border-[#5f259f] bg-[#f5e6fb] text-[#5f259f] shadow-sm"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                      )}
+                    >
+                      {cap}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -732,81 +863,52 @@ export function ProductDetails({ product }: ProductDetailsProps) {
             </div>
           </div>
 
-          {/* Color & Capacity Selectors */}
-          <div className="grid grid-cols-2 gap-4 pt-1">
-            {/* Color Swatches */}
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-slate-700 flex items-center justify-between">
-                <div>
-                  Colour: <span className="font-bold text-slate-900">{selectedColor || colors[0]?.name}</span>
-                </div>
-                {activeColorObj && (activeColorObj as any).price && Number((activeColorObj as any).price) > 0 && (
-                  <span className="text-[11px] font-extrabold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">
-                    ₹{Number((activeColorObj as any).price).toLocaleString()}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                {colors.map((c) => {
-                  const isSelected = (selectedColor || colors[0]?.name) === c.name;
-                  const hasColorImages = Array.isArray((c as any).images) && (c as any).images.length > 0;
-                  const customPrice = (c as any).price && Number((c as any).price) > 0 ? Number((c as any).price) : null;
-                  return (
-                    <button
-                      key={c.name}
-                      type="button"
-                      onClick={() => handleSelectColor(c.name)}
-                      title={`${c.name}${customPrice ? ` - ₹${customPrice.toLocaleString()}` : ''}${hasColorImages ? ` (${(c as any).images.length} photos)` : ''}`}
-                      style={{ backgroundColor: c.hex }}
-                      className={cn(
-                        "w-8 h-8 rounded-full transition-transform shadow-sm relative flex items-center justify-center",
-                        isSelected
-                          ? "ring-2 ring-offset-2 ring-[#5f259f] scale-110"
-                          : "hover:scale-105 opacity-90"
-                      )}
-                    >
-                      {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-white drop-shadow-md stroke-[3]" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+          {/* Price (₹) & In Stock / Out of Stock / SKU Row (Moved BELOW Personalize Your Item) */}
+          <div className="flex items-center justify-between pt-2 pb-2 px-4 rounded-2xl bg-slate-50/90 border border-slate-100">
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="text-3xl sm:text-4xl font-extrabold text-slate-900">
+                ₹{currentPrice.toLocaleString()}
+              </span>
+              {currentOldPrice > currentPrice && (
+                <span className="text-lg sm:text-xl text-slate-400 line-through font-medium">
+                  ₹{currentOldPrice.toLocaleString()}
+                </span>
+              )}
+              {discountPercentage > 0 && (
+                <span className="bg-[#fee2e2] text-[#ef4444] font-bold text-xs px-2.5 py-1 rounded-md">
+                  {discountPercentage}% OFF
+                </span>
+              )}
             </div>
 
-            {/* Capacity Pills */}
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-slate-700">
-                Capacity:
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                {capacities.map((cap) => {
-                  const isSelected = (selectedCapacity || capacities[0]) === cap;
-                  return (
-                    <button
-                      key={cap}
-                      type="button"
-                      onClick={() => setSelectedCapacity(cap)}
-                      className={cn(
-                        "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all border",
-                        isSelected
-                          ? "border-[#5f259f] bg-[#f5e6fb] text-[#5f259f] shadow-sm"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
-                      )}
-                    >
-                      {cap}
-                    </button>
-                  );
-                })}
+            <div className="text-right space-y-0.5 shrink-0">
+              {isOutOfStock ? (
+                <div className="text-xs font-bold text-rose-600 flex items-center justify-end gap-1">
+                  <span className="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>
+                  Out of Stock
+                </div>
+              ) : isLowStock ? (
+                <div className="text-xs font-bold text-amber-600 flex items-center justify-end gap-1">
+                  <span className="w-2 h-2 rounded-full bg-amber-500 inline-block animate-ping"></span>
+                  Only Few Left!
+                </div>
+              ) : (
+                <div className="text-xs font-bold text-emerald-600 flex items-center justify-end gap-1">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+                  In Stock
+                </div>
+              )}
+              <div className="text-[10px] text-slate-400 font-mono font-medium">
+                SKU: {skuCode}
               </div>
             </div>
           </div>
 
-          {/* Quantity & CTA Buttons */}
-          <div className="space-y-3 pt-2">
+          {/* Quantity & Add to Cart + Wishlist Row (Single Buy Now lives in Sticky Bar to avoid duplicates) */}
+          <div className="space-y-3 pt-1">
             <div className="flex items-center gap-3">
               {/* Quantity Counter */}
-              <div className="flex items-center border border-slate-200 rounded-xl bg-white px-2 py-1 shrink-0">
+              <div className="flex items-center border border-slate-200 rounded-xl bg-white px-2 py-1 shrink-0 h-12">
                 <button
                   type="button"
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
@@ -828,47 +930,18 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                 </button>
               </div>
 
-              {/* Buy Now Gradient Button */}
-              <Button
-                type="button"
-                onClick={handleBuyNow}
-                disabled={isProcessing || isOutOfStock}
-                className={cn(
-                  "flex-1 h-12 rounded-xl text-white font-extrabold text-sm sm:text-base tracking-wide uppercase shadow-md transition-all flex items-center justify-center gap-2 border border-white/20",
-                  isOutOfStock
-                    ? "bg-slate-400 cursor-not-allowed opacity-75"
-                    : "bg-gradient-to-r from-[#5f259f] via-[#7c3aed] to-[#ec4899] hover:from-[#4a1b7e] hover:to-[#db2777] active:scale-95 hover:shadow-lg"
-                )}
-              >
-                {isProcessing ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : isOutOfStock ? (
-                  <span>OUT OF STOCK</span>
-                ) : (
-                  <>
-                    <Zap className="h-4 w-4 fill-white" />
-                    <span>BUY NOW</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </>
-                )}
-              </Button>
-            </div>
-
-            {/* Add to Cart & Wishlist Row */}
-            <div className="flex items-center gap-3">
               <Button
                 type="button"
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
-                variant="outline"
                 className={cn(
-                  "flex-1 h-11 rounded-xl border-2 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all",
+                  "flex-1 h-12 rounded-xl font-extrabold text-sm tracking-wide uppercase flex items-center justify-center gap-2 transition-all shadow-md",
                   isOutOfStock
-                    ? "border-slate-200 text-slate-400 cursor-not-allowed bg-slate-50"
-                    : "border-2 border-slate-200 hover:border-[#5f259f] hover:bg-[#faf5ff] text-slate-800 hover:text-[#5f259f]"
+                    ? "bg-slate-300 text-slate-500 cursor-not-allowed"
+                    : "bg-[#5f259f] hover:bg-[#4a1b7e] text-white active:scale-[0.99]"
                 )}
               >
-                <ShoppingCart className="h-4 w-4 text-[#5f259f]" />
+                <ShoppingCart className="h-4 w-4" />
                 <span>{isOutOfStock ? 'OUT OF STOCK' : 'ADD TO CART'}</span>
               </Button>
 
@@ -878,7 +951,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                 variant="outline"
                 aria-label="Toggle wishlist"
                 className={cn(
-                  "w-11 h-11 rounded-xl border-2 flex items-center justify-center transition-all shrink-0",
+                  "w-12 h-12 rounded-xl border-2 flex items-center justify-center transition-all shrink-0",
                   isWishlisted
                     ? "border-rose-200 bg-rose-50 text-rose-500 hover:bg-rose-100"
                     : "border-slate-200 bg-white text-slate-400 hover:text-rose-500 hover:border-rose-200"
@@ -1033,7 +1106,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                       {Object.entries(specifications).map(([key, value]) => (
                         <div key={key} className="py-2 flex items-center justify-between gap-4">
                           <span className="font-semibold text-slate-600 flex items-center gap-2">
-                            {key === 'Capacity' && <Milk className="h-3.5 w-3.5 text-[#5f259f]" />}
+                            {(key === 'Capacity' || key === 'Capacity / Size') && <Milk className="h-3.5 w-3.5 text-[#5f259f]" />}
                             {key === 'Material' && <Package className="h-3.5 w-3.5 text-[#5f259f]" />}
                             {key === 'Weight' && <Scale className="h-3.5 w-3.5 text-[#5f259f]" />}
                             {key === 'Dimensions' && <Ruler className="h-3.5 w-3.5 text-[#5f259f]" />}
@@ -1059,7 +1132,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                     {Object.entries(specifications).map(([key, value]) => (
                       <div key={key} className="py-2.5 flex items-center justify-between gap-4">
                         <span className="font-semibold text-slate-600 flex items-center gap-2">
-                          {key === 'Capacity' && <Milk className="h-4 w-4 text-[#5f259f]" />}
+                          {(key === 'Capacity' || key === 'Capacity / Size') && <Milk className="h-4 w-4 text-[#5f259f]" />}
                           {key === 'Material' && <Package className="h-4 w-4 text-[#5f259f]" />}
                           {key === 'Weight' && <Scale className="h-4 w-4 text-[#5f259f]" />}
                           {key === 'Dimensions' && <Ruler className="h-4 w-4 text-[#5f259f]" />}
@@ -1134,43 +1207,57 @@ export function ProductDetails({ product }: ProductDetailsProps) {
         </DialogContent>
       </Dialog>
 
-      {/* Mobile Sticky Action Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-[100] bg-white/95 backdrop-blur-md border-t border-purple-100 p-3 pb-safe shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
-        <div className="flex items-center gap-2 max-w-md mx-auto">
-          <Button
-            type="button"
-            onClick={handleToggleWishlist}
-            variant="outline"
-            aria-label="Wishlist"
-            className={cn(
-              "w-12 h-12 rounded-xl border-2 flex items-center justify-center shrink-0 transition-colors",
-              isWishlisted
-                ? "border-rose-200 bg-rose-50 text-rose-500"
-                : "border-slate-200 bg-white text-slate-400"
-            )}
-          >
-            <Heart className={cn("h-5 w-5", isWishlisted && "fill-rose-500 text-rose-500")} />
-          </Button>
+      {/* Sticky Buy Now Bar (Visible while Cart is empty; removed once product is added to cart) */}
+      {cartCount === 0 && (
+        <div className="fixed bottom-0 left-0 right-0 z-[100] bg-white/95 backdrop-blur-md border-t border-purple-100 p-3 pb-safe shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
+          <div className="flex items-center justify-between gap-3 max-w-4xl mx-auto">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                <img
+                  src={getThumbnailImageUrl(activeDesignObj?.image || galleryImages[0] || product.image)}
+                  alt={product.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-900 truncate max-w-[160px] sm:max-w-[280px]">
+                  {product.name}
+                  {activeDesignObj?.name ? ` • ${activeDesignObj.name}` : ''}
+                </p>
+                <p className="text-sm font-black text-[#5f259f]">
+                  ₹{(currentPrice * quantity).toLocaleString()}
+                </p>
+              </div>
+            </div>
 
-          <Button
-            type="button"
-            onClick={handleAddToCart}
-            variant="outline"
-            className="flex-1 h-12 rounded-xl border-2 border-slate-200 bg-white font-bold text-xs uppercase tracking-wider text-slate-700 hover:bg-slate-50 transition-colors"
-          >
-            <ShoppingCart className="h-4 w-4 mr-1.5 text-[#5f259f]" /> Add
-          </Button>
-
-          <Button
-            type="button"
-            onClick={handleBuyNow}
-            disabled={isProcessing}
-            className="flex-[1.5] h-12 rounded-xl bg-gradient-to-r from-[#5f259f] via-[#7c3aed] to-[#ec4899] text-white font-black text-xs uppercase tracking-wider shadow-md border border-white/20"
-          >
-            {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <>BUY NOW <ChevronRight className="h-4 w-4 ml-1" /></>}
-          </Button>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                onClick={handleBuyNow}
+                disabled={isProcessing || isOutOfStock}
+                className={cn(
+                  "h-11 sm:h-12 px-6 sm:px-8 rounded-xl text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-md border border-white/20 flex items-center gap-1.5",
+                  isOutOfStock
+                    ? "bg-slate-400 cursor-not-allowed"
+                    : "bg-gradient-to-r from-[#5f259f] via-[#7c3aed] to-[#ec4899] hover:from-[#4a1b7e] hover:to-[#db2777] active:scale-[0.99]"
+                )}
+              >
+                {isProcessing ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : isOutOfStock ? (
+                  <span>OUT OF STOCK</span>
+                ) : (
+                  <>
+                    <Zap className="h-4 w-4 fill-white" />
+                    <span>BUY NOW</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

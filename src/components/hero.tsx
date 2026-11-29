@@ -9,6 +9,7 @@ import { collection, query, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
 import { HeroTornPaper } from '@/components/ui/hero-torn-paper';
+import { BannerOverlay } from '@/components/ui/banner-overlay';
 
 interface HeroProps {
   cms?: any;
@@ -231,6 +232,13 @@ export const Hero = memo(({ cms, isMobile: forcedIsMobile }: HeroProps) => {
           aria-label={currentBanner.title || "Explore banner"}
         />
       )}
+
+      {/* Optional Admin-Configured Text, Subtitle & CTA Overlay */}
+      <BannerOverlay
+        overlay={currentBanner.overlay}
+        fallbackLink={currentBanner.linkUrl}
+        isMobile={isMobileView}
+      />
 
       {/* Left/Right Controls when multiple slides exist */}
       {activeBanners.length > 1 && (

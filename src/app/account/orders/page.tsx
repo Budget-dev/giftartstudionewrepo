@@ -149,11 +149,20 @@ export default function MyOrdersPage() {
                     <div className="space-y-2">
                       {order.items?.slice(0, 3).map((item: any, i: number) => (
                         <div key={i} className="flex items-center gap-3 text-xs">
-                          <Package className="w-4 h-4 text-purple-500 shrink-0" />
+                          {(item.variantImage || item.image) ? (
+                            <img src={item.variantImage || item.image} alt={item.selectedDesign || item.name || 'Item'} className="w-8 h-8 rounded-lg object-cover border border-slate-100 shrink-0" />
+                          ) : (
+                            <Package className="w-4 h-4 text-purple-500 shrink-0" />
+                          )}
                           <span className="font-medium text-slate-800 dark:text-slate-200">
                             {item.name || item.title}
                           </span>
-                          <span className="text-slate-400">×{item.qty || 1}</span>
+                          <span className="text-slate-400">×{item.qty ?? item.quantity ?? 1}</span>
+                          {item.selectedDesign && (
+                            <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold text-[10px]">
+                              Design: {item.selectedDesign}
+                            </span>
+                          )}
                           {item.customization && (
                             <span className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-medium text-[10px]">
                               &quot;{item.customization}&quot;

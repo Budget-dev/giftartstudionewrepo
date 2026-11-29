@@ -44,7 +44,7 @@ interface ImageTransformEditorProps {
   onSave: (result: { imageUrl: string; transform: ImageTransform }) => void;
 }
 
-const DEFAULT_TRANSFORM: ImageTransform = { zoom: 1, x: 0, y: 0 };
+const DEFAULT_TRANSFORM: ImageTransform = { zoom: 1, x: 0, y: 0, fit: 'cover' };
 
 export function ImageTransformEditor({
   open,
@@ -76,6 +76,7 @@ export function ImageTransformEditor({
               zoom: Number(initialTransform.zoom) || 1,
               x: Number(initialTransform.x) || 0,
               y: Number(initialTransform.y) || 0,
+              fit: initialTransform.fit || 'cover',
             }
           : { ...DEFAULT_TRANSFORM }
       );
@@ -219,8 +220,9 @@ export function ImageTransformEditor({
                   style={{
                     transform: `translate(${transform.x}%, ${transform.y}%) scale(${transform.zoom})`,
                     transformOrigin: 'center center',
+                    objectFit: transform.fit || 'cover',
                   }}
-                  className="w-full h-full object-cover pointer-events-none select-none transition-transform duration-75"
+                  className="w-full h-full pointer-events-none select-none transition-transform duration-75"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-400">
@@ -242,8 +244,43 @@ export function ImageTransformEditor({
             </div>
           </div>
 
-          {/* Zoom & Position Sliders */}
+          {/* Image Sizing / Fit Mode & Zoom Sliders */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            {/* Full-Width Fit Mode Selector */}
+            <div className="space-y-1.5 pb-2 border-b border-slate-200/70">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                <span>Full-Width Display &amp; Fit Mode</span>
+                <button
+                  type="button"
+                  onClick={() => setTransform({ zoom: 1, x: 0, y: 0, fit: 'fill' })}
+                  className="text-[10px] font-bold text-purple-700 bg-purple-100 hover:bg-purple-200 px-2 py-0.5 rounded-lg"
+                >
+                  Stretch 100% Full Width
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {([
+                  { id: 'cover', label: 'Full Cover (Crop Fill)' },
+                  { id: 'fill', label: 'Stretch 100% Edge-to-Edge' },
+                  { id: 'contain', label: 'Fit Full Image' },
+                ] as const).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setTransform((p) => ({ ...p, fit: opt.id }))}
+                    className={cn(
+                      'py-2 px-2 rounded-xl text-[11px] font-bold border transition-all text-center',
+                      (transform.fit || 'cover') === opt.id
+                        ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-purple-300'
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Zoom Slider */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs font-bold text-slate-700">
@@ -257,7 +294,7 @@ export function ImageTransformEditor({
                 <button
                   type="button"
                   onClick={() =>
-                    setTransform((p) => ({ ...p, zoom: Math.max(1, Number((p.zoom - 0.1).toFixed(2))) }))
+                    setTransform((p) => ({ ...p, zoom: Math.max(0.6, Number((p.zoom - 0.1).toFixed(2))) }))
                   }
                   className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700"
                   title="Zoom Out"
@@ -266,7 +303,7 @@ export function ImageTransformEditor({
                 </button>
                 <input
                   type="range"
-                  min={1}
+                  min={0.6}
                   max={3}
                   step={0.05}
                   value={transform.zoom}

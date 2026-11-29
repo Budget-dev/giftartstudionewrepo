@@ -4,9 +4,10 @@
  */
 
 export interface ImageTransform {
-  zoom: number; // 1.0 to 3.0
+  zoom: number; // 0.6 to 3.0
   x: number;    // -50 to 50 (% horizontal pan)
   y: number;    // -50 to 50 (% vertical pan)
+  fit?: 'cover' | 'fill' | 'contain'; // Full-width sizing mode
 }
 
 export interface ProductSEO {
@@ -29,6 +30,17 @@ export interface ProductColorVariant {
   images?: string[]; // Colour-specific photos
   stockStatus?: 'In Stock' | 'Low Stock' | 'Out of Stock';
   stock?: number;
+}
+
+export interface ProductDesignVariant {
+  id: string;
+  name: string;
+  image: string;
+  sku?: string;
+  price?: number;
+  oldPrice?: number;
+  stock?: number;
+  stockStatus?: 'In Stock' | 'Low Stock' | 'Out of Stock';
 }
 
 export interface Product {
@@ -56,6 +68,8 @@ export interface Product {
   couponCode?: string;
   couponDiscount?: number;
   colors?: ProductColorVariant[];
+  enableDesignSelection?: boolean;
+  designs?: ProductDesignVariant[];
   sizes?: string[];
   capacities?: string[]; // e.g. ['500 ml', '750 ml']
   features?: string[];
@@ -72,6 +86,7 @@ export interface Product {
   gstRate?: number; // GST rate percentage or flat rupees per unit
   imageTransform?: ImageTransform; // Primary 1:1 square crop/zoom/pan
   imageTransforms?: Record<string, ImageTransform>; // Per-image custom transform
+  isPublished?: boolean; // false = Draft, true/undefined = Live on Store
   createdAt?: any;
   updatedAt?: any;
   seo?: ProductSEO;
@@ -80,6 +95,9 @@ export interface Product {
 export interface CartItem extends Product {
   cartItemId?: string;
   quantity: number;
+  variantId?: string;
+  selectedDesign?: string;
+  variantSku?: string;
   selectedColor?: string;
   selectedSize?: string;
   selectedCapacity?: string;
@@ -104,6 +122,33 @@ export interface BannerLayoutStyle {
   bgColor?: string;
 }
 
+export interface BannerOverlayConfig {
+  enabled?: boolean;
+  heading?: string;
+  subtitle?: string;
+  ctaText?: string;
+  ctaLink?: string;
+  fontFamily?: string;
+  fontWeight?: '500' | '700' | '900';
+  italic?: boolean;
+  letterSpacing?: number;
+  titleSize?: number;
+  subtitleSize?: number;
+  titleColor?: string;
+  subtitleColor?: string;
+  glowEnabled?: boolean;
+  glowColor?: string;
+  glowIntensity?: number;
+  shadowStrength?: number;
+  textAlign?: 'left' | 'center' | 'right';
+  verticalAlign?: 'top' | 'center' | 'bottom';
+  backdropStyle?: 'none' | 'dark-blur' | 'light-blur' | 'gradient';
+  ctaBgColor?: string;
+  ctaTextColor?: string;
+  ctaGlowColor?: string;
+  ctaBorderRadius?: 'pill' | 'rounded' | 'square';
+}
+
 export interface Banner {
   id: string;
   placement?: 'hero' | 'collection' | 'seasonal';
@@ -121,6 +166,7 @@ export interface Banner {
   desktopTransform?: ImageTransform;
   mobileTransform?: ImageTransform;
   tornPaperBottom?: boolean;
+  overlay?: BannerOverlayConfig;
   createdAt?: any;
   updatedAt?: any;
 }

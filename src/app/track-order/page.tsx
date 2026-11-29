@@ -302,19 +302,24 @@ function TrackOrderContent() {
                 {order.items.map((item: any, idx: number) => (
                   <div key={idx} className="py-3 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600 font-bold text-sm shrink-0">
-                        {item.name?.slice(0, 1) || 'G'}
+                      <div className="w-12 h-12 rounded-xl bg-purple-50 overflow-hidden flex items-center justify-center text-purple-600 font-bold text-sm shrink-0">
+                        {(item.variantImage || item.image) ? (
+                          <img src={item.variantImage || item.image} alt={item.selectedDesign || item.name} className="w-full h-full object-cover" />
+                        ) : (
+                          item.name?.slice(0, 1) || 'G'
+                        )}
                       </div>
                       <div>
                         <p className="text-sm font-bold text-slate-800">{item.name}</p>
                         <div className="flex flex-wrap gap-2 text-xs text-slate-500 mt-0.5">
-                          <span>Qty: {item.qty || 1}</span>
+                          <span>Qty: {item.qty ?? item.quantity ?? 1}</span>
+                          {item.selectedDesign && <span className="text-indigo-600 font-semibold">Design: {item.selectedDesign}</span>}
                           {item.customization && <span className="text-purple-600 font-medium">Personalized: &quot;{item.customization}&quot;</span>}
                         </div>
                       </div>
                     </div>
                     <span className="text-sm font-bold text-slate-900 shrink-0">
-                      ₹{((item.price || 0) * (item.qty || 1)).toLocaleString()}
+                      ₹{((item.price || 0) * (item.qty ?? item.quantity ?? 1)).toLocaleString()}
                     </span>
                   </div>
                 ))}

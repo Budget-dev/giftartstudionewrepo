@@ -348,10 +348,15 @@ export default function CheckoutPage() {
             name: i.name,
             price: i.price,
             qty: i.quantity,
+            quantity: i.quantity,
             gstType: i.gstType || 'percentage',
             gstRate: rate,
             gstAmount: itemGst,
             image: i.variantImage || i.image || null,
+            variantImage: i.variantImage || i.image || null,
+            selectedDesign: i.selectedDesign || null,
+            variantId: i.variantId || null,
+            variantSku: i.variantSku || i.sku || null,
             customization: i.personalizationName || null,
             personalizationOption: i.personalizationOption || null,
             selectedColor: i.selectedColor || null,
@@ -752,11 +757,15 @@ export default function CheckoutPage() {
                   <div key={idx} className="flex gap-3 items-center justify-between text-xs">
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-slate-100">
-                        <Image src={item.image} alt={item.name} fill className="object-cover" />
+                        <Image src={item.variantImage || item.image} alt={item.name} fill className="object-cover" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-slate-800 truncate text-xs">{item.name}</p>
-                        <p className="text-[10px] text-slate-400">Qty: {item.quantity} {item.personalizationName ? `• ${item.personalizationName}` : ''}</p>
+                        <p className="text-[10px] text-slate-400 truncate">
+                          Qty: {item.quantity}
+                          {item.selectedDesign ? ` • Design: ${item.selectedDesign}` : ''}
+                          {item.personalizationName ? ` • ${item.personalizationName}` : ''}
+                        </p>
                       </div>
                     </div>
                     <span className="font-bold text-slate-900 shrink-0">₹{(item.price * item.quantity).toLocaleString()}</span>
@@ -1130,11 +1139,15 @@ export default function CheckoutPage() {
                   <div key={idx} className="flex gap-3 items-center justify-between text-xs">
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-slate-100">
-                        <Image src={item.image} alt={item.name} fill className="object-cover" />
+                        <Image src={item.variantImage || item.image} alt={item.name} fill className="object-cover" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-slate-800 truncate text-xs">{item.name}</p>
-                        <p className="text-[10px] text-slate-400">Qty: {item.quantity} {item.personalizationName ? `• ${item.personalizationName}` : ''}</p>
+                        <p className="text-[10px] text-slate-400 truncate">
+                          Qty: {item.quantity}
+                          {item.selectedDesign ? ` • Design: ${item.selectedDesign}` : ''}
+                          {item.personalizationName ? ` • ${item.personalizationName}` : ''}
+                        </p>
                       </div>
                     </div>
                     <span className="font-bold text-slate-900 shrink-0">₹{(item.price * item.quantity).toLocaleString()}</span>

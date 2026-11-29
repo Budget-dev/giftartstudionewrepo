@@ -10,6 +10,7 @@ import { useMemo, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { cacheProduct, cacheProducts } from '@/lib/product-cache';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
+import { BannerOverlay } from '@/components/ui/banner-overlay';
 
 const DEFAULT_COLLECTION_BANNERS = [
   {
@@ -135,6 +136,12 @@ export function BestSellers({ cms }: { cms?: any }) {
               />
             </motion.div>
           </AnimatePresence>
+
+          <BannerOverlay
+            overlay={(currentBanner as any).overlay}
+            fallbackLink={currentBanner.linkUrl}
+            className="z-[15]"
+          />
 
           {collectionBanners.length > 1 && (
             <>

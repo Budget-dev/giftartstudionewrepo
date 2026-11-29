@@ -69,6 +69,12 @@ export default function CartPage() {
                               <h3 className="font-black text-slate-800 text-sm md:text-lg uppercase leading-tight">{item.name}</h3>
                               <p className="text-[10px] font-black text-indigo-500 uppercase tracking-widest italic">{item.personalizationName || 'Standard Edition'}</p>
                               <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                {item.selectedDesign && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold text-[10px] border border-indigo-200">
+                                    <span>Design:</span>
+                                    <span className="font-extrabold">{item.selectedDesign}</span>
+                                  </span>
+                                )}
                                 {item.selectedColor && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 font-bold text-[10px] border border-purple-200">
                                     <span>Colour:</span>
@@ -77,8 +83,14 @@ export default function CartPage() {
                                 )}
                                 {(item.selectedCapacity || item.selectedSize) && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-bold text-[10px] border border-sky-200">
-                                    <span>Capacity:</span>
+                                    <span>Capacity / Size:</span>
                                     <span className="font-extrabold">{item.selectedCapacity || item.selectedSize}</span>
+                                  </span>
+                                )}
+                                {item.personalizationOption && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-bold text-[10px] border border-amber-200">
+                                    <span>Style:</span>
+                                    <span className="font-extrabold">{item.personalizationOption}</span>
                                   </span>
                                 )}
                               </div>
