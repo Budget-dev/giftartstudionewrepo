@@ -63,6 +63,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const [activeTab, setActiveTab] = useState<'description' | 'specifications' | 'box' | 'care'>('description');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isVideoOpen, setIsVideoOpen] = useState(false);
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
 
   const { toast } = useToast();
   const { addToCart } = useCart();
@@ -542,31 +543,31 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const subtitleText = product.subtitle || product.description || '';
 
   return (
-    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-1 md:py-4">
-      <div className="grid lg:grid-cols-12 gap-4 lg:gap-12 items-start">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1 md:py-4 overflow-x-hidden">
+      <div className="grid lg:grid-cols-12 gap-3.5 lg:gap-12 items-start">
 
-        {/* Visual Column: Compact Mobile First-View + 1:1 Desktop Frame */}
-        <div className="lg:col-span-6 flex flex-col gap-3">
-          <div className="relative group rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm h-[230px] sm:h-auto sm:aspect-square flex items-center justify-center bg-slate-50">
+        {/* Visual Column: Complete Uncropped Mobile Image + Desktop 1:1 Gallery */}
+        <div className="lg:col-span-6 flex flex-col gap-2.5 min-w-0">
+          <div className="relative group rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-slate-100 h-[clamp(220px,36dvh,320px)] sm:h-auto sm:aspect-square flex items-center justify-center bg-white">
 
             {/* Top Badges */}
-            <div className="absolute top-3 left-3 flex flex-col gap-1 z-20">
+            <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-20 pointer-events-none">
               {product.isBestSeller !== false && (
-                <div className="bg-[#f59e0b] text-white text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">
+                <div className="bg-[#f59e0b] text-white text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-sm uppercase tracking-wider">
                   BEST SELLER
                 </div>
               )}
               {product.isNew && (
-                <div className="bg-[#0ea5e9] text-white text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">
+                <div className="bg-[#0ea5e9] text-white text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-sm uppercase tracking-wider">
                   NEW
                 </div>
               )}
             </div>
 
             {/* Top Right Slide Counter & Reel */}
-            <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
+            <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-20">
               {galleryImages.length > 1 && (
-                <div className="bg-black/65 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                <div className="bg-black/65 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full pointer-events-none">
                   {selectedImage + 1}/{galleryImages.length}
                 </div>
               )}
@@ -585,19 +586,25 @@ export function ProductDetails({ product }: ProductDetailsProps) {
               )}
             </div>
 
-            {/* Carousel Viewport */}
+            {/* Carousel Viewport (Strict Contain on Mobile so zero edges crop) */}
             <div className="w-full h-full overflow-hidden" ref={emblaRef}>
               <div className="flex h-full">
-                {galleryImages.map((img, i) => {
+                {galleryImages.map((img: string, i: number) => {
                   const tx = (product as any).imageTransforms?.[img] || (i === 0 ? (product as any).imageTransform : undefined);
+                  const txTransformOnly = tx && (Number(tx.zoom || 1) !== 1 || Number(tx.x || 0) !== 0 || Number(tx.y || 0) !== 0)
+                    ? { transform: `translate(${tx.x || 0}%, ${tx.y || 0}%) scale(${tx.zoom || 1})`, transformOrigin: 'center center' as const }
+                    : undefined;
                   return (
-                    <div key={i} className="relative flex-[0_0_100%] min-w-0 h-full overflow-hidden">
+                    <div key={i} className="relative flex-[0_0_100%] min-w-0 h-full overflow-hidden flex items-center justify-center p-1 sm:p-0 bg-white">
                       <img
                         src={getOptimizedImageUrl(img, 900, 84)}
                         alt={`${product.name} view ${i + 1}`}
                         loading={i === 0 ? 'eager' : 'lazy'}
-                        style={getImageTransformStyle(tx)}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        style={txTransformOnly}
+                        className={cn(
+                          "w-full h-full object-contain transition-transform duration-700",
+                          tx?.fit === 'fill' ? "sm:object-fill" : tx?.fit === 'contain' ? "sm:object-contain" : "sm:object-cover lg:group-hover:scale-105"
+                        )}
                       />
                     </div>
                   );
@@ -605,14 +612,14 @@ export function ProductDetails({ product }: ProductDetailsProps) {
               </div>
             </div>
 
-            {/* Left/Right Navigation Arrows on Image */}
+            {/* Left/Right Navigation Arrows on Image Edges */}
             {galleryImages.length > 1 && (
               <>
                 <button
                   type="button"
                   onClick={() => emblaApi?.scrollPrev()}
                   aria-label="Previous Image"
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-md flex items-center justify-center transition-all active:scale-95"
+                  className="absolute left-1.5 sm:left-2.5 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/85 hover:bg-white text-slate-800 shadow-md border border-slate-200/70 flex items-center justify-center transition-all active:scale-95"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -620,24 +627,22 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                   type="button"
                   onClick={() => emblaApi?.scrollNext()}
                   aria-label="Next Image"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-md flex items-center justify-center transition-all active:scale-95"
+                  className="absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/85 hover:bg-white text-slate-800 shadow-md border border-slate-200/70 flex items-center justify-center transition-all active:scale-95"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </>
             )}
 
-            {/* Bottom Left View Gallery Pill */}
-            {galleryImages.length > 1 && (
-              <button
-                type="button"
-                onClick={() => onThumbClick((selectedImage + 1) % galleryImages.length)}
-                className="absolute bottom-2.5 left-3 z-20 bg-white/90 backdrop-blur-sm text-slate-800 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm inline-flex items-center gap-1"
-              >
-                <Images className="w-3 h-3 text-[#5f259f]" />
-                <span>View Gallery</span>
-              </button>
-            )}
+            {/* Bottom Left View Gallery Pill (Opens Fullscreen Gallery) */}
+            <button
+              type="button"
+              onClick={() => setIsGalleryOpen(true)}
+              className="absolute bottom-2 left-2.5 z-20 bg-white/90 hover:bg-white backdrop-blur-sm text-slate-800 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm border border-slate-200/60 inline-flex items-center gap-1"
+            >
+              <Images className="w-3 h-3 text-[#5f259f]" />
+              <span>View Gallery</span>
+            </button>
           </div>
 
           {/* Desktop Thumbnails Row */}
@@ -763,12 +768,11 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                         isDesignOOS && "opacity-60"
                       )}
                     >
-                      <div className="relative w-full aspect-square rounded-lg overflow-hidden bg-slate-50">
+                      <div className="relative w-full aspect-square rounded-lg overflow-hidden bg-white">
                         <img
                           src={getThumbnailImageUrl(design.image)}
                           alt={design.name}
-                          style={getImageTransformStyle((product as any).imageTransforms?.[design.image])}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain"
                         />
                         {isSelected && (
                           <div className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-[#5f259f] text-white flex items-center justify-center shadow">
@@ -793,22 +797,22 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                 <span>Select Image View ({selectedImage + 1}/{galleryImages.length})</span>
               </div>
               <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-                {galleryImages.map((img, i) => (
+                {galleryImages.map((img: string, i: number) => (
                   <button
                     key={i}
                     type="button"
                     onClick={() => onThumbClick(i)}
                     className={cn(
-                      "relative w-13 h-13 w-12 h-12 rounded-xl overflow-hidden border-2 bg-slate-50 shrink-0 transition-all",
+                      "relative w-12 h-12 rounded-xl overflow-hidden border-2 bg-white shrink-0 transition-all",
                       selectedImage === i
                         ? "border-[#5f259f] ring-2 ring-[#e9c9f2] shadow-sm"
-                        : "border-slate-200 opacity-80"
+                        : "border-slate-200 opacity-85"
                     )}
                   >
                     <img
                       src={getThumbnailImageUrl(img)}
                       alt={`View ${i + 1}`}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain"
                     />
                   </button>
                 ))}
@@ -1250,6 +1254,39 @@ export function ProductDetails({ product }: ProductDetailsProps) {
         </div>
 
       </div>
+
+      {/* Fullscreen Uncropped Product Gallery Modal */}
+      <Dialog open={isGalleryOpen} onOpenChange={setIsGalleryOpen}>
+        <DialogContent className="max-w-2xl p-4 sm:p-6 bg-white border-none rounded-3xl shadow-2xl">
+          <DialogTitle className="text-sm font-black text-slate-900">
+            {product.name} — Gallery ({selectedImage + 1}/{galleryImages.length})
+          </DialogTitle>
+          <div className="relative w-full aspect-square max-h-[65vh] bg-slate-50 rounded-2xl overflow-hidden flex items-center justify-center">
+            <img
+              src={getOptimizedImageUrl(galleryImages[selectedImage] || product.image, 1200, 90)}
+              alt={`${product.name} full view`}
+              className="w-full h-full object-contain"
+            />
+          </div>
+          {galleryImages.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+              {galleryImages.map((img: string, i: number) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => onThumbClick(i)}
+                  className={cn(
+                    "w-14 h-14 rounded-xl overflow-hidden border-2 shrink-0 bg-slate-50",
+                    selectedImage === i ? "border-[#5f259f] ring-2 ring-[#e9c9f2]" : "border-slate-200 opacity-75"
+                  )}
+                >
+                  <img src={getThumbnailImageUrl(img)} alt={`Gallery ${i + 1}`} className="w-full h-full object-contain" />
+                </button>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Video Reel Modal */}
       <Dialog open={isVideoOpen} onOpenChange={setIsVideoOpen}>

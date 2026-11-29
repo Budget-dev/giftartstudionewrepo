@@ -274,13 +274,13 @@ export function Navbar() {
           <TopBar color="#e9c9f2" borderColor="#ffffff" className="w-full h-full" />
         </div>
 
-        <div className="container mx-auto flex items-center justify-between h-[84px] md:h-[90px] px-4 md:px-6 relative z-10 gap-4 pb-2.5">
+        <div className="container mx-auto flex items-center justify-between h-[56px] md:h-[90px] px-3 md:px-6 relative z-10 gap-2 md:gap-4 pb-1 md:pb-2.5">
           
           <div className="lg:hidden shrink-0">
             <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
               <SheetTrigger asChild>
-                <button className="p-2 -ml-2 text-slate-700 hover:text-sky-600 transition-colors focus:outline-none">
-                  <Menu className="h-7 w-7" />
+                <button className="p-1.5 -ml-1 text-slate-700 hover:text-sky-600 transition-colors focus:outline-none" aria-label="Open menu">
+                  <Menu className="h-6 w-6" />
                 </button>
               </SheetTrigger>
               <SheetContent side="left" className="w-[85vw] sm:w-[380px] p-0 border-none bg-white overflow-y-auto scrollbar-hide [&>button]:hidden">
@@ -348,18 +348,18 @@ export function Navbar() {
             </Sheet>
           </div>
           
-          <Link href="/" className="group flex items-center gap-2.5 relative shrink-0 lg:order-1 lg:mr-auto">
+          <Link href="/" className="group flex items-center gap-2 md:gap-2.5 relative shrink-0 lg:order-1 lg:mr-auto">
             <div className="relative">
-              <div className="w-9 h-9 md:w-10 md:h-10 bg-[#0ea5e9] rounded-xl flex items-center justify-center text-white shadow-lg shadow-sky-500/20 transition-all duration-500">
-                <Gift className="w-5 h-5 drop-shadow-md" />
+              <div className="w-8 h-8 md:w-10 md:h-10 bg-[#0ea5e9] rounded-lg md:rounded-xl flex items-center justify-center text-white shadow-md shadow-sky-500/20 transition-all duration-500">
+                <Gift className="w-4 h-4 md:w-5 md:h-5 drop-shadow-md" />
               </div>
-              <Sparkles className="absolute -top-1 -right-1 w-3 h-3 text-amber-400 fill-amber-400 animate-pulse" />
+              <Sparkles className="absolute -top-1 -right-1 w-2.5 h-2.5 md:w-3 md:h-3 text-amber-400 fill-amber-400 animate-pulse" />
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="font-headline font-black text-lg md:text-xl text-[#1E1B4B] tracking-tighter">
+              <span className="font-headline font-black text-base md:text-xl text-[#1E1B4B] tracking-tighter">
                 GiftArtStudio
               </span>
-              <span className="text-[7px] font-black text-[#1E1B4B]/70 uppercase tracking-[0.3em]">
+              <span className="text-[6px] md:text-[7px] font-black text-[#1E1B4B]/70 uppercase tracking-[0.25em] md:tracking-[0.3em]">
                 MAGICAL GIFTS
               </span>
             </div>
@@ -388,13 +388,13 @@ export function Navbar() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-1.5 md:gap-3 shrink-0 lg:order-4">
+          <div className="flex items-center gap-0.5 md:gap-3 shrink-0 lg:order-4">
             {/* Search Icon Button (Mobile & Desktop) */}
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
               aria-label="Search products"
-              className="flex items-center justify-center w-10 h-10 rounded-full text-[#2E1065] hover:bg-white/40 transition-all"
+              className="flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-white/40 transition-all"
             >
               <Search className="h-5 w-5 md:h-6 md:w-6" />
             </button>
@@ -404,10 +404,10 @@ export function Navbar() {
               <span className="absolute top-1 right-1 w-4 h-4 bg-[#FF69B4] text-white text-[8px] font-black rounded-full flex items-center justify-center border border-white">2</span>
             </button>
 
-            <Link href="/cart" className="relative flex items-center justify-center w-10 h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all">
+            <Link href="/cart" className="relative flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all" aria-label="Cart">
               <ShoppingBag className="h-5 w-5 md:h-6 md:w-6" />
               {cartCount > 0 && (
-                <span className="absolute top-0 right-0 bg-[#FF69B4] text-white text-[8px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center border border-white shadow-sm">
+                <span className="absolute top-0.5 right-0.5 bg-[#FF69B4] text-white text-[8px] font-black w-4 h-4 md:w-4.5 md:h-4.5 rounded-full flex items-center justify-center border border-white shadow-sm">
                   {cartCount}
                 </span>
               )}
@@ -417,8 +417,8 @@ export function Navbar() {
               {user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button className="flex items-center justify-center w-10 h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all">
-                      <CircleUser className="h-6 w-6" />
+                    <button className="flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all" aria-label="Account menu">
+                      <CircleUser className="h-5 w-5 md:h-6 md:w-6" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="z-[10000] w-56 p-2 rounded-2xl border-slate-100 shadow-2xl">
@@ -441,8 +441,8 @@ export function Navbar() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <Link href="/login" className="flex items-center justify-center w-10 h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all">
-                  <CircleUser className="h-6 w-6" />
+                <Link href="/login" className="flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all" aria-label="Sign in">
+                  <CircleUser className="h-5 w-5 md:h-6 md:w-6" />
                 </Link>
               )}
             </div>
