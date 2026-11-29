@@ -28,72 +28,84 @@ export const DEFAULT_CATEGORIES_CARDS: CategoryCardItem[] = [
     title: 'DIY',
     imageUrl: 'https://rohanwakkar.sirv.com/KIDS/Christmas%20Nativity%20DIY%20Kit/WhatsApp%20Image%202026-11-18%20at%203.00.54%20PM.jpeg',
     url: '/shop/kids/kids-gifts',
-    textColor: '#DC2626'
+    textColor: '#DC2626',
+    backgroundColor: '#FFC2D1'
   },
   {
     id: 'cat-combos',
     title: 'Combos',
     imageUrl: 'https://rohanwakkar.sirv.com/ChatGPT%20Image%20Jun%2019%2C%202026%2C%2009_08_49%20PM.png',
     url: '/shop/kids/combos',
-    textColor: '#00796B'
+    textColor: '#00796B',
+    backgroundColor: '#99EBE6'
   },
   {
     id: 'cat-corp',
     title: 'Corporate Gifts',
     imageUrl: 'https://rohanwakkar.sirv.com/UNISEX/WhatsApp%20Image%202026-10-08%20at%203.57.56%20PM.jpeg',
     url: '/shop/personalized-gifts/corporate-gifts',
-    textColor: '#4338CA'
+    textColor: '#4338CA',
+    backgroundColor: '#C4B5FD'
   },
   {
     id: 'cat-clocks',
     title: 'Wall Clocks',
     imageUrl: 'https://rohanwakkar.sirv.com/KIDS/Kids%20Wall%20Hanging%20Organiser/WhatsApp%20Image%202026-11-18%20at%207.17.50%20PM%20(1).jpeg',
     url: '/shop/personalized-gifts/wall-clocks',
-    textColor: '#B45309'
+    textColor: '#B45309',
+    backgroundColor: '#FDE68A'
   },
   {
     id: 'cat-small-bags',
     title: 'Small Bags',
     imageUrl: 'https://rohanwakkar.sirv.com/KIDS/Veigo%20Medium%20Stainless%20Steel%20Leakproof%20%26%20Airtight%20Lunch%20Box%20with%20Lid%20Lock/hfyhn.png',
     url: '/shop/kids/small-bags',
-    textColor: '#BE185D'
+    textColor: '#BE185D',
+    backgroundColor: '#FBCFE8'
   },
   {
     id: 'cat-big-bags',
-    title: 'Big Bags',
+    title: 'Bags',
     imageUrl: 'https://rohanwakkar.sirv.com/toneed.png',
     url: '/shop/kids/big-bags',
-    textColor: '#BE123C'
+    textColor: '#BE123C',
+    backgroundColor: '#FFC2D1'
   },
   {
     id: 'cat-sleeves',
     title: 'Laptop Sleeves',
     imageUrl: 'https://rohanwakkar.sirv.com/KIDS/Christmas%20A5%20Diary%20%26%20Pen%20Set/WhatsApp%20Image%202026-11-19%20at%203.13.08%20PM.jpeg',
     url: '/shop/personalized-gifts/laptop-sleeves',
-    textColor: '#6D28D9'
+    textColor: '#6D28D9',
+    backgroundColor: '#DDD6FE'
   },
   {
     id: 'cat-tumblers',
     title: 'Tumblers',
     imageUrl: 'https://rohanwakkar.sirv.com/UNISEX/WhatsApp%20Image%202026-10-06%20at%206.13.06%20PM%20(1).jpeg',
     url: '/shop/adults/tumblers',
-    textColor: '#0F766E'
+    textColor: '#0F766E',
+    backgroundColor: '#99F6E4'
   },
   {
     id: 'cat-bottles',
     title: 'Bottles',
     imageUrl: 'https://rohanwakkar.sirv.com/ChatGPT%20Image%20Jun%2019%2C%202026%2C%2009_00_07%20PM.png',
     url: '/shop/kids/water-bottles',
-    textColor: '#0369A1'
+    textColor: '#0369A1',
+    backgroundColor: '#93C5FD'
   },
   {
     id: 'cat-umbrellas',
     title: 'Umbrellas',
     imageUrl: 'https://rohanwakkar.sirv.com/ChatGPT%20Image%20Jun%2019%2C%202026%2C%2009_05_54%20PM.png',
     url: '/shop/kids/umbrellas',
-    textColor: '#7E22CE'
+    textColor: '#7E22CE',
+    backgroundColor: '#F5BFFF'
   },
 ];
+
+const DESKTOP_PASTEL_BGS = ['#FFC2D1', '#93C5FD', '#F5BFFF', '#99EBE6', '#FDE68A', '#C4B5FD'];
 
 export function CategoryGrid({ cms }: { cms?: any }) {
   const db = useFirestore();
@@ -226,6 +238,7 @@ export function CategoryGrid({ cms }: { cms?: any }) {
             <div className="flex -ml-3.5 sm:-ml-4 md:-ml-5 pb-6 pt-2">
               {cards.map((cat, i) => {
                 const textCls = cat.textColor ? { color: cat.textColor } : {};
+                const desktopBg = cat.backgroundColor || DESKTOP_PASTEL_BGS[i % DESKTOP_PASTEL_BGS.length];
                 return (
                   <motion.div
                     key={cat.id || cat.title || i}
@@ -233,13 +246,13 @@ export function CategoryGrid({ cms }: { cms?: any }) {
                     whileInView={{ opacity: 1, scale: 1 }}
                     transition={{ delay: i * 0.03, duration: 0.35 }}
                     viewport={{ once: true }}
-                    className="flex-[0_0_58%] sm:flex-[0_0_42%] md:flex-[0_0_28%] lg:flex-[0_0_22%] min-w-0 pl-3.5 sm:pl-4 md:pl-5 group relative select-none"
+                    className="flex-[0_0_58%] sm:flex-[0_0_42%] md:flex-[0_0_26%] lg:flex-[0_0_23.5%] min-w-0 pl-3.5 sm:pl-4 md:pl-5 group relative select-none"
                   >
+                    {/* Mobile Card (Untouched Square Layout) */}
                     <Link
                       href={cat.url || '#'}
-                      className="block rounded-[1.8rem] md:rounded-[2.2rem] aspect-square relative transition-all duration-500 hover:shadow-2xl shadow-md overflow-hidden group"
+                      className="md:hidden block rounded-[1.8rem] aspect-square relative transition-all duration-500 hover:shadow-2xl shadow-md overflow-hidden group"
                     >
-                      {/* Fixed 1:1 Edge-to-Edge Square Photo (Zero Borders or Empty Spaces) */}
                       {cat.imageUrl && (
                         <img
                           src={getOptimizedImageUrl(cat.imageUrl, 500, 82)}
@@ -250,14 +263,12 @@ export function CategoryGrid({ cms }: { cms?: any }) {
                         />
                       )}
 
-                      {/* Subtle bottom gradient for readable title badge */}
                       <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 via-black/15 to-transparent pointer-events-none" />
 
-                      {/* Compact Title Pill */}
                       <div className="absolute bottom-3 left-3 right-3 z-10 flex justify-center">
                         <div className="bg-white/95 backdrop-blur-sm px-3.5 py-1.5 rounded-full shadow-md max-w-full flex items-center gap-1.5 transition-transform group-hover:scale-105">
                           <span
-                            className="font-black text-[10px] md:text-xs tracking-wider uppercase truncate text-slate-900"
+                            className="font-black text-[10px] tracking-wider uppercase truncate text-slate-900"
                             style={textCls}
                           >
                             {cat.title}
@@ -267,6 +278,29 @@ export function CategoryGrid({ cms }: { cms?: any }) {
                             style={textCls}
                           />
                         </div>
+                      </div>
+                    </Link>
+
+                    {/* Desktop-Only Vertical Card (Borderless White Top Word + Pastel Card) */}
+                    <Link
+                      href={cat.url || '#'}
+                      style={{ backgroundColor: desktopBg }}
+                      className="hidden md:flex flex-col items-center justify-between rounded-[28px] aspect-[3/4] pt-6 px-3 pb-2 overflow-hidden transition-all duration-500 hover:-translate-y-1.5 hover:shadow-xl border-none"
+                    >
+                      <span className="font-headline font-black text-white text-2xl xl:text-[28px] tracking-tight text-center leading-tight px-2 shrink-0 select-none">
+                        {cat.title}
+                      </span>
+
+                      <div className="w-full flex-1 min-h-0 flex items-end justify-center pt-3 overflow-hidden">
+                        {cat.imageUrl && (
+                          <img
+                            src={getOptimizedImageUrl(cat.imageUrl, 600, 84)}
+                            alt={cat.title}
+                            loading={i < 4 ? "eager" : "lazy"}
+                            style={getImageTransformStyle(cat.imageTransform)}
+                            className="w-full h-full object-contain object-bottom transition-transform duration-500 group-hover:scale-105"
+                          />
+                        )}
                       </div>
                     </Link>
                   </motion.div>
