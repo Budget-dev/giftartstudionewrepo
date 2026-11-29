@@ -1,39 +1,38 @@
-
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Play, Sparkles } from 'lucide-react';
+import { Play, Sparkles, ShoppingBag } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import Image from 'next/image';
+import Link from 'next/link';
+import { useFirestore, useDoc } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { getOptimizedImageUrl } from '@/lib/image-optimizer';
-
-const DEFAULT_REELS = [
-  { 
-    title: "Handcrafted Love", 
-    thumbnailUrl: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=500&auto=format&fit=crop&q=80", 
-    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" 
-  },
-  { 
-    title: "Travel Bottles & Mugs", 
-    thumbnailUrl: "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?w=500&auto=format&fit=crop&q=80", 
-    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4" 
-  },
-  { 
-    title: "Hamper Unboxing", 
-    thumbnailUrl: "https://images.unsplash.com/photo-1513201099705-a9746e1e201f?w=500&auto=format&fit=crop&q=80", 
-    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4" 
-  },
-  { 
-    title: "Name Engraving", 
-    thumbnailUrl: "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?w=500&auto=format&fit=crop&q=80", 
-    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" 
-  }
-];
+import { DEFAULT_MAGICAL_REELS, MagicalReelItem } from './magical-media';
 
 export function MagicalPicksMobile({ cms }: { cms?: any }) {
-  const [selectedVideo, setSelectedVideo] = useState<string | null>(null);
-  const reels = cms?.data?.reels || DEFAULT_REELS;
+  const db = useFirestore();
+  const [selectedReel, setSelectedReel] = useState<MagicalReelItem | null>(null);
+
+  const reelsDocRef = useMemo(() => {
+    if (!db) return null;
+    return doc(db, 'homepage_sections', 'magical_reels');
+  }, [db]);
+
+  const { data: cmsDoc } = useDoc<{ title?: string; subtitle?: string; reels?: MagicalReelItem[] }>(reelsDocRef);
+
+  const reels = useMemo(() => {
+    if (cmsDoc?.reels && Array.isArray(cmsDoc.reels)) {
+      const active = cmsDoc.reels.filter((r) => r.active !== false && r.thumbnailUrl);
+      if (active.length > 0) return active;
+    }
+    if (cms?.data?.reels && Array.isArray(cms.data.reels)) {
+      return cms.data.reels;
+    }
+    return DEFAULT_MAGICAL_REELS;
+  }, [cmsDoc, cms]);
 
   return (
     <section className="md:hidden py-12 bg-white overflow-hidden">
@@ -41,82 +40,83 @@ export function MagicalPicksMobile({ cms }: { cms?: any }) {
         {/* Header Section */}
         <div className="text-center mb-10 space-y-2">
           <h2 className="font-headline font-black text-3xl text-slate-800 tracking-tight">
-            Magical <span className="text-sky-400">Reels</span>
+            {cmsDoc?.title || "Magical"} <span className="text-sky-400">Reels</span>
           </h2>
           <p className="text-slate-400 font-medium text-xs max-w-[280px] mx-auto leading-relaxed">
-            {cms?.subtitle || "See our products in action through the eyes of happy little hearts."}
+            {cmsDoc?.subtitle || cms?.subtitle || "See our products in action through the eyes of happy little hearts."}
           </p>
         </div>
 
-        {/* Reels Row - Exactly 4 cards in one row */}
+        {/* Reels Row */}
         <div className="flex gap-2 w-full">
-          {reels.slice(0, 4).map((reel: any, i: number) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ delay: i * 0.05 }}
-              viewport={{ once: true }}
-              className="relative flex-1 aspect-[9/16] rounded-[18px] overflow-hidden group cursor-pointer shadow-md bg-slate-50"
-              onClick={() => reel.videoUrl && setSelectedVideo(reel.videoUrl)}
-            >
-              {/* Thumbnail */}
-              {reel.thumbnailUrl ? (
-                <Image 
-                  src={getOptimizedImageUrl(reel.thumbnailUrl, 360, 75)} 
-                  alt={reel.title} 
-                  fill 
-                  sizes="25vw"
-                  loading="lazy"
-                  className="object-cover"
-                />
-              ) : (
-                <div className="absolute inset-0 bg-slate-200 flex items-center justify-center">
-                  <Play className="h-4 w-4 text-white/50" />
+          {reels.slice(0, 4).map((reel: any, i: number) => {
+            const videoSrc = reel.url || reel.videoUrl;
+            return (
+              <motion.div
+                key={reel.id || i}
+                initial={{ opacity: 0, scale: 0.9 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                transition={{ delay: i * 0.05 }}
+                viewport={{ once: true }}
+                className="relative flex-1 aspect-[9/16] rounded-[18px] overflow-hidden group cursor-pointer shadow-md bg-slate-50"
+                onClick={() => videoSrc && setSelectedReel(reel)}
+              >
+                {reel.thumbnailUrl ? (
+                  <Image
+                    src={getOptimizedImageUrl(reel.thumbnailUrl, 360, 75)}
+                    alt={reel.title}
+                    fill
+                    sizes="25vw"
+                    loading="lazy"
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-slate-200 flex items-center justify-center">
+                    <Play className="h-4 w-4 text-white/50" />
+                  </div>
+                )}
+
+                <div className="absolute top-2 left-2 w-5 h-5 bg-white/20 backdrop-blur-md rounded-full border border-white/30 flex items-center justify-center">
+                  <Sparkles className="h-2.5 w-2.5 text-white fill-white" />
                 </div>
-              )}
 
-              {/* Top Icon Overlay */}
-              <div className="absolute top-2 left-2 w-5 h-5 bg-white/20 backdrop-blur-md rounded-full border border-white/30 flex items-center justify-center">
-                <Sparkles className="h-2.5 w-2.5 text-white fill-white" />
-              </div>
-
-              {/* Overlay Gradient & Title */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-              <div className="absolute bottom-2 left-2 right-2">
-                <h3 className="text-white font-black text-[9px] leading-tight uppercase tracking-tighter">
-                  {reel.title}
-                </h3>
-              </div>
-            </motion.div>
-          ))}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                <div className="absolute bottom-2 left-2 right-2">
+                  <h3 className="text-white font-black text-[9px] leading-tight uppercase tracking-tighter">
+                    {reel.title}
+                  </h3>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
 
       {/* Video Player Modal */}
-      <Dialog open={!!selectedVideo} onOpenChange={() => setSelectedVideo(null)}>
+      <Dialog open={!!selectedReel} onOpenChange={() => setSelectedReel(null)}>
         <DialogContent className="max-w-sm p-0 overflow-hidden bg-black border-none rounded-[3rem] aspect-[9/16] shadow-2xl">
           <DialogTitle className="sr-only">Magical Reels Player</DialogTitle>
           <div className="relative h-full w-full flex flex-col justify-between">
-            {selectedVideo && (
-              <video 
-                src={selectedVideo} 
-                className="w-full h-full object-cover" 
-                controls 
-                autoPlay 
+            {selectedReel && (
+              <video
+                src={selectedReel.url || (selectedReel as any).videoUrl}
+                className="w-full h-full object-cover"
+                controls
+                autoPlay
                 loop
                 playsInline
               />
             )}
-            <div className="absolute bottom-4 left-4 right-4 z-20 pointer-events-auto">
-              <a 
-                href="/shop/personalized-gifts"
-                className="w-full py-2.5 px-4 bg-sky-500 hover:bg-sky-600 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg backdrop-blur-md"
-              >
-                <span>Shop Featured Gifts</span>
-                <span>→</span>
-              </a>
-            </div>
+            {selectedReel?.productUrl && (
+              <div className="absolute bottom-5 left-5 right-5 z-20 pointer-events-auto">
+                <Button asChild className="w-full rounded-2xl bg-white text-slate-900 hover:bg-slate-100 font-black text-xs h-11 shadow-xl gap-2">
+                  <Link href={selectedReel.productUrl} onClick={() => setSelectedReel(null)}>
+                    <ShoppingBag className="w-4 h-4 text-purple-600" />
+                    Shop This Product
+                  </Link>
+                </Button>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>

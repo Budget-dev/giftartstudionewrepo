@@ -55,10 +55,17 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
 
   const collectionBanners = useMemo(() => {
     if (rawBanners && rawBanners.length > 0) {
-      const list = rawBanners
-        .filter((b) => b.placement === 'collection' && b.active !== false && (b.mobileImageUrl || b.imageUrl))
+      const mobileOnly = rawBanners
+        .filter(
+          (b) =>
+            b.placement === 'collection' &&
+            b.active !== false &&
+            b.mobileImageUrl &&
+            b.mobileImageUrl.trim().length > 0 &&
+            b.mobileImageUrl.trim() !== (b.imageUrl || '').trim()
+        )
         .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
-      if (list.length > 0) return list;
+      if (mobileOnly.length > 0) return mobileOnly;
     }
     return DEFAULT_COLLECTION_BANNERS;
   }, [rawBanners]);
@@ -136,8 +143,8 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
           </div>
         ) : products && products.length > 0 ? (
           <div className="relative pb-[120px]">
-            {/* Auto-Rotating Boys & Girls Collection Banner */}
-            <div className="relative w-full aspect-[1.6/1] rounded-[24px] overflow-hidden shadow-inner bg-pink-100">
+            {/* Auto-Rotating 9:16 Boys & Girls Mobile Banner */}
+            <div className="relative w-full aspect-[9/16] rounded-[24px] overflow-hidden shadow-inner bg-pink-100">
               <AnimatePresence initial={false} mode="wait">
                 <motion.div
                   key={`mcol-${currentBanner.id || bannerIdx}`}
@@ -148,11 +155,11 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
                   className="absolute inset-0 overflow-hidden"
                 >
                   <img
-                    src={getOptimizedImageUrl(currentBanner.mobileImageUrl || currentBanner.imageUrl, 800, 82)}
+                    src={getOptimizedImageUrl(currentBanner.mobileImageUrl, 900, 84)}
                     alt={currentBanner.title || "Best Sellers"}
                     loading="lazy"
                     style={getImageTransformStyle((currentBanner as any).mobileTransform || (currentBanner as any).desktopTransform)}
-                    className="w-full h-full object-cover object-top"
+                    className="w-full h-full object-cover object-center"
                   />
                 </motion.div>
               </AnimatePresence>

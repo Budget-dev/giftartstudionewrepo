@@ -15,21 +15,19 @@ interface HeroProps {
   isMobile?: boolean;
 }
 
-const DEFAULT_MOCK = {
+const DEFAULT_DESKTOP_BANNER = {
   id: 'default-desktop',
   placement: 'hero',
   imageUrl: "https://rohanwakkar.sirv.com/main-home-banner-website-design-home-page.png",
-  mobileImageUrl: "https://rohanwakkar.sirv.com/WhatsApp%20Image%202026-06-20%20at%206.03.34%20PM.jpeg",
   linkUrl: "/shop/new/best-sellers",
   order: 1,
   active: true,
   tornPaperBottom: true,
 };
 
-const MOBILE_SPECIFIC_MOCK = {
+const DEFAULT_MOBILE_BANNER = {
   id: 'default-mobile',
   placement: 'hero',
-  imageUrl: "https://rohanwakkar.sirv.com/WhatsApp%20Image%202026-06-20%20at%206.03.34%20PM.jpeg",
   mobileImageUrl: "https://rohanwakkar.sirv.com/WhatsApp%20Image%202026-06-20%20at%206.03.34%20PM.jpeg",
   linkUrl: "/shop/new/best-sellers",
   order: 1,
@@ -37,10 +35,25 @@ const MOBILE_SPECIFIC_MOCK = {
   tornPaperBottom: true,
 };
 
-export const Hero = memo(({ cms, isMobile }: HeroProps) => {
+export const Hero = memo(({ cms, isMobile: forcedIsMobile }: HeroProps) => {
   const db = useFirestore();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean | null>(
+    forcedIsMobile !== undefined ? !forcedIsMobile : null
+  );
+
+  useEffect(() => {
+    if (forcedIsMobile !== undefined) {
+      setIsDesktopViewport(!forcedIsMobile);
+      return;
+    }
+    const mq = window.matchMedia('(min-width: 768px)');
+    const update = () => setIsDesktopViewport(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, [forcedIsMobile]);
 
   const bannersQuery = useMemo(() => {
     if (!db) return null;
@@ -49,43 +62,36 @@ export const Hero = memo(({ cms, isMobile }: HeroProps) => {
 
   const { data: rawBanners } = useCollection<any>(bannersQuery, cms ? undefined : 'home_banners');
 
+  // Strictly separate 16:9 desktop banners from 9:16 mobile banners.
+  // Mobile NEVER uses the 16:9 desktop imageUrl.
   const activeBanners = useMemo(() => {
     if (cms) {
       return [cms];
     }
-    if (rawBanners && rawBanners.length > 0) {
-      const activeList = rawBanners
-        .filter((b) => (b.placement || 'hero') === 'hero' && b.active !== false && (b.imageUrl || b.mobileImageUrl))
-        .map((b) => ({
-          id: b.id,
-          imageUrl: b.imageUrl,
-          mobileImageUrl: b.mobileImageUrl || b.imageUrl,
-          heading: b.title || b.heading,
-          title: b.title || b.heading,
-          subHeading: b.subHeading,
-          description: b.description,
-          linkUrl: b.linkUrl || b.primaryButtonUrl || '',
-          desktopStyle: b.desktopStyle,
-          mobileStyle: b.mobileStyle,
-          desktopTransform: b.desktopTransform,
-          mobileTransform: b.mobileTransform,
-          tornPaperBottom: b.tornPaperBottom !== false,
-          order: typeof b.order === 'number' ? b.order : parseInt(b.order, 10) || 1,
-          active: true
-        }))
-        .sort((a, b) => a.order - b.order);
+    if (isDesktopViewport === null) return [];
 
-      if (activeList.length > 0) {
-        return activeList;
-      }
+    const heroList = (rawBanners || [])
+      .filter((b) => (b.placement || 'hero') === 'hero' && b.active !== false)
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+
+    if (isDesktopViewport) {
+      const desktopOnly = heroList.filter((b) => b.imageUrl && b.imageUrl.trim().length > 0);
+      if (desktopOnly.length > 0) return desktopOnly;
+      return [DEFAULT_DESKTOP_BANNER];
+    } else {
+      const mobileOnly = heroList.filter(
+        (b) =>
+          b.mobileImageUrl &&
+          b.mobileImageUrl.trim().length > 0 &&
+          b.mobileImageUrl.trim() !== (b.imageUrl || '').trim()
+      );
+      if (mobileOnly.length > 0) return mobileOnly;
+      return [DEFAULT_MOBILE_BANNER];
     }
-
-    const fallback = isMobile ? MOBILE_SPECIFIC_MOCK : DEFAULT_MOCK;
-    return [fallback];
-  }, [cms, rawBanners, isMobile]);
+  }, [cms, rawBanners, isDesktopViewport]);
 
   useEffect(() => {
-    if (currentIndex >= activeBanners.length) {
+    if (activeBanners.length > 0 && currentIndex >= activeBanners.length) {
       setCurrentIndex(0);
     }
   }, [activeBanners.length, currentIndex]);
@@ -114,10 +120,25 @@ export const Hero = memo(({ cms, isMobile }: HeroProps) => {
     setCurrentIndex((prev) => (prev + 1) % activeBanners.length);
   }, [activeBanners.length]);
 
+  // Pre-hydration responsive placeholder prevents mobile from fetching desktop banners
+  if (isDesktopViewport === null || activeBanners.length === 0) {
+    return (
+      <section className="relative overflow-hidden w-full aspect-[9/16] md:aspect-[16/9] bg-sky-50">
+        <HeroTornPaper className="absolute -bottom-[1px] left-0 right-0 z-30" />
+      </section>
+    );
+  }
+
   const currentBanner = activeBanners[currentIndex] || activeBanners[0];
-  const activeStyle = isMobile ? currentBanner.mobileStyle : currentBanner.desktopStyle;
-  const desktopTransformStyle = getImageTransformStyle(currentBanner.desktopTransform);
-  const mobileTransformStyle = getImageTransformStyle(currentBanner.mobileTransform || currentBanner.desktopTransform);
+  const isMobileView = !isDesktopViewport;
+  const activeStyle = isMobileView ? currentBanner.mobileStyle : currentBanner.desktopStyle;
+  const transformStyle = getImageTransformStyle(
+    isMobileView
+      ? (currentBanner.mobileTransform || currentBanner.desktopTransform)
+      : currentBanner.desktopTransform
+  );
+
+  const imgSrc = isMobileView ? currentBanner.mobileImageUrl : currentBanner.imageUrl;
 
   const hasCustomStyle = Boolean(
     activeStyle && (
@@ -158,13 +179,14 @@ export const Hero = memo(({ cms, isMobile }: HeroProps) => {
         activeStyle?.widthMode === 'contained' ? "max-w-7xl mx-auto rounded-3xl my-4" : "w-full",
         activeStyle?.heightMode === 'custom'
           ? "min-h-0"
-          : "aspect-[3/4] sm:aspect-[16/9]"
+          : isMobileView
+            ? "aspect-[9/16]"
+            : "aspect-[16/9]"
       )}
     >
-      {/* Background Animated Slides (16:9 desktop template) */}
       <AnimatePresence initial={false} mode="wait">
         <motion.div
-          key={`slide-${currentBanner.id || currentIndex}`}
+          key={`slide-${isMobileView ? 'mob' : 'desk'}-${currentBanner.id || currentIndex}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -177,53 +199,31 @@ export const Hero = memo(({ cms, isMobile }: HeroProps) => {
           } : undefined}
           className="absolute inset-0 z-10 overflow-hidden"
         >
-          {/* Desktop Image */}
           <img
-            src={getOptimizedImageUrl(currentBanner.imageUrl, 1600, 84)}
+            src={getOptimizedImageUrl(imgSrc, isMobileView ? 900 : 1600, 84)}
             alt={currentBanner.title || currentBanner.heading || 'GiftArtStudio Banner'}
             fetchPriority="high"
             loading="eager"
             decoding="async"
             style={{
-              ...desktopTransformStyle,
+              ...transformStyle,
               ...(activeStyle?.objectPosition ? { objectPosition: activeStyle.objectPosition } : {}),
             }}
             className={cn(
               "w-full h-full",
               fitClass,
-              !activeStyle?.objectPosition && "object-center",
-              currentBanner.mobileImageUrl && currentBanner.mobileImageUrl !== currentBanner.imageUrl ? "hidden md:block" : "block"
+              !activeStyle?.objectPosition && "object-center"
             )}
           />
-
-          {/* Mobile Image */}
-          {currentBanner.mobileImageUrl && currentBanner.mobileImageUrl !== currentBanner.imageUrl && (
-            <img
-              src={getOptimizedImageUrl(currentBanner.mobileImageUrl, 800, 84)}
-              alt={currentBanner.title || currentBanner.heading || 'GiftArtStudio Banner'}
-              fetchPriority="high"
-              loading="eager"
-              decoding="async"
-              style={{
-                ...mobileTransformStyle,
-                ...(activeStyle?.objectPosition ? { objectPosition: activeStyle.objectPosition } : {}),
-              }}
-              className={cn(
-                "w-full h-full block md:hidden",
-                fitClass,
-                !activeStyle?.objectPosition && "object-center"
-              )}
-            />
-          )}
         </motion.div>
       </AnimatePresence>
 
-      {/* Fixed Realistic Torn-Paper Bottom Edge Template (Consistent while scrolling) */}
+      {/* Fixed Realistic Torn-Paper Bottom Edge Template */}
       {currentBanner.tornPaperBottom !== false && (
         <HeroTornPaper className="absolute -bottom-[1px] left-0 right-0 z-30" />
       )}
 
-      {/* Optional Clickable Full-Banner Link (No "Shop Now" button overlay) */}
+      {/* Optional Clickable Full-Banner Link */}
       {currentBanner.linkUrl && (
         <Link
           href={currentBanner.linkUrl}
@@ -232,14 +232,14 @@ export const Hero = memo(({ cms, isMobile }: HeroProps) => {
         />
       )}
 
-      {/* Left/Right Navigation Arrows when multiple active Hero banners exist */}
+      {/* Left/Right Controls when multiple slides exist */}
       {activeBanners.length > 1 && (
         <>
           <button
             type="button"
             onClick={handlePrev}
             aria-label="Previous Banner"
-            className="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 z-40 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/85 hover:bg-white text-slate-800 shadow-lg border border-slate-200 flex items-center justify-center opacity-0 group-hover/hero:opacity-100 md:opacity-90 transition-all hover:scale-105 active:scale-95"
+            className="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 z-40 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/85 hover:bg-white text-slate-800 shadow-lg border border-slate-200 flex items-center justify-center opacity-85 md:opacity-0 group-hover/hero:opacity-100 transition-all hover:scale-105 active:scale-95"
           >
             <ChevronLeft className="w-5 h-5 md:w-6 md:h-6" />
           </button>
@@ -248,12 +248,11 @@ export const Hero = memo(({ cms, isMobile }: HeroProps) => {
             type="button"
             onClick={handleNext}
             aria-label="Next Banner"
-            className="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 z-40 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/85 hover:bg-white text-slate-800 shadow-lg border border-slate-200 flex items-center justify-center opacity-0 group-hover/hero:opacity-100 md:opacity-90 transition-all hover:scale-105 active:scale-95"
+            className="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 z-40 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/85 hover:bg-white text-slate-800 shadow-lg border border-slate-200 flex items-center justify-center opacity-85 md:opacity-0 group-hover/hero:opacity-100 transition-all hover:scale-105 active:scale-95"
           >
             <ChevronRight className="w-5 h-5 md:w-6 md:h-6" />
           </button>
 
-          {/* Dot Indicators positioned neatly above torn-paper edge */}
           <div className="absolute bottom-9 sm:bottom-12 md:bottom-16 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-white/75 backdrop-blur-md px-3 py-1.5 rounded-full shadow-sm border border-white/60">
             {activeBanners.map((b, idx) => (
               <button

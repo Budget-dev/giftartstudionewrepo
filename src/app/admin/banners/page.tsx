@@ -266,11 +266,11 @@ export default function AdminBannersPage() {
     e.preventDefault();
     if (!db) return;
 
-    if (!imageUrl.trim()) {
+    if (!imageUrl.trim() && !mobileImageUrl.trim()) {
       toast({
         variant: "destructive",
         title: "Banner Image Required",
-        description: "Please upload a banner image or paste an HTTPS URL."
+        description: "Please upload at least a Desktop (16:9) or Mobile (9:16) banner image."
       });
       return;
     }
@@ -280,7 +280,7 @@ export default function AdminBannersPage() {
       const bannerData = {
         placement,
         imageUrl: imageUrl.trim(),
-        mobileImageUrl: mobileImageUrl.trim() || imageUrl.trim(),
+        mobileImageUrl: mobileImageUrl.trim(),
         title: title.trim(),
         linkUrl: linkUrl.trim() || '/shop',
         order: Number(order) || 1,
@@ -515,7 +515,7 @@ export default function AdminBannersPage() {
               )}
             >
               {/* Image Preview Box with Torn Paper if hero */}
-              <div className="relative aspect-[16/9] w-full bg-slate-100 overflow-hidden border-b border-slate-100">
+              <div className="relative aspect-[16/9] w-full bg-slate-100 overflow-hidden border-b border-slate-100 flex items-center justify-center">
                 {b.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -523,6 +523,15 @@ export default function AdminBannersPage() {
                     alt={b.title || `Banner ${index + 1}`}
                     style={getImageTransformStyle(b.desktopTransform)}
                     className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                ) : b.mobileImageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={getOptimizedImageUrl(b.mobileImageUrl, 600, 80)}
+                    alt={b.title || `Mobile Banner ${index + 1}`}
+                    style={getImageTransformStyle(b.mobileTransform)}
+                    className="h-full aspect-[9/16] object-cover shadow-sm"
                     loading="lazy"
                   />
                 ) : (
@@ -546,6 +555,18 @@ export default function AdminBannersPage() {
                   )}>
                     {b.active ? "Active" : "Paused"}
                   </span>
+                </div>
+                <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
+                  {b.imageUrl && (
+                    <span className="px-2 py-0.5 rounded-full bg-white/90 text-slate-800 text-[9px] font-extrabold shadow-sm">
+                      16:9 Desktop
+                    </span>
+                  )}
+                  {b.mobileImageUrl && b.mobileImageUrl.trim() !== (b.imageUrl || '').trim() && (
+                    <span className="px-2 py-0.5 rounded-full bg-purple-600/90 text-white text-[9px] font-extrabold shadow-sm">
+                      9:16 Mobile
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -640,16 +661,15 @@ export default function AdminBannersPage() {
                 {/* Desktop Image URL + Upload + Crop Button */}
                 <div className="space-y-1.5">
                   <Label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                    <span>Desktop Banner Image *</span>
-                    <span className="text-[10px] text-purple-600 font-semibold">16:9 Recommended</span>
+                    <span>Desktop Banner Image (16:9)</span>
+                    <span className="text-[10px] text-purple-600 font-semibold">Desktop Only (16:9)</span>
                   </Label>
                   <div className="flex gap-2">
                     <Input
                       type="text"
-                      required
                       value={imageUrl}
                       onChange={(e) => setImageUrl(e.target.value)}
-                      placeholder="https://... or upload from device →"
+                      placeholder="https://... (16:9 landscape desktop banner)"
                       className="flex-1 rounded-xl h-10 border-slate-200 text-xs font-medium"
                     />
                     <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold shrink-0">
@@ -672,18 +692,18 @@ export default function AdminBannersPage() {
                 {/* Mobile Image URL + Upload + Crop Button */}
                 <div className="space-y-1.5">
                   <Label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                    <span>Mobile Specific Image (Optional)</span>
-                    <span className="text-[10px] text-slate-400 font-normal">Uses desktop image if empty</span>
+                    <span>Mobile Banner Image (9:16 Portrait)</span>
+                    <span className="text-[10px] text-purple-600 font-semibold">Mobile Only — 9:16 Portrait</span>
                   </Label>
                   <div className="flex gap-2">
                     <Input
                       type="text"
                       value={mobileImageUrl}
                       onChange={(e) => setMobileImageUrl(e.target.value)}
-                      placeholder="https://... (optional mobile banner)"
+                      placeholder="https://... (9:16 vertical mobile banner)"
                       className="flex-1 rounded-xl h-10 border-slate-200 text-xs font-medium"
                     />
-                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">
+                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold shrink-0">
                       <Upload className="w-3.5 h-3.5" />
                       <span>Upload</span>
                       <input type="file" accept="image/*" className="hidden" onChange={(e) => handleDeviceUpload('mobile', e)} />
@@ -692,10 +712,10 @@ export default function AdminBannersPage() {
                       type="button"
                       variant="outline"
                       onClick={() => setCropTarget('mobile')}
-                      disabled={!mobileImageUrl.trim() && !imageUrl.trim()}
-                      className="rounded-xl h-10 px-3 text-xs font-bold border-slate-200 text-slate-700 gap-1 shrink-0"
+                      disabled={!mobileImageUrl.trim()}
+                      className="rounded-xl h-10 px-3 text-xs font-bold border-purple-200 text-purple-700 gap-1 shrink-0"
                     >
-                      <Crop className="w-3.5 h-3.5" /> Crop
+                      <Crop className="w-3.5 h-3.5" /> Zoom / Crop
                     </Button>
                   </div>
                 </div>
@@ -785,7 +805,7 @@ export default function AdminBannersPage() {
                   const currentLayout = isMobileTab ? mobileStyle : desktopStyle;
                   const setCurrentLayout = isMobileTab ? setMobileStyle : setDesktopStyle;
                   const currentTransform = isMobileTab ? mobileTransform : desktopTransform;
-                  const previewImg = isMobileTab ? (mobileImageUrl.trim() || imageUrl.trim()) : imageUrl.trim();
+                  const previewImg = isMobileTab ? mobileImageUrl.trim() : imageUrl.trim();
 
                   const updateField = <K extends keyof BannerLayoutStyle>(key: K, val: BannerLayoutStyle[K]) => {
                     setCurrentLayout(prev => ({ ...prev, [key]: val }));
@@ -850,11 +870,11 @@ export default function AdminBannersPage() {
                       {/* Live Preview Inside Exact Template */}
                       <div className="space-y-1">
                         <span className="text-[10px] font-bold text-slate-400 uppercase">
-                          Live {isMobileTab ? 'Mobile' : 'Desktop'} Template Preview:
+                          Live {isMobileTab ? 'Mobile (9:16)' : 'Desktop (16:9)'} Template Preview:
                         </span>
                         <div className={cn(
                           "mx-auto border border-slate-300 rounded-xl overflow-hidden bg-slate-200 flex items-center justify-center",
-                          isMobileTab ? "w-[180px]" : "w-full"
+                          isMobileTab ? "w-[140px]" : "w-full"
                         )}>
                           <div
                             style={{
@@ -865,10 +885,13 @@ export default function AdminBannersPage() {
                               paddingRight: `${Math.round((currentLayout.paddingX || 0) * 0.3)}px`,
                               height: currentLayout.heightMode === 'custom' && currentLayout.heightPx
                                 ? `${Math.max(80, Math.round(currentLayout.heightPx * (isMobileTab ? 0.38 : 0.28)))}px`
-                                : isMobileTab ? '220px' : '170px',
+                                : undefined,
                               width: currentLayout.widthMode === 'contained' ? '88%' : '100%',
                             }}
-                            className="relative overflow-hidden transition-all"
+                            className={cn(
+                              "relative overflow-hidden transition-all w-full",
+                              currentLayout.heightMode !== 'custom' && (isMobileTab ? "aspect-[9/16]" : placement === 'hero' ? "aspect-[16/9]" : "aspect-[16/7]")
+                            )}
                           >
                             {previewImg ? (
                               // eslint-disable-next-line @next/next/no-img-element
@@ -883,8 +906,10 @@ export default function AdminBannersPage() {
                                 className="w-full h-full"
                               />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-slate-400">
-                                Upload or Enter Image URL to Preview
+                              <div className="w-full h-full flex items-center justify-center p-2 text-center text-[10px] font-bold text-slate-400">
+                                {isMobileTab
+                                  ? 'Upload 9:16 Mobile Image (Desktop image not used on mobile)'
+                                  : 'Upload 16:9 Desktop Image to Preview'}
                               </div>
                             )}
                             {placement === 'hero' && tornPaperBottom && (
@@ -928,7 +953,7 @@ export default function AdminBannersPage() {
                             onChange={(e) => updateField('heightMode', e.target.value as any)}
                             className="w-full h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold"
                           >
-                            <option value="auto">16:9 Template Auto</option>
+                            <option value="auto">{isMobileTab ? '9:16 Portrait Auto' : '16:9 Template Auto'}</option>
                             <option value="custom">Custom Height (px)</option>
                           </select>
                         </div>
@@ -1048,11 +1073,11 @@ export default function AdminBannersPage() {
       <ImageTransformEditor
         open={cropTarget !== null}
         onOpenChange={(o) => !o && setCropTarget(null)}
-        imageUrl={cropTarget === 'mobile' ? (mobileImageUrl || imageUrl) : imageUrl}
+        imageUrl={cropTarget === 'mobile' ? mobileImageUrl : imageUrl}
         initialTransform={cropTarget === 'mobile' ? mobileTransform : desktopTransform}
-        aspectRatio={cropTarget === 'mobile' ? '3/4' : placement === 'hero' ? '16/9' : '16/7'}
+        aspectRatio={cropTarget === 'mobile' ? '9/16' : placement === 'hero' ? '16/9' : '16/7'}
         showTornPaperOverlay={placement === 'hero' && tornPaperBottom}
-        title={cropTarget === 'mobile' ? 'Adjust Mobile Banner (Zoom, Crop & Position)' : 'Adjust Desktop Banner (Zoom, Crop & Position)'}
+        title={cropTarget === 'mobile' ? 'Adjust Mobile Banner (9:16 Portrait — Zoom, Crop & Position)' : 'Adjust Desktop Banner (16:9 — Zoom, Crop & Position)'}
         onSave={({ imageUrl: updatedUrl, transform }) => {
           if (cropTarget === 'mobile') {
             setMobileImageUrl(updatedUrl);

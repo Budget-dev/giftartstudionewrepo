@@ -114,8 +114,8 @@ export function BestSellers({ cms }: { cms?: any }) {
         </div>
       </div>
 
-      {/* Boys & Girls Collection Auto-Rotating Banner Template */}
-      <div className="relative w-full max-w-[1440px] mx-auto overflow-visible">
+      {/* Boys & Girls Collection Auto-Rotating Banner Template (Full Width) */}
+      <div className="relative w-full overflow-visible">
         <div className="relative w-full aspect-[1440/1000] overflow-hidden bg-slate-50 group/colbanner">
           <AnimatePresence initial={false} mode="wait">
             <motion.div

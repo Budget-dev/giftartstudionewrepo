@@ -94,8 +94,8 @@ export function FestiveSection({ cms }: FestiveSectionProps) {
         </h2>
       </div>
 
-      {/* Auto-Rotating Seasonal / Festival Sale Banner */}
-      <div className="relative w-full h-[540px] lg:h-[600px] overflow-hidden bg-amber-50 group/seasonal">
+      {/* Auto-Rotating Seasonal / Festival Sale Banner (Full Width) */}
+      <div className="relative w-full h-[540px] lg:h-[620px] overflow-hidden bg-amber-50 group/seasonal">
         <AnimatePresence initial={false} mode="wait">
           <motion.div
             key={`seasonal-${currentBanner.id || bannerIdx}`}

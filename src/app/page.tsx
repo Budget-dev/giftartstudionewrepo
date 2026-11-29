@@ -39,7 +39,7 @@ export default function Home() {
       <KidsDecor />
 
       {/* Hero Banner Section (5-Second Auto Rotation) */}
-      <Hero isMobile={isDesktop === false} />
+      <Hero />
 
       <div className="flex flex-col">
         {/* Categories */}

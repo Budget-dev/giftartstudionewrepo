@@ -26,7 +26,8 @@ import {
   Image as ImageIcon,
   Palette,
   BookOpen,
-  BellRing
+  BellRing,
+  Video
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth, useFirestore, useCollection } from '@/firebase';
@@ -125,6 +126,7 @@ const CORE_ITEMS = [
   { label: 'Custom AI Orders', href: '/admin/customized-orders', icon: Wand2 },
   { label: 'Banners', href: '/admin/banners', icon: ImageIcon },
   { label: 'Categories', href: '/admin/categories', icon: Shapes },
+  { label: 'Magical Reels', href: '/admin/reels', icon: Video },
   { label: 'Purchase Popups', href: '/admin/popups', icon: BellRing },
   { label: 'Art Gallery', href: '/admin/art-gallery', icon: Palette },
   { label: 'Coupons', href: '/admin/coupons', icon: Ticket },

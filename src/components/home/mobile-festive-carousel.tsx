@@ -56,10 +56,17 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
 
   const seasonalBanners = useMemo(() => {
     if (rawBanners && rawBanners.length > 0) {
-      const list = rawBanners
-        .filter((b) => b.placement === 'seasonal' && b.active !== false && (b.mobileImageUrl || b.imageUrl))
+      const mobileOnly = rawBanners
+        .filter(
+          (b) =>
+            b.placement === 'seasonal' &&
+            b.active !== false &&
+            b.mobileImageUrl &&
+            b.mobileImageUrl.trim().length > 0 &&
+            b.mobileImageUrl.trim() !== (b.imageUrl || '').trim()
+        )
         .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
-      if (list.length > 0) return list;
+      if (mobileOnly.length > 0) return mobileOnly;
     }
     return DEFAULT_SEASONAL_BANNERS;
   }, [rawBanners]);
@@ -102,8 +109,8 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
   return (
     <section className="md:hidden py-10 bg-white overflow-hidden">
       <div className="container mx-auto px-4 space-y-8">
-        {/* Auto-Rotating Seasonal Sale Banner */}
-        <div className="relative w-full aspect-[1.6/1] rounded-[20px] overflow-hidden shadow-lg bg-amber-50">
+        {/* Auto-Rotating 9:16 Mobile Seasonal Banner */}
+        <div className="relative w-full aspect-[9/16] rounded-[20px] overflow-hidden shadow-lg bg-amber-50">
           <AnimatePresence initial={false} mode="wait">
             <motion.div
               key={`mseasonal-${currentBanner.id || bannerIdx}`}
@@ -114,11 +121,11 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
               className="absolute inset-0 overflow-hidden"
             >
               <img
-                src={getOptimizedImageUrl(currentBanner.mobileImageUrl || currentBanner.imageUrl, 800, 82)}
+                src={getOptimizedImageUrl(currentBanner.mobileImageUrl, 900, 84)}
                 alt={currentBanner.title || "Seasonal Collection"}
                 loading="lazy"
                 style={getImageTransformStyle((currentBanner as any).mobileTransform || (currentBanner as any).desktopTransform)}
-                className="w-full h-full object-cover object-top"
+                className="w-full h-full object-cover object-center"
               />
             </motion.div>
           </AnimatePresence>

@@ -48,12 +48,12 @@ export function NewArrivals({ cms }: NewArrivalsProps) {
 
   return (
     <section className="relative overflow-hidden bg-white">
-      {/* Custom Background Image - Wraps only Header and Cards to control height and shadow stretching */}
+      {/* Custom Background Image - Full width edge-to-edge (crops out baked-in PNG side margins) */}
       <div 
-        className="relative pt-16 pb-24 md:pt-24 md:pb-36 bg-no-repeat z-10"
+        className="relative w-full pt-16 pb-24 md:pt-24 md:pb-36 bg-no-repeat z-10 overflow-hidden"
         style={{ 
           backgroundImage: `url('${bgImage}')`,
-          backgroundSize: '100% 100%',
+          backgroundSize: '108% 100%',
           backgroundPosition: 'center center'
         }}
       >

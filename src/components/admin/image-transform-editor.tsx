@@ -37,7 +37,7 @@ interface ImageTransformEditorProps {
   onOpenChange: (open: boolean) => void;
   imageUrl: string;
   initialTransform?: ImageTransform | null;
-  aspectRatio?: '16/9' | '1/1' | '4/5' | '16/7' | '3/4';
+  aspectRatio?: '16/9' | '9/16' | '1/1' | '4/5' | '16/7' | '3/4';
   showTornPaperOverlay?: boolean;
   title?: string;
   description?: string;
@@ -131,13 +131,15 @@ export function ImageTransformEditor({
   const aspectClass =
     aspectRatio === '16/9'
       ? 'aspect-[16/9] max-w-xl'
-      : aspectRatio === '16/7'
-        ? 'aspect-[16/7] max-w-xl'
-        : aspectRatio === '4/5'
-          ? 'aspect-[4/5] max-w-[300px]'
-          : aspectRatio === '3/4'
-            ? 'aspect-[3/4] max-w-[280px]'
-            : 'aspect-square max-w-[340px]';
+      : aspectRatio === '9/16'
+        ? 'aspect-[9/16] max-w-[230px]'
+        : aspectRatio === '16/7'
+          ? 'aspect-[16/7] max-w-xl'
+          : aspectRatio === '4/5'
+            ? 'aspect-[4/5] max-w-[300px]'
+            : aspectRatio === '3/4'
+              ? 'aspect-[3/4] max-w-[280px]'
+              : 'aspect-square max-w-[340px]';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
