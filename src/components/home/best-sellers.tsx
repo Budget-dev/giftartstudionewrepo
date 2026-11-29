@@ -174,14 +174,11 @@ export function BestSellers({ cms }: { cms?: any }) {
               </div>
               <Sparkles className="absolute -top-1 -right-1 w-3 h-3 text-amber-400 fill-amber-400 animate-pulse" />
             </div>
-            <div className="flex flex-col leading-tight">
-              <span className="font-headline font-black text-lg text-[#1E1B4B] tracking-tighter">
-                GiftArtStudio
-              </span>
-              <span className="text-[7px] font-black text-[#0ea5e9] uppercase tracking-[0.3em]">
-                MAGICAL GIFTS
-              </span>
-            </div>
+            <img
+              src="/giftartstudio-wordmark.png"
+              alt="GiftArtStudio - Make It Personal!"
+              className="h-8 w-auto object-contain"
+            />
           </div>
 
           <h2 className="mt-4 font-headline font-black text-white text-3xl md:text-4xl lg:text-5xl drop-shadow-sm tracking-tight">

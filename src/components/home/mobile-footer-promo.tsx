@@ -29,10 +29,11 @@ export function MobileFooterPromo({ cms }: MobileFooterPromoProps) {
             </div>
             <Sparkles className="absolute -top-1 -right-1 w-3.5 h-3.5 text-amber-400 fill-amber-400 animate-pulse" />
           </div>
-          <div className="flex flex-col leading-tight">
-            <span className="font-headline font-black text-xl text-[#1E1B4B] tracking-tighter">GiftArtStudio</span>
-            <span className="text-[7px] font-black text-[#1E1B4B]/70 uppercase tracking-[0.3em]">MAGICAL GIFTS</span>
-          </div>
+          <img
+            src="/giftartstudio-wordmark.png"
+            alt="GiftArtStudio - Make It Personal!"
+            className="h-9 w-auto object-contain"
+          />
         </div>
       </div>
 

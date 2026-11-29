@@ -291,13 +291,14 @@ export function Navbar() {
                 <div className="flex flex-col h-full min-h-screen">
                   <div className="flex items-center justify-between px-6 pt-8 pb-4">
                     <Link href="/" className="flex items-center gap-3">
-                      <div className="w-12 h-12 bg-[#0ea5e9] rounded-2xl flex items-center justify-center text-white shadow-lg shadow-sky-500/20">
-                        <Gift className="h-7 w-7" />
+                      <div className="w-11 h-11 bg-[#0ea5e9] rounded-2xl flex items-center justify-center text-white shadow-lg shadow-sky-500/20 shrink-0">
+                        <Gift className="h-6 w-6" />
                       </div>
-                      <div className="flex flex-col">
-                        <span className="font-headline font-black text-xl text-[#0ea5e9] tracking-tighter leading-tight">GiftArtStudio</span>
-                        <span className="text-[8px] font-black text-[#0ea5e9]/70 uppercase tracking-[0.2em]">Magical Gifts</span>
-                      </div>
+                      <img
+                        src="/giftartstudio-wordmark.png"
+                        alt="GiftArtStudio - Make It Personal!"
+                        className="h-9 w-auto object-contain"
+                      />
                     </Link>
                     <SheetClose className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-800 hover:bg-rose-50 hover:text-rose-500 transition-colors border border-slate-200 shadow-sm">
                       <X className="h-5 w-5" strokeWidth={2.5} />
@@ -355,14 +356,11 @@ export function Navbar() {
               </div>
               <Sparkles className="absolute -top-1 -right-1 w-2.5 h-2.5 md:w-3 md:h-3 text-amber-400 fill-amber-400 animate-pulse" />
             </div>
-            <div className="flex flex-col leading-tight">
-              <span className="font-headline font-black text-base md:text-xl text-[#1E1B4B] tracking-tighter">
-                GiftArtStudio
-              </span>
-              <span className="text-[6px] md:text-[7px] font-black text-[#1E1B4B]/70 uppercase tracking-[0.25em] md:tracking-[0.3em]">
-                MAGICAL GIFTS
-              </span>
-            </div>
+            <img
+              src="/giftartstudio-wordmark.png"
+              alt="GiftArtStudio - Make It Personal!"
+              className="h-7 sm:h-8 md:h-9 w-auto object-contain"
+            />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-4 xl:gap-6 lg:order-2">
