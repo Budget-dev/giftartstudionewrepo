@@ -14,7 +14,12 @@ import {
   CheckCircle2,
   Loader2,
   Play,
+  ChevronLeft,
   ChevronRight,
+  ShieldCheck,
+  RotateCcw,
+  Headphones,
+  Images,
   Droplet,
   Leaf,
   Shield,
@@ -537,41 +542,48 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const subtitleText = product.subtitle || product.description || '';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 md:py-6">
-      <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-start">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-1 md:py-4">
+      <div className="grid lg:grid-cols-12 gap-4 lg:gap-12 items-start">
 
-        {/* Visual Column: Fixed 1:1 Edge-to-Edge Image Gallery */}
-        <div className="lg:col-span-6 flex flex-col gap-4">
-          <div className="relative group rounded-3xl overflow-hidden shadow-sm aspect-square flex items-center justify-center">
+        {/* Visual Column: Compact Mobile First-View + 1:1 Desktop Frame */}
+        <div className="lg:col-span-6 flex flex-col gap-3">
+          <div className="relative group rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm h-[230px] sm:h-auto sm:aspect-square flex items-center justify-center bg-slate-50">
 
             {/* Top Badges */}
-            <div className="absolute top-4 left-4 flex flex-col gap-1.5 z-20">
+            <div className="absolute top-3 left-3 flex flex-col gap-1 z-20">
               {product.isBestSeller !== false && (
-                <div className="bg-[#f59e0b] text-white text-[10px] font-black px-3 py-1 rounded-full shadow-md uppercase tracking-wider">
+                <div className="bg-[#f59e0b] text-white text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">
                   BEST SELLER
                 </div>
               )}
               {product.isNew && (
-                <div className="bg-[#0ea5e9] text-white text-[10px] font-black px-3 py-1 rounded-full shadow-md uppercase tracking-wider">
+                <div className="bg-[#0ea5e9] text-white text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">
                   NEW
                 </div>
               )}
             </div>
 
-            {/* Video Reel Trigger if Available */}
-            {product.videoUrl && (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsVideoOpen(true)}
-                className="absolute top-4 right-4 bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-1.5 hover:bg-white transition-all z-20"
-              >
-                <div className="w-5 h-5 bg-[#5f259f] rounded-full flex items-center justify-center text-white">
-                  <Play className="h-2.5 w-2.5 fill-white ml-0.5" />
+            {/* Top Right Slide Counter & Reel */}
+            <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
+              {galleryImages.length > 1 && (
+                <div className="bg-black/65 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                  {selectedImage + 1}/{galleryImages.length}
                 </div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-800">Watch Reel</span>
-              </motion.button>
-            )}
+              )}
+              {product.videoUrl && (
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setIsVideoOpen(true)}
+                  className="bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full shadow-md flex items-center gap-1 hover:bg-white transition-all"
+                >
+                  <div className="w-4 h-4 bg-[#5f259f] rounded-full flex items-center justify-center text-white">
+                    <Play className="h-2 w-2 fill-white ml-0.5" />
+                  </div>
+                  <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-slate-800">Reel</span>
+                </motion.button>
+              )}
+            </div>
 
             {/* Carousel Viewport */}
             <div className="w-full h-full overflow-hidden" ref={emblaRef}>
@@ -593,29 +605,44 @@ export function ProductDetails({ product }: ProductDetailsProps) {
               </div>
             </div>
 
-            {/* Carousel Dots */}
+            {/* Left/Right Navigation Arrows on Image */}
             {galleryImages.length > 1 && (
-              <div className="absolute bottom-4 left-0 right-0 flex justify-center items-center gap-1.5 z-20">
-                {galleryImages.map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => onThumbClick(i)}
-                    aria-label={`Go to slide ${i + 1}`}
-                    className={cn(
-                      "transition-all duration-300 rounded-full",
-                      selectedImage === i
-                        ? "w-6 h-1.5 bg-[#0ea5e9]"
-                        : "w-1.5 h-1.5 bg-slate-300 hover:bg-slate-400"
-                    )}
-                  />
-                ))}
-              </div>
+              <>
+                <button
+                  type="button"
+                  onClick={() => emblaApi?.scrollPrev()}
+                  aria-label="Previous Image"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-md flex items-center justify-center transition-all active:scale-95"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => emblaApi?.scrollNext()}
+                  aria-label="Next Image"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-md flex items-center justify-center transition-all active:scale-95"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </>
+            )}
+
+            {/* Bottom Left View Gallery Pill */}
+            {galleryImages.length > 1 && (
+              <button
+                type="button"
+                onClick={() => onThumbClick((selectedImage + 1) % galleryImages.length)}
+                className="absolute bottom-2.5 left-3 z-20 bg-white/90 backdrop-blur-sm text-slate-800 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm inline-flex items-center gap-1"
+              >
+                <Images className="w-3 h-3 text-[#5f259f]" />
+                <span>View Gallery</span>
+              </button>
             )}
           </div>
 
-          {/* Thumbnails Row */}
+          {/* Desktop Thumbnails Row */}
           {galleryImages.length > 1 && (
-            <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide">
+            <div className="hidden lg:flex gap-2.5 overflow-x-auto pb-1 scrollbar-hide">
               {galleryImages.map((img, i) => (
                 <button
                   key={i}
@@ -624,7 +651,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                     "relative w-16 h-16 rounded-xl overflow-hidden border-2 bg-slate-50 shrink-0 transition-all",
                     selectedImage === i
                       ? "border-[#5f259f] ring-2 ring-[#e9c9f2] shadow-sm scale-95"
-                      : "border-slate-200 opacity-70 hover:opacity-100"
+                      : "border-slate-200 opacity-75 hover:opacity-100"
                   )}
                 >
                   <Image
@@ -640,54 +667,74 @@ export function ProductDetails({ product }: ProductDetailsProps) {
           )}
         </div>
 
-        {/* Info Column: Details & Purchase */}
-        <div className="lg:col-span-6 space-y-5">
-
-          {/* Category Pill */}
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#f3e8ff] text-[#7e22ce] rounded-full text-xs font-bold tracking-wide">
-              <Sparkles className="h-3 w-3 text-[#9333ea]" />
-              <span>{product.category || 'Kids Water Bottle'}</span>
-              {product.subcategory && (
-                <>
-                  <span className="text-[#c084fc]">•</span>
-                  <span>{product.subcategory.replace(/-/g, ' ')}</span>
-                </>
-              )}
-            </div>
-          </div>
+        {/* Info Column: Clean Above-the-Fold First View + Below-the-Fold Details */}
+        <div className="lg:col-span-6 space-y-2.5 sm:space-y-4">
 
           {/* Product Title */}
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight leading-snug">
+          <h1 className="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
             {product.name}
           </h1>
 
-          {/* Tagline / Subtitle / Description directly under title */}
+          {/* Concise Subtitle under Title */}
           {subtitleText && (
-            <div className="text-xs sm:text-sm text-slate-600 font-normal leading-relaxed whitespace-pre-line">
+            <div className="text-xs sm:text-sm text-slate-600 font-normal leading-snug line-clamp-2 sm:line-clamp-none">
               {subtitleText}
             </div>
           )}
 
-          {/* Rating & Social Proof Row */}
-          <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-700">
-            <div className="flex items-center gap-1 font-bold">
-              <Star className="h-4 w-4 fill-[#f59e0b] text-[#f59e0b]" />
-              <span>{product.rating?.toFixed(1) || '5.0'}</span>
-              <span className="text-slate-400 font-medium">({product.reviews || 128} Reviews)</span>
+          {/* Rating, In Stock & SKU Row */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex items-center gap-1 font-bold">
+                <Star className="h-3.5 w-3.5 fill-[#f59e0b] text-[#f59e0b]" />
+                <span>{product.rating?.toFixed(1) || '4.9'}</span>
+                <span className="text-slate-400 font-medium">({product.reviews || 128} reviews)</span>
+              </div>
+              <span className="text-slate-300">|</span>
+              {isOutOfStock ? (
+                <span className="font-bold text-rose-600 flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-rose-500 inline-block" /> Out of Stock
+                </span>
+              ) : isLowStock ? (
+                <span className="font-bold text-amber-600 flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" /> Only Few Left!
+                </span>
+              ) : (
+                <span className="font-bold text-emerald-600 flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" /> In Stock
+                </span>
+              )}
+            </div>
+            <span className="text-[10px] text-slate-400 font-mono">SKU: {skuCode}</span>
+          </div>
+
+          {/* Price Row & Free Shipping Pill (Above the Fold) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="text-2xl sm:text-3xl font-black text-[#5f259f]">
+                ₹{currentPrice.toLocaleString()}
+              </span>
+              {currentOldPrice > currentPrice && (
+                <span className="text-base sm:text-lg text-slate-400 line-through font-medium">
+                  ₹{currentOldPrice.toLocaleString()}
+                </span>
+              )}
+              {discountPercentage > 0 && (
+                <span className="bg-[#fce7f3] text-[#db2777] font-bold text-[11px] px-2.5 py-0.5 rounded-full">
+                  {discountPercentage}% OFF
+                </span>
+              )}
             </div>
 
-            <span className="text-slate-300">|</span>
-
-            <div className="flex items-center gap-1.5 font-semibold text-slate-800">
-              <Flame className="h-4 w-4 text-[#ef4444] fill-[#ef4444]" />
-              <span><span className="font-bold text-[#ef4444]">{product.boughtCount || '349+'}</span> Bought this month</span>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-100">
+              <Truck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+              <span>Free Shipping on All Orders Across India</span>
             </div>
           </div>
 
-          {/* Selectable Design / Style Variants (Above Personalize Your Item) */}
-          {selectableDesigns.length > 0 && (
-            <div className="space-y-2.5 pt-1">
+          {/* Visible Selectable Design / Image Strip (Right in First View!) */}
+          {selectableDesigns.length > 0 ? (
+            <div className="space-y-1.5 pt-0.5">
               <div className="text-xs font-semibold text-slate-700 flex items-center justify-between">
                 <div>
                   Select Design:{' '}
@@ -695,11 +742,11 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                     {activeDesignObj?.name || 'Choose a design'}
                   </span>
                 </div>
-                <span className="text-[11px] font-bold text-slate-400">
-                  {selectableDesigns.length} options
+                <span className="text-[10px] font-bold text-slate-400">
+                  {selectableDesigns.length} designs
                 </span>
               </div>
-              <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+              <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
                 {selectableDesigns.map((design) => {
                   const isSelected = activeDesignObj?.id === design.id;
                   const isDesignOOS = design.stockStatus === 'Out of Stock';
@@ -709,14 +756,14 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                       type="button"
                       onClick={() => handleSelectDesign(design.id)}
                       className={cn(
-                        "group/des flex flex-col items-center rounded-2xl p-1.5 border-2 bg-white transition-all text-center relative",
+                        "flex flex-col items-center rounded-xl p-1 border-2 bg-white transition-all text-center relative w-16 shrink-0",
                         isSelected
                           ? "border-[#5f259f] bg-[#faf5ff] ring-2 ring-[#e9c9f2] shadow-sm"
                           : "border-slate-200 hover:border-purple-300",
                         isDesignOOS && "opacity-60"
                       )}
                     >
-                      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-50">
+                      <div className="relative w-full aspect-square rounded-lg overflow-hidden bg-slate-50">
                         <img
                           src={getThumbnailImageUrl(design.image)}
                           alt={design.name}
@@ -724,64 +771,77 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                           className="w-full h-full object-cover"
                         />
                         {isSelected && (
-                          <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#5f259f] text-white flex items-center justify-center shadow">
+                          <div className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-[#5f259f] text-white flex items-center justify-center shadow">
                             <Check className="w-2.5 h-2.5 stroke-[3]" />
                           </div>
                         )}
                       </div>
                       <span className={cn(
-                        "mt-1.5 text-[10px] font-bold leading-tight line-clamp-2",
+                        "mt-1 text-[9px] font-bold leading-tight line-clamp-1 w-full",
                         isSelected ? "text-[#5f259f]" : "text-slate-700"
                       )}>
                         {design.name}
                       </span>
-                      {design.price && Number(design.price) > 0 && (
-                        <span className="text-[9px] font-extrabold text-purple-600">
-                          ₹{Number(design.price).toLocaleString()}
-                        </span>
-                      )}
                     </button>
                   );
                 })}
               </div>
             </div>
-          )}
-
-          {/* Color & Capacity / Size Selectors (Moved ABOVE Personalize Your Item) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 pb-1">
-            {/* Color Swatches */}
-            <div className="space-y-2">
+          ) : galleryImages.length > 1 ? (
+            <div className="space-y-1.5 pt-0.5 lg:hidden">
               <div className="text-xs font-semibold text-slate-700 flex items-center justify-between">
-                <div>
-                  Colour: <span className="font-bold text-slate-900">{selectedColor || colors[0]?.name}</span>
-                </div>
-                {activeColorObj && (activeColorObj as any).price && Number((activeColorObj as any).price) > 0 && (
-                  <span className="text-[11px] font-extrabold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">
-                    ₹{Number((activeColorObj as any).price).toLocaleString()}
-                  </span>
-                )}
+                <span>Select Image View ({selectedImage + 1}/{galleryImages.length})</span>
               </div>
-              <div className="flex items-center gap-2.5 flex-wrap">
+              <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                {galleryImages.map((img, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => onThumbClick(i)}
+                    className={cn(
+                      "relative w-13 h-13 w-12 h-12 rounded-xl overflow-hidden border-2 bg-slate-50 shrink-0 transition-all",
+                      selectedImage === i
+                        ? "border-[#5f259f] ring-2 ring-[#e9c9f2] shadow-sm"
+                        : "border-slate-200 opacity-80"
+                    )}
+                  >
+                    <img
+                      src={getThumbnailImageUrl(img)}
+                      alt={`View ${i + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Color & Capacity / Size Selectors */}
+          <div className="grid grid-cols-2 gap-3 pt-0.5">
+            {/* Color Swatches */}
+            <div className="space-y-1.5">
+              <div className="text-xs font-semibold text-slate-700 truncate">
+                Colour: <span className="font-bold text-slate-900">{selectedColor || colors[0]?.name}</span>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
                 {colors.map((c) => {
                   const isSelected = (selectedColor || colors[0]?.name) === c.name;
-                  const hasColorImages = Array.isArray((c as any).images) && (c as any).images.length > 0;
-                  const customPrice = (c as any).price && Number((c as any).price) > 0 ? Number((c as any).price) : null;
                   return (
                     <button
                       key={c.name}
                       type="button"
                       onClick={() => handleSelectColor(c.name)}
-                      title={`${c.name}${customPrice ? ` - ₹${customPrice.toLocaleString()}` : ''}${hasColorImages ? ` (${(c as any).images.length} photos)` : ''}`}
+                      title={c.name}
                       style={{ backgroundColor: c.hex }}
                       className={cn(
-                        "w-8 h-8 rounded-full transition-transform shadow-sm relative flex items-center justify-center",
+                        "w-7 h-7 sm:w-8 sm:h-8 rounded-full transition-transform shadow-sm relative flex items-center justify-center",
                         isSelected
                           ? "ring-2 ring-offset-2 ring-[#5f259f] scale-110"
                           : "hover:scale-105 opacity-90"
                       )}
                     >
                       {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-white drop-shadow-md stroke-[3]" />
+                        <Check className="w-3 h-3 text-white drop-shadow-md stroke-[3]" />
                       )}
                     </button>
                   );
@@ -790,11 +850,11 @@ export function ProductDetails({ product }: ProductDetailsProps) {
             </div>
 
             {/* Capacity / Size Pills */}
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="text-xs font-semibold text-slate-700">
                 Capacity / Size:
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {capacities.map((cap) => {
                   const isSelected = (selectedCapacity || capacities[0]) === cap;
                   return (
@@ -803,7 +863,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                       type="button"
                       onClick={() => setSelectedCapacity(cap)}
                       className={cn(
-                        "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all border",
+                        "px-3 py-1 rounded-lg text-xs font-bold transition-all border",
                         isSelected
                           ? "border-[#5f259f] bg-[#f5e6fb] text-[#5f259f] shadow-sm"
                           : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
@@ -817,8 +877,90 @@ export function ProductDetails({ product }: ProductDetailsProps) {
             </div>
           </div>
 
-          {/* Personalization Container */}
-          <div className="bg-[#faf5ff] border border-[#e9d5ff] rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+          {/* Primary CTAs Immediately Visible Above the Fold */}
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center gap-2.5">
+              {/* Quantity Counter */}
+              <div className="flex items-center border border-slate-200 rounded-xl bg-white px-1.5 h-11 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  className="p-1.5 text-slate-500 hover:text-slate-800 transition-colors"
+                  aria-label="Decrease quantity"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span className="w-7 text-center text-xs sm:text-sm font-bold text-slate-900">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity(quantity + 1)}
+                  className="p-1.5 text-slate-500 hover:text-slate-800 transition-colors"
+                  aria-label="Increase quantity"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {/* Add to Cart Gradient Button (like reference screenshot) */}
+              <Button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={isOutOfStock}
+                className={cn(
+                  "flex-1 h-11 rounded-xl text-white font-extrabold text-sm tracking-wide shadow-md transition-all flex items-center justify-center gap-2",
+                  isOutOfStock
+                    ? "bg-slate-400 cursor-not-allowed"
+                    : "bg-gradient-to-r from-[#5f259f] via-[#9333ea] to-[#ec4899] hover:from-[#4a1b7e] hover:to-[#db2777] active:scale-[0.99]"
+                )}
+              >
+                <ShoppingCart className="h-4 w-4" />
+                <span>{isOutOfStock ? 'Out of Stock' : 'Add to Cart'}</span>
+              </Button>
+
+              <Button
+                type="button"
+                onClick={handleToggleWishlist}
+                variant="outline"
+                aria-label="Toggle wishlist"
+                className={cn(
+                  "w-11 h-11 rounded-xl border-2 flex items-center justify-center transition-all shrink-0",
+                  isWishlisted
+                    ? "border-rose-200 bg-rose-50 text-rose-500 hover:bg-rose-100"
+                    : "border-slate-200 bg-white text-slate-400 hover:text-rose-500 hover:border-rose-200"
+                )}
+              >
+                <Heart className={cn("h-4 w-4", isWishlisted && "fill-rose-500 text-rose-500")} />
+              </Button>
+            </div>
+
+            {/* Buy Now Outlined Button right below Add to Cart */}
+            <Button
+              type="button"
+              onClick={handleBuyNow}
+              disabled={isProcessing || isOutOfStock}
+              variant="outline"
+              className={cn(
+                "w-full h-11 rounded-xl border-2 font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 transition-all",
+                isOutOfStock
+                  ? "border-slate-200 text-slate-400 cursor-not-allowed bg-slate-50"
+                  : "border-slate-300 bg-white hover:border-[#5f259f] hover:bg-[#faf5ff] text-slate-900"
+              )}
+            >
+              {isProcessing ? (
+                <Loader2 className="h-4 w-4 animate-spin text-[#5f259f]" />
+              ) : (
+                <>
+                  <Zap className="h-4 w-4 fill-[#5f259f] text-[#5f259f]" />
+                  <span>{isOutOfStock ? 'Out of Stock' : 'Buy Now'}</span>
+                </>
+              )}
+            </Button>
+          </div>
+
+          {/* BELOW-THE-FOLD: Personalize Your Item Panel (Moved down so First View stays clean without scroll!) */}
+          <div className="bg-[#faf5ff] border border-[#e9d5ff] rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm mt-3">
             <div className="flex items-center gap-2 text-[#5f259f] font-bold text-sm">
               <Pencil className="h-4 w-4 text-[#5f259f]" />
               <span>{personalizationTitleText}</span>
@@ -843,7 +985,6 @@ export function ProductDetails({ product }: ProductDetailsProps) {
               </div>
             </div>
 
-            {/* Dropdown Variant Selector */}
             <div className="space-y-1.5">
               <div className="relative">
                 <select
@@ -863,130 +1004,23 @@ export function ProductDetails({ product }: ProductDetailsProps) {
             </div>
           </div>
 
-          {/* Price (₹) & In Stock / Out of Stock / SKU Row (Moved BELOW Personalize Your Item) */}
-          <div className="flex items-center justify-between pt-2 pb-2 px-4 rounded-2xl bg-slate-50/90 border border-slate-100">
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className="text-3xl sm:text-4xl font-extrabold text-slate-900">
-                ₹{currentPrice.toLocaleString()}
-              </span>
-              {currentOldPrice > currentPrice && (
-                <span className="text-lg sm:text-xl text-slate-400 line-through font-medium">
-                  ₹{currentOldPrice.toLocaleString()}
-                </span>
-              )}
-              {discountPercentage > 0 && (
-                <span className="bg-[#fee2e2] text-[#ef4444] font-bold text-xs px-2.5 py-1 rounded-md">
-                  {discountPercentage}% OFF
-                </span>
-              )}
+          {/* BELOW-THE-FOLD: Fast Delivery & Secure Payments Trust Bar (Pushed Down as Requested) */}
+          <div className="grid grid-cols-4 gap-2 bg-slate-50 border border-slate-200/70 rounded-2xl p-3 text-center">
+            <div className="flex flex-col items-center gap-1">
+              <Truck className="w-4 h-4 text-[#5f259f]" />
+              <span className="text-[10px] font-bold text-slate-700 leading-tight">Fast Delivery ({product.deliveryTime || '2-4 Days'})</span>
             </div>
-
-            <div className="text-right space-y-0.5 shrink-0">
-              {isOutOfStock ? (
-                <div className="text-xs font-bold text-rose-600 flex items-center justify-end gap-1">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>
-                  Out of Stock
-                </div>
-              ) : isLowStock ? (
-                <div className="text-xs font-bold text-amber-600 flex items-center justify-end gap-1">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 inline-block animate-ping"></span>
-                  Only Few Left!
-                </div>
-              ) : (
-                <div className="text-xs font-bold text-emerald-600 flex items-center justify-end gap-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
-                  In Stock
-                </div>
-              )}
-              <div className="text-[10px] text-slate-400 font-mono font-medium">
-                SKU: {skuCode}
-              </div>
+            <div className="flex flex-col items-center gap-1 border-l border-slate-200/70 pl-1">
+              <ShieldCheck className="w-4 h-4 text-[#5f259f]" />
+              <span className="text-[10px] font-bold text-slate-700 leading-tight">Secure Payments</span>
             </div>
-          </div>
-
-          {/* Quantity, Buy Now, Add to Cart & Wishlist Row */}
-          <div className="space-y-3 pt-1">
-            <div className="flex items-center gap-3">
-              {/* Quantity Counter */}
-              <div className="flex items-center border border-slate-200 rounded-xl bg-white px-2 py-1 shrink-0 h-12">
-                <button
-                  type="button"
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="p-1.5 text-slate-500 hover:text-slate-800 transition-colors"
-                  aria-label="Decrease quantity"
-                >
-                  <Minus className="h-3.5 w-3.5" />
-                </button>
-                <span className="w-8 text-center text-sm font-bold text-slate-900">
-                  {quantity}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setQuantity(quantity + 1)}
-                  className="p-1.5 text-slate-500 hover:text-slate-800 transition-colors"
-                  aria-label="Increase quantity"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              {/* Buy Now Gradient Button */}
-              <Button
-                type="button"
-                onClick={handleBuyNow}
-                disabled={isProcessing || isOutOfStock}
-                className={cn(
-                  "flex-1 h-12 rounded-xl text-white font-extrabold text-sm sm:text-base tracking-wide uppercase shadow-md transition-all flex items-center justify-center gap-2 border border-white/20",
-                  isOutOfStock
-                    ? "bg-slate-400 cursor-not-allowed opacity-75"
-                    : "bg-gradient-to-r from-[#5f259f] via-[#7c3aed] to-[#ec4899] hover:from-[#4a1b7e] hover:to-[#db2777] active:scale-95 hover:shadow-lg"
-                )}
-              >
-                {isProcessing ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : isOutOfStock ? (
-                  <span>OUT OF STOCK</span>
-                ) : (
-                  <>
-                    <Zap className="h-4 w-4 fill-white" />
-                    <span>BUY NOW</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </>
-                )}
-              </Button>
+            <div className="flex flex-col items-center gap-1 border-l border-slate-200/70 pl-1">
+              <RotateCcw className="w-4 h-4 text-[#5f259f]" />
+              <span className="text-[10px] font-bold text-slate-700 leading-tight">Easy Returns</span>
             </div>
-
-            <div className="flex items-center gap-3">
-              <Button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={isOutOfStock}
-                variant="outline"
-                className={cn(
-                  "flex-1 h-11 rounded-xl border-2 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all",
-                  isOutOfStock
-                    ? "border-slate-200 text-slate-400 cursor-not-allowed bg-slate-50"
-                    : "border-2 border-slate-200 hover:border-[#5f259f] hover:bg-[#faf5ff] text-slate-800 hover:text-[#5f259f]"
-                )}
-              >
-                <ShoppingCart className="h-4 w-4 text-[#5f259f]" />
-                <span>{isOutOfStock ? 'OUT OF STOCK' : 'ADD TO CART'}</span>
-              </Button>
-
-              <Button
-                type="button"
-                onClick={handleToggleWishlist}
-                variant="outline"
-                aria-label="Toggle wishlist"
-                className={cn(
-                  "w-11 h-11 rounded-xl border-2 flex items-center justify-center transition-all shrink-0",
-                  isWishlisted
-                    ? "border-rose-200 bg-rose-50 text-rose-500 hover:bg-rose-100"
-                    : "border-slate-200 bg-white text-slate-400 hover:text-rose-500 hover:border-rose-200"
-                )}
-              >
-                <Heart className={cn("h-5 w-5", isWishlisted && "fill-rose-500 text-rose-500")} />
-              </Button>
+            <div className="flex flex-col items-center gap-1 border-l border-slate-200/70 pl-1">
+              <Headphones className="w-4 h-4 text-[#5f259f]" />
+              <span className="text-[10px] font-bold text-slate-700 leading-tight">Dedicated Support</span>
             </div>
           </div>
 

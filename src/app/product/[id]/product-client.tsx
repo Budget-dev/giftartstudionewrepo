@@ -116,7 +116,7 @@ export default function ProductClient({ id: propId }: { id?: string }) {
       <Navbar />
       <KidsDecor />
 
-      <div className="pt-20 md:pt-28 lg:pt-32 pb-8 md:pb-16 relative z-10">
+      <div className="pt-16 sm:pt-20 md:pt-24 lg:pt-28 pb-8 md:pb-16 relative z-10">
         {loading ? (
           <ProductDetailsSkeleton />
         ) : product ? (
