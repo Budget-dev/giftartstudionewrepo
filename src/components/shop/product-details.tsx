@@ -60,7 +60,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const [isVideoOpen, setIsVideoOpen] = useState(false);
 
   const { toast } = useToast();
-  const { addToCart, cartCount } = useCart();
+  const { addToCart } = useCart();
   const router = useRouter();
 
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: 'start' });
@@ -904,7 +904,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
             </div>
           </div>
 
-          {/* Quantity & Add to Cart + Wishlist Row (Single Buy Now lives in Sticky Bar to avoid duplicates) */}
+          {/* Quantity, Buy Now, Add to Cart & Wishlist Row */}
           <div className="space-y-3 pt-1">
             <div className="flex items-center gap-3">
               {/* Quantity Counter */}
@@ -930,18 +930,46 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                 </button>
               </div>
 
+              {/* Buy Now Gradient Button */}
+              <Button
+                type="button"
+                onClick={handleBuyNow}
+                disabled={isProcessing || isOutOfStock}
+                className={cn(
+                  "flex-1 h-12 rounded-xl text-white font-extrabold text-sm sm:text-base tracking-wide uppercase shadow-md transition-all flex items-center justify-center gap-2 border border-white/20",
+                  isOutOfStock
+                    ? "bg-slate-400 cursor-not-allowed opacity-75"
+                    : "bg-gradient-to-r from-[#5f259f] via-[#7c3aed] to-[#ec4899] hover:from-[#4a1b7e] hover:to-[#db2777] active:scale-95 hover:shadow-lg"
+                )}
+              >
+                {isProcessing ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : isOutOfStock ? (
+                  <span>OUT OF STOCK</span>
+                ) : (
+                  <>
+                    <Zap className="h-4 w-4 fill-white" />
+                    <span>BUY NOW</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </>
+                )}
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-3">
               <Button
                 type="button"
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
+                variant="outline"
                 className={cn(
-                  "flex-1 h-12 rounded-xl font-extrabold text-sm tracking-wide uppercase flex items-center justify-center gap-2 transition-all shadow-md",
+                  "flex-1 h-11 rounded-xl border-2 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all",
                   isOutOfStock
-                    ? "bg-slate-300 text-slate-500 cursor-not-allowed"
-                    : "bg-[#5f259f] hover:bg-[#4a1b7e] text-white active:scale-[0.99]"
+                    ? "border-slate-200 text-slate-400 cursor-not-allowed bg-slate-50"
+                    : "border-2 border-slate-200 hover:border-[#5f259f] hover:bg-[#faf5ff] text-slate-800 hover:text-[#5f259f]"
                 )}
               >
-                <ShoppingCart className="h-4 w-4" />
+                <ShoppingCart className="h-4 w-4 text-[#5f259f]" />
                 <span>{isOutOfStock ? 'OUT OF STOCK' : 'ADD TO CART'}</span>
               </Button>
 
@@ -951,7 +979,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                 variant="outline"
                 aria-label="Toggle wishlist"
                 className={cn(
-                  "w-12 h-12 rounded-xl border-2 flex items-center justify-center transition-all shrink-0",
+                  "w-11 h-11 rounded-xl border-2 flex items-center justify-center transition-all shrink-0",
                   isWishlisted
                     ? "border-rose-200 bg-rose-50 text-rose-500 hover:bg-rose-100"
                     : "border-slate-200 bg-white text-slate-400 hover:text-rose-500 hover:border-rose-200"
@@ -1206,58 +1234,6 @@ export function ProductDetails({ product }: ProductDetailsProps) {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Sticky Buy Now Bar (Visible while Cart is empty; removed once product is added to cart) */}
-      {cartCount === 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-[100] bg-white/95 backdrop-blur-md border-t border-purple-100 p-3 pb-safe shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
-          <div className="flex items-center justify-between gap-3 max-w-4xl mx-auto">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
-                <img
-                  src={getThumbnailImageUrl(activeDesignObj?.image || galleryImages[0] || product.image)}
-                  alt={product.name}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-900 truncate max-w-[160px] sm:max-w-[280px]">
-                  {product.name}
-                  {activeDesignObj?.name ? ` • ${activeDesignObj.name}` : ''}
-                </p>
-                <p className="text-sm font-black text-[#5f259f]">
-                  ₹{(currentPrice * quantity).toLocaleString()}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                type="button"
-                onClick={handleBuyNow}
-                disabled={isProcessing || isOutOfStock}
-                className={cn(
-                  "h-11 sm:h-12 px-6 sm:px-8 rounded-xl text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-md border border-white/20 flex items-center gap-1.5",
-                  isOutOfStock
-                    ? "bg-slate-400 cursor-not-allowed"
-                    : "bg-gradient-to-r from-[#5f259f] via-[#7c3aed] to-[#ec4899] hover:from-[#4a1b7e] hover:to-[#db2777] active:scale-[0.99]"
-                )}
-              >
-                {isProcessing ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : isOutOfStock ? (
-                  <span>OUT OF STOCK</span>
-                ) : (
-                  <>
-                    <Zap className="h-4 w-4 fill-white" />
-                    <span>BUY NOW</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
