@@ -26,6 +26,13 @@ export function ShopContent({ category, subcategory, onOpenFilters }: ShopConten
   const db = useFirestore();
   const searchParams = useSearchParams();
 
+  useEffect(() => {
+    const paramQ = searchParams.get('search') || searchParams.get('q') || '';
+    if (paramQ) {
+      setSearchBar(paramQ);
+    }
+  }, [searchParams]);
+
   const productsCol = useMemo(() => db ? collection(db, 'products') : null, [db]);
   const { data: allProducts, loading } = useCollection<any>(productsCol);
 

@@ -35,6 +35,8 @@ import {
   Palette
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
+import { cacheProduct } from '@/lib/product-cache';
 import { useCart } from '@/lib/store/cart-context';
 import { useUser, useAuth, useFirestore, useCollection } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -211,11 +213,52 @@ const MobileNavItem = ({ item, pathname }: { item: any, pathname: string }) => {
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
   const { cartCount } = useCart();
   const { user } = useUser();
   const auth = useAuth();
+  const db = useFirestore();
+
+  // Only query products when search overlay is opened
+  const productsCol = useMemo(() => {
+    if (!db || !isSearchOpen) return null;
+    return collection(db, 'products');
+  }, [db, isSearchOpen]);
+  const { data: allProducts, loading: searchLoading } = useCollection<any>(productsCol, 'nav_search_products');
+
+  useEffect(() => {
+    if (isSearchOpen) {
+      setTimeout(() => searchInputRef.current?.focus(), 60);
+    } else {
+      setSearchTerm('');
+    }
+  }, [isSearchOpen]);
+
+  const searchResults = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q || !allProducts) return [];
+    return allProducts
+      .filter((p: any) =>
+        (p.name || p.title || '').toLowerCase().includes(q) ||
+        (p.category || '').toLowerCase().includes(q) ||
+        (p.subcategory || '').toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  }, [allProducts, searchTerm]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchTerm.trim();
+    if (!q) return;
+    setIsSearchOpen(false);
+    router.push(`/shop?search=${encodeURIComponent(q)}`);
+  };
 
   const navItemClass = (href: string) => cn(
     "text-[11px] font-extrabold tracking-[0.1em] uppercase transition-all flex items-center gap-1.5 whitespace-nowrap py-2",
@@ -345,7 +388,17 @@ export function Navbar() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2 md:gap-4 shrink-0 lg:order-4">
+          <div className="flex items-center gap-1.5 md:gap-3 shrink-0 lg:order-4">
+            {/* Search Icon Button (Mobile & Desktop) */}
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              aria-label="Search products"
+              className="flex items-center justify-center w-10 h-10 rounded-full text-[#2E1065] hover:bg-white/40 transition-all"
+            >
+              <Search className="h-5 w-5 md:h-6 md:w-6" />
+            </button>
+
             <button className="hidden md:flex items-center justify-center w-10 h-10 rounded-full text-slate-700 hover:bg-slate-50/50 transition-all relative">
               <MessageSquare className="h-5 w-5" />
               <span className="absolute top-1 right-1 w-4 h-4 bg-[#FF69B4] text-white text-[8px] font-black rounded-full flex items-center justify-center border border-white">2</span>
@@ -396,6 +449,112 @@ export function Navbar() {
           </div>
         </div>
       </div>
+
+      {/* Live Search Overlay (Mobile & Desktop) */}
+      {isSearchOpen && (
+        <div
+          className="fixed inset-0 z-[10001] bg-slate-900/50 backdrop-blur-sm flex items-start justify-center pt-16 sm:pt-24 px-4"
+          onClick={() => setIsSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-purple-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 p-3 sm:p-4 border-b border-slate-100">
+              <Search className="w-5 h-5 text-purple-600 shrink-0 ml-1" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search bottles, mugs, bags, combos..."
+                className="flex-1 text-sm font-semibold text-slate-800 placeholder:text-slate-400 outline-none bg-transparent"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="text-xs font-bold text-slate-400 hover:text-slate-600 px-2"
+                >
+                  Clear
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsSearchOpen(false)}
+                aria-label="Close search"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </form>
+
+            <div className="max-h-[60vh] overflow-y-auto p-3 space-y-2">
+              {!searchTerm.trim() ? (
+                <div className="p-4 text-center space-y-3">
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Popular Searches</p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {['Bottle', 'Lunch Box', 'Mug', 'Backpack', 'Combo', 'Corporate'].map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setSearchTerm(tag)}
+                        className="px-3 py-1.5 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold transition-colors"
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : searchLoading && !allProducts ? (
+                <div className="py-8 flex justify-center">
+                  <Loader2 className="w-6 h-6 animate-spin text-purple-600" />
+                </div>
+              ) : searchResults.length === 0 ? (
+                <div className="py-8 text-center text-xs font-semibold text-slate-500">
+                  No products found matching &quot;{searchTerm}&quot;
+                </div>
+              ) : (
+                <>
+                  {searchResults.map((p: any) => (
+                    <Link
+                      key={p.id}
+                      href={`/product?id=${p.id}`}
+                      as={`/product/${p.id}`}
+                      onClick={() => {
+                        cacheProduct(p);
+                        setIsSearchOpen(false);
+                      }}
+                      className="flex items-center gap-3 p-2 rounded-2xl hover:bg-purple-50/70 transition-colors"
+                    >
+                      <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-100 shrink-0">
+                        <img
+                          src={getOptimizedImageUrl(p.image || p.images?.[0], 160, 80)}
+                          alt={p.name}
+                          style={getImageTransformStyle(p.imageTransform)}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">{p.name}</p>
+                        <p className="text-[11px] font-black text-purple-700">₹{(p.price || 0).toLocaleString()}</p>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-slate-300 shrink-0" />
+                    </Link>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={handleSearchSubmit as any}
+                    className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold mt-2"
+                  >
+                    View all results for &quot;{searchTerm}&quot;
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
