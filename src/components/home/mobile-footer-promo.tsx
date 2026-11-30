@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Medal, Sparkles, Heart, Truck, Gift } from 'lucide-react';
+import { Medal, Sparkles, Heart, Truck } from 'lucide-react';
 
 interface MobileFooterPromoProps {
   cms?: any;
@@ -21,20 +21,12 @@ export function MobileFooterPromo({ cms }: MobileFooterPromoProps) {
   return (
     <section className="md:hidden px-4 pb-6 pt-5 bg-white space-y-5">
       {/* Brand Logo Header */}
-      <div className="flex flex-col items-center gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="relative">
-            <div className="w-10 h-10 bg-[#0ea5e9] rounded-xl flex items-center justify-center text-white shadow-lg shadow-sky-500/20">
-              <Gift className="w-6 h-6 drop-shadow-md" />
-            </div>
-            <Sparkles className="absolute -top-1 -right-1 w-3.5 h-3.5 text-amber-400 fill-amber-400 animate-pulse" />
-          </div>
-          <img
-            src="/giftartstudio-wordmark.png"
-            alt="GiftArtStudio - Make It Personal!"
-            className="h-9 w-auto object-contain"
-          />
-        </div>
+      <div className="flex flex-col items-center">
+        <img
+          src="/giftartstudio-wordmark.png"
+          alt="GiftArtStudio - Make It Personal!"
+          className="h-10 w-auto object-contain"
+        />
       </div>
 
       {/* Trust Features Row */}

@@ -159,14 +159,13 @@ export function AdminSidebar() {
     <aside className="w-72 bg-white border-r border-slate-100/80 flex flex-col h-screen sticky top-0 overflow-y-auto scrollbar-hide shadow-sm z-40">
       {/* Brand Header */}
       <div className="p-6 pb-4 shrink-0 border-b border-slate-50">
-        <Link href="/admin/dashboard" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 bg-gradient-to-br from-[#7c3aed] to-[#6366f1] rounded-2xl flex items-center justify-center text-white shadow-md shadow-purple-500/20 group-hover:scale-105 transition-transform">
-            <Gift className="h-5 w-5" />
-          </div>
-          <div className="flex flex-col leading-tight">
-            <span className="font-extrabold text-base text-slate-800 tracking-tight">GiftArtStudio</span>
-            <span className="text-[10px] font-bold text-slate-400">Admin Panel</span>
-          </div>
+        <Link href="/admin/dashboard" className="flex flex-col gap-1 group">
+          <img
+            src="/giftartstudio-wordmark.png"
+            alt="GiftArtStudio - Make It Personal!"
+            className="h-8 w-auto self-start object-contain"
+          />
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Admin Panel</span>
         </Link>
       </div>
 

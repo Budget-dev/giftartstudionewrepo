@@ -290,14 +290,11 @@ export function Navbar() {
                 
                 <div className="flex flex-col h-full min-h-screen">
                   <div className="flex items-center justify-between px-6 pt-8 pb-4">
-                    <Link href="/" className="flex items-center gap-3">
-                      <div className="w-11 h-11 bg-[#0ea5e9] rounded-2xl flex items-center justify-center text-white shadow-lg shadow-sky-500/20 shrink-0">
-                        <Gift className="h-6 w-6" />
-                      </div>
+                    <Link href="/" className="flex items-center">
                       <img
                         src="/giftartstudio-wordmark.png"
                         alt="GiftArtStudio - Make It Personal!"
-                        className="h-9 w-auto object-contain"
+                        className="h-10 w-auto object-contain"
                       />
                     </Link>
                     <SheetClose className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-800 hover:bg-rose-50 hover:text-rose-500 transition-colors border border-slate-200 shadow-sm">
@@ -349,17 +346,11 @@ export function Navbar() {
             </Sheet>
           </div>
           
-          <Link href="/" className="group flex items-center gap-2 md:gap-2.5 relative shrink-0 lg:order-1 lg:mr-auto">
-            <div className="relative">
-              <div className="w-8 h-8 md:w-10 md:h-10 bg-[#0ea5e9] rounded-lg md:rounded-xl flex items-center justify-center text-white shadow-md shadow-sky-500/20 transition-all duration-500">
-                <Gift className="w-4 h-4 md:w-5 md:h-5 drop-shadow-md" />
-              </div>
-              <Sparkles className="absolute -top-1 -right-1 w-2.5 h-2.5 md:w-3 md:h-3 text-amber-400 fill-amber-400 animate-pulse" />
-            </div>
+          <Link href="/" className="group flex items-center relative shrink-0 lg:order-1 lg:mr-auto">
             <img
               src="/giftartstudio-wordmark.png"
               alt="GiftArtStudio - Make It Personal!"
-              className="h-7 sm:h-8 md:h-9 w-auto object-contain"
+              className="h-8 sm:h-9 md:h-11 w-auto object-contain"
             />
           </Link>
 

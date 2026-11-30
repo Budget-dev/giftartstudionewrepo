@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from 'framer-motion';
-import { Star, Palette, Heart, Gift, Sparkles } from 'lucide-react';
+import { Star, Palette, Heart } from 'lucide-react';
 import Link from 'next/link';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
@@ -139,17 +139,11 @@ export function BestSellers({ cms }: { cms?: any }) {
 
         {/* Overlay Header */}
         <div className="absolute top-[4%] left-0 right-0 z-20 flex flex-col items-center pointer-events-none">
-          <div className="bg-white rounded-3xl shadow-xl shadow-[#0ea5e9]/5 px-8 py-3.5 flex items-center gap-3 border border-slate-100/50 pointer-events-auto">
-            <div className="relative">
-              <div className="w-9 h-9 bg-[#0ea5e9] rounded-xl flex items-center justify-center text-white shadow-lg shadow-sky-500/20">
-                <Gift className="w-5 h-5" />
-              </div>
-              <Sparkles className="absolute -top-1 -right-1 w-3 h-3 text-amber-400 fill-amber-400 animate-pulse" />
-            </div>
+          <div className="bg-white rounded-3xl shadow-xl shadow-[#0ea5e9]/5 px-8 py-3.5 flex items-center justify-center border border-slate-100/50 pointer-events-auto">
             <img
               src="/giftartstudio-wordmark.png"
               alt="GiftArtStudio - Make It Personal!"
-              className="h-8 w-auto object-contain"
+              className="h-9 w-auto object-contain"
             />
           </div>
 

@@ -2,9 +2,8 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Gift } from 'lucide-react';
 
-/** Top GiftArtStudio sky-blue gift badge + wordmark */
+/** Top GiftArtStudio typography logo */
 export function AuthBrandHeader() {
   return (
     <motion.div
@@ -13,34 +12,12 @@ export function AuthBrandHeader() {
       transition={{ duration: 0.42, ease: 'easeOut' }}
       className="mb-1.5"
     >
-      <Link href="/" className="inline-flex items-center gap-2.5 group">
-        <div className="relative w-11 h-11 rounded-[13px] bg-gradient-to-br from-[#27b5fb] via-[#0c94eb] to-[#0284c7] flex items-center justify-center shadow-[0_6px_16px_rgba(14,165,233,0.35),inset_0_1.5px_2px_rgba(255,255,255,0.55)] group-hover:scale-105 transition-transform">
-          <Gift className="w-[23px] h-[23px] text-white" strokeWidth={2.2} />
-          <motion.svg
-            animate={{ scale: [0.85, 1.25, 0.85], rotate: [0, 18, 0] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-            width="14"
-            height="14"
-            viewBox="0 0 20 20"
-            className="absolute -top-1.5 -right-1.5"
-          >
-            <path
-              d="M10 0L12.6 7.4L20 10L12.6 12.6L10 20L7.4 12.6L0 10L7.4 7.4L10 0Z"
-              fill="#FFD43B"
-            />
-          </motion.svg>
-        </div>
-        <div className="flex flex-col leading-none text-left">
-          <span
-            className="text-[22px] sm:text-[24px] font-extrabold tracking-tight text-[#24134d]"
-            style={{ fontFamily: "'Baloo 2', cursive, sans-serif" }}
-          >
-            GiftArtStudio
-          </span>
-          <span className="text-[9.5px] font-extrabold tracking-[0.26em] text-[#45277a] uppercase mt-0.5">
-            MAGICAL GIFTS
-          </span>
-        </div>
+      <Link href="/" className="inline-flex items-center justify-center group">
+        <img
+          src="/giftartstudio-wordmark.png"
+          alt="GiftArtStudio - Make It Personal!"
+          className="h-11 sm:h-12 w-auto object-contain drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)] group-hover:scale-[1.03] transition-transform"
+        />
       </Link>
     </motion.div>
   );
