@@ -26,7 +26,11 @@ import {
   Palette,
   BookOpen,
   BellRing,
-  Video
+  Video,
+  Truck,
+  FileText,
+  BarChart3,
+  Users
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth, useFirestore, useCollection } from '@/firebase';
@@ -134,6 +138,12 @@ const CORE_ITEMS = [
   { label: 'Admin Manual', href: '/admin/manual', icon: BookOpen },
 ];
 
+const SHIPPING_ITEMS = [
+  { label: 'Shipping Users', href: '/admin/shipping/users', icon: Users },
+  { label: 'Shipping Logs', href: '/admin/shipping/logs', icon: FileText },
+  { label: 'Shipping Reports', href: '/admin/shipping/reports', icon: BarChart3 },
+];
+
 export function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -196,6 +206,35 @@ export function AdminSidebar() {
                 ) : (
                   isActive && <ChevronRight className="h-3.5 w-3.5 text-[#7c3aed]" />
                 )}
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Shipping Management */}
+        <div className="space-y-1 mb-6">
+          <div className="px-3 pb-1.5 flex items-center gap-1.5">
+            <Truck className="w-3 h-3 text-purple-500" />
+            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Shipping Management</p>
+          </div>
+          {SHIPPING_ITEMS.map((item) => {
+            const isActive = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "group flex items-center justify-between px-3.5 py-2.5 rounded-2xl transition-all duration-200 text-xs font-bold",
+                  isActive
+                    ? "bg-[#f3e8ff] text-[#6d28d9] shadow-sm shadow-purple-100"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <item.icon className={cn("h-4 w-4", isActive ? "text-[#7c3aed]" : "text-slate-400 group-hover:text-slate-600")} />
+                  <span className="tracking-tight">{item.label}</span>
+                </div>
+                {isActive && <ChevronRight className="h-3.5 w-3.5 text-[#7c3aed]" />}
               </Link>
             );
           })}

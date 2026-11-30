@@ -162,6 +162,38 @@ rules_version = '2';
 // Collection: rto & catch-all (/{path=**})
 //   Strictly super owner read and write only.
 //
+// Collection: shippingStaff
+// Document ID: staffUid (matches Auth UID)
+// Fields:
+//   - staffId: string (immutable) - Staff identifier
+//   - authUid: string (immutable) - Auth UID
+//   - role: string (immutable) - 'shipping_staff'
+//   - accountStatus: string (immutable) - 'active' / 'inactive' / 'suspended'
+//   - email, name, phone: string (immutable by staff)
+//   - createdAt, createdBy: immutable by staff
+//   - mustChangePassword, termsAccepted: bool (staff self-updatable)
+//   - termsVersion: string (optional, <= 50 chars, staff self-updatable)
+//   - termsAcceptedAt, lastLoginAt, updatedAt: timestamp (staff self-updatable)
+//
+// Collection: shippingAssignments
+// Document ID: assignmentId
+// Fields:
+//   - staffUid: string - Assigned shipping staff Auth UID
+//
+// Collection: shippingLogs
+// Document ID: logId
+// Fields:
+//   - staffId, staffName, action, timestamp, result (required)
+//   - staffUid, orderId, previousValue, newValue, notes, metadata (optional)
+//   - Strictly append-only (update: false)
+//
+// Collection: shippingTrackingEvents
+// Document ID: eventId
+// Fields:
+//   - orderId, staffId, staffUid, status, timestamp (required)
+//   - staffName, note, trackingNumber, courierPartner, trackingUrl (optional)
+//   - Public read for customer order tracking; immutable for staff
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -184,6 +216,17 @@ service cloud.firestore {
              ('email_verified' in request.auth.token) &&
              request.auth.token.email_verified == true &&
              request.auth.token.email == 'rohanswakkargiftartstudio@gmail.com';
+    }
+
+    // Active Shipping Staff RBAC check: must be signed in, have a shippingStaff/{uid}
+    // profile with role == 'shipping_staff' and accountStatus == 'active'.
+    function isActiveShippingStaff() {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/shippingStaff/$(request.auth.uid)) &&
+             ('role' in get(/databases/$(database)/documents/shippingStaff/$(request.auth.uid)).data) &&
+             ('accountStatus' in get(/databases/$(database)/documents/shippingStaff/$(request.auth.uid)).data) &&
+             get(/databases/$(database)/documents/shippingStaff/$(request.auth.uid)).data.role == 'shipping_staff' &&
+             get(/databases/$(database)/documents/shippingStaff/$(request.auth.uid)).data.accountStatus == 'active';
     }
 
     function hasRequiredFields(fields) {
@@ -240,6 +283,29 @@ service cloud.firestore {
     function isValidOptionalRecentTimestamp(field) {
       return !(field in request.resource.data) ||
              isRecentTimestamp(request.resource.data[field]);
+    }
+
+    function isValidOptionalNullableTimestamp(field) {
+      return !(field in request.resource.data) ||
+             request.resource.data[field] == null ||
+             request.resource.data[field] is timestamp;
+    }
+
+    function isValidOptionalNullableStringOrTimestamp(field, maxLen) {
+      return !(field in request.resource.data) ||
+             request.resource.data[field] == null ||
+             request.resource.data[field] is timestamp ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalTrackingUrl(field) {
+      return !(field in request.resource.data) ||
+             request.resource.data[field] == null ||
+             (request.resource.data[field] is string &&
+              (request.resource.data[field].size() == 0 ||
+               (request.resource.data[field].size() <= 500 &&
+                request.resource.data[field].matches('^https?://.+'))));
     }
 
     function isValidMapOptionalString(mapData, key, maxLen) {
@@ -689,6 +755,168 @@ service cloud.firestore {
              isValidOptionalRecentTimestamp('createdAt');
     }
 
+    // Shipping Staff Self-Update Validator:
+    // Active staff may update ONLY onboarding/login metadata on their own profile.
+    function isValidShippingStaffSelfUpdate(staffUid) {
+      return isSignedIn() &&
+             request.auth.uid == staffUid &&
+             ('accountStatus' in resource.data) &&
+             ('role' in resource.data) &&
+             resource.data.accountStatus == 'active' &&
+             resource.data.role == 'shipping_staff' &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'mustChangePassword', 'termsAccepted', 'termsVersion',
+               'termsAcceptedAt', 'lastLoginAt', 'updatedAt'
+             ]) &&
+             areImmutableFieldsUnchanged([
+               'staffId', 'authUid', 'role', 'accountStatus', 'email',
+               'name', 'phone', 'createdAt', 'createdBy'
+             ]) &&
+             isValidOptionalBool('mustChangePassword') &&
+             isValidOptionalBool('termsAccepted') &&
+             isValidOptionalNullableString('termsVersion', 50) &&
+             isValidOptionalNullableTimestamp('termsAcceptedAt') &&
+             isValidOptionalNullableTimestamp('lastLoginAt') &&
+             isValidOptionalNullableTimestamp('updatedAt');
+    }
+
+    // Shipping Logs Creation Validator (append-only audit trail)
+    function isValidShippingLogCreate() {
+      return hasRequiredFields(['staffId', 'staffName', 'action', 'timestamp', 'result']) &&
+             hasOnlyAllowedFields([
+               'staffId', 'staffName', 'staffUid', 'action', 'orderId',
+               'previousValue', 'newValue', 'notes', 'timestamp', 'result',
+               'metadata'
+             ]) &&
+             request.resource.data.staffId is string &&
+             request.resource.data.staffId.size() > 0 &&
+             request.resource.data.staffId.size() <= 100 &&
+             request.resource.data.staffName is string &&
+             request.resource.data.staffName.size() > 0 &&
+             request.resource.data.staffName.size() <= 150 &&
+             request.resource.data.action is string &&
+             request.resource.data.action.size() > 0 &&
+             request.resource.data.action.size() <= 100 &&
+             request.resource.data.timestamp is timestamp &&
+             request.resource.data.result is string &&
+             request.resource.data.result in ['Success', 'Failed'] &&
+             isValidOptionalNullableString('staffUid', 128) &&
+             isValidOptionalNullableString('orderId', 128) &&
+             isValidOptionalNullableString('previousValue', 300) &&
+             isValidOptionalNullableString('newValue', 300) &&
+             isValidOptionalNullableString('notes', 500) &&
+             (
+               !('metadata' in request.resource.data) ||
+               (request.resource.data.metadata is map &&
+                request.resource.data.metadata.keys().size() <= 15)
+             ) &&
+             (
+               (isSignedIn() && ('staffUid' in request.resource.data) && request.resource.data.staffUid == request.auth.uid) ||
+               (
+                 !isSignedIn() &&
+                 (!('staffUid' in request.resource.data) || request.resource.data.staffUid == null || request.resource.data.staffUid == '') &&
+                 request.resource.data.action in ['login_failed', 'password_reset_requested'] &&
+                 request.resource.data.result == 'Failed'
+               )
+             );
+    }
+
+    function isValidShippingStatus(status) {
+      return status is string &&
+             status in [
+               'Assigned', 'Ready for Dispatch', 'Picked Up', 'In Transit',
+               'Out for Delivery', 'Delivered', 'Delivery Attempt Failed',
+               'Returned to Sender'
+             ];
+    }
+
+    function isValidShippingTransition(prevStatus, nextStatus) {
+      return (prevStatus == nextStatus && isValidShippingStatus(nextStatus)) ||
+             (prevStatus == 'Assigned' && nextStatus in ['Assigned', 'Ready for Dispatch', 'Picked Up']) ||
+             (prevStatus == 'Ready for Dispatch' && nextStatus in ['Ready for Dispatch', 'Picked Up', 'In Transit']) ||
+             (prevStatus == 'Picked Up' && nextStatus in ['Picked Up', 'In Transit', 'Out for Delivery', 'Delivery Attempt Failed']) ||
+             (prevStatus == 'In Transit' && nextStatus in ['In Transit', 'Out for Delivery', 'Delivery Attempt Failed', 'Returned to Sender']) ||
+             (prevStatus == 'Out for Delivery' && nextStatus in ['Out for Delivery', 'Delivered', 'Delivery Attempt Failed', 'Returned to Sender']) ||
+             (prevStatus == 'Delivery Attempt Failed' && nextStatus in ['Delivery Attempt Failed', 'Out for Delivery', 'In Transit', 'Returned to Sender']) ||
+             (prevStatus == 'Delivered' && nextStatus == 'Delivered') ||
+             (prevStatus == 'Returned to Sender' && nextStatus == 'Returned to Sender');
+    }
+
+    // Shipping Tracking Events Creation Validator
+    function isValidShippingTrackingEventCreate() {
+      return isActiveShippingStaff() &&
+             hasRequiredFields(['orderId', 'staffId', 'staffUid', 'status', 'timestamp']) &&
+             hasOnlyAllowedFields([
+               'orderId', 'staffId', 'staffUid', 'staffName', 'status', 'note',
+               'timestamp', 'trackingNumber', 'courierPartner', 'trackingUrl'
+             ]) &&
+             request.resource.data.staffId is string &&
+             request.resource.data.staffId.size() > 0 &&
+             request.resource.data.staffId.size() <= 100 &&
+             request.resource.data.staffUid is string &&
+             request.resource.data.staffUid == request.auth.uid &&
+             request.resource.data.orderId is string &&
+             request.resource.data.orderId.size() > 0 &&
+             request.resource.data.orderId.size() <= 128 &&
+             request.resource.data.orderId.matches('^[^/]+$') &&
+             request.resource.data.orderId != '.' &&
+             request.resource.data.orderId != '..' &&
+             exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
+             ('assignedStaffUid' in get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data) &&
+             get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.assignedStaffUid == request.auth.uid &&
+             isValidShippingStatus(request.resource.data.status) &&
+             request.resource.data.timestamp is timestamp &&
+             isValidOptionalNullableString('staffName', 150) &&
+             isValidOptionalNullableString('note', 1000) &&
+             isValidOptionalNullableString('trackingNumber', 100) &&
+             isValidOptionalNullableString('courierPartner', 100) &&
+             isValidOptionalTrackingUrl('trackingUrl');
+    }
+
+    // Shipping Staff Order Update Validator:
+    // Strictly scopes active shipping staff to their assigned orders, shipping-only fields,
+    // valid shipping status transitions, and safe order status progression ('Shipped'/'Delivered').
+    function isValidShippingOrderUpdate() {
+      let prevStatus = ('shippingStatus' in resource.data && resource.data.shippingStatus is string && resource.data.shippingStatus.size() > 0)
+        ? resource.data.shippingStatus
+        : 'Assigned';
+      return isActiveShippingStaff() &&
+             ('assignedStaffUid' in resource.data) &&
+             resource.data.assignedStaffUid == request.auth.uid &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'shippingStatus', 'trackingStatus', 'status', 'carrier',
+               'courierPartner', 'trackingNumber', 'trackingUrl', 'dispatchDate',
+               'expectedDeliveryDate', 'shippingNotes', 'shippedAt', 'deliveredAt',
+               'deliveryProofNote', 'lastShippingUpdatedBy', 'lastShippingUpdatedAt'
+             ]) &&
+             ('shippingStatus' in request.resource.data) &&
+             isValidShippingStatus(request.resource.data.shippingStatus) &&
+             isValidShippingTransition(prevStatus, request.resource.data.shippingStatus) &&
+             (
+               !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) ||
+               (
+                 ('status' in request.resource.data) &&
+                 (
+                   (request.resource.data.status == 'Shipped' && request.resource.data.shippingStatus in ['Picked Up', 'In Transit', 'Out for Delivery']) ||
+                   (request.resource.data.status == 'Delivered' && request.resource.data.shippingStatus == 'Delivered')
+                 )
+               )
+             ) &&
+             isValidOptionalTrackingUrl('trackingUrl') &&
+             isValidOptionalNullableString('trackingNumber', 100) &&
+             isValidOptionalNullableString('courierPartner', 100) &&
+             isValidOptionalNullableString('carrier', 100) &&
+             isValidOptionalNullableString('shippingNotes', 1000) &&
+             isValidOptionalNullableString('trackingStatus', 100) &&
+             isValidOptionalNullableString('deliveryProofNote', 1000) &&
+             isValidOptionalNullableString('lastShippingUpdatedBy', 150) &&
+             isValidOptionalNullableStringOrTimestamp('dispatchDate', 64) &&
+             isValidOptionalNullableStringOrTimestamp('expectedDeliveryDate', 64) &&
+             isValidOptionalNullableTimestamp('shippedAt') &&
+             isValidOptionalNullableTimestamp('deliveredAt') &&
+             isValidOptionalNullableTimestamp('lastShippingUpdatedAt');
+    }
+
     // ===============================================================
     // Collection Match Rules
     // ===============================================================
@@ -739,11 +967,14 @@ service cloud.firestore {
       allow get: if isSuperOwner() ||
                     resource == null ||
                     (isSignedIn() && resource.data.userId == request.auth.uid) ||
+                    (isActiveShippingStaff() && ('assignedStaffUid' in resource.data) && resource.data.assignedStaffUid == request.auth.uid) ||
                     (orderId == resource.id && (resource.data.userId == 'guest' || orderId.size() >= 15));
       allow list: if isSuperOwner() ||
-                     (isSignedIn() && resource.data.userId == request.auth.uid);
+                     (isSignedIn() && resource.data.userId == request.auth.uid) ||
+                     (isActiveShippingStaff() && ('assignedStaffUid' in resource.data) && resource.data.assignedStaffUid == request.auth.uid);
       allow create: if isSuperOwner() || isValidOrderCreate();
-      allow update, delete: if isSuperOwner();
+      allow update: if isSuperOwner() || isValidShippingOrderUpdate();
+      allow delete: if isSuperOwner();
     }
 
     // Payments: Audit log for verified gateway transactions.
@@ -805,6 +1036,34 @@ service cloud.firestore {
     match /settings/{docId} {
       allow read: if true;
       allow write: if isSuperOwner();
+    }
+
+    // Shipping Staff Profiles: Staff can read own profile & update onboarding/login metadata only; super owner full control.
+    match /shippingStaff/{staffUid} {
+      allow read: if isSuperOwner() || (isSignedIn() && request.auth.uid == staffUid);
+      allow create, delete: if isSuperOwner();
+      allow update: if isSuperOwner() || isValidShippingStaffSelfUpdate(staffUid);
+    }
+
+    // Shipping Assignments: Active staff can read their own assignments; super owner full control.
+    match /shippingAssignments/{assignmentId} {
+      allow read: if isSuperOwner() || (isActiveShippingStaff() && resource != null && ('staffUid' in resource.data) && resource.data.staffUid == request.auth.uid);
+      allow write: if isSuperOwner();
+    }
+
+    // Shipping Audit Logs: Strictly append-only. Staff can read/create own logs; unauthenticated failed login/reset logs allowed.
+    match /shippingLogs/{logId} {
+      allow read: if isSuperOwner() || (isSignedIn() && resource != null && ('staffUid' in resource.data) && resource.data.staffUid == request.auth.uid);
+      allow create: if isSuperOwner() || isValidShippingLogCreate();
+      allow update: if false;
+      allow delete: if isSuperOwner();
+    }
+
+    // Shipping Tracking Events: Public read for customer order tracking; active staff can create for assigned orders only.
+    match /shippingTrackingEvents/{eventId} {
+      allow read: if true;
+      allow create: if isSuperOwner() || isValidShippingTrackingEventCreate();
+      allow update, delete: if isSuperOwner();
     }
 
     // Return to Origin (RTO) cases: Admin only

@@ -43,8 +43,23 @@ function TrackOrderContent() {
   const [searchInput, setSearchInput] = useState(searchParams.get('id') || '');
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState<any | null>(null);
+  const [trackingEvents, setTrackingEvents] = useState<any[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!db || !order?.id) {
+      setTrackingEvents([]);
+      return;
+    }
+    getDocs(query(collection(db, 'shippingTrackingEvents'), where('orderId', '==', order.id)))
+      .then((snap) => {
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort((a: any, b: any) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+        setTrackingEvents(list);
+      })
+      .catch(() => setTrackingEvents([]));
+  }, [db, order?.id]);
 
   const performSearch = async (term: string) => {
     const clean = term.trim().replace(/^#/, '');
@@ -128,14 +143,24 @@ function TrackOrderContent() {
 
   const getActiveStep = () => {
     if (!order) return 0;
+    const ship = (order.shippingStatus || '').toLowerCase();
     const tracking = (order.trackingStatus || '').toLowerCase();
     const status = (order.status || '').toLowerCase();
 
-    if (tracking.includes('delivered') || status === 'delivered') return 5;
-    if (tracking.includes('out for delivery')) return 4;
-    if (tracking.includes('shipped') || tracking.includes('in transit') || status === 'shipped') return 3;
-    if (tracking.includes('packed')) return 2;
-    if (tracking.includes('processing') || status === 'processing') return 1;
+    if (ship === 'delivered' || tracking.includes('delivered') || status === 'delivered') return 5;
+    if (ship === 'out for delivery' || tracking.includes('out for delivery')) return 4;
+    if (
+      ship === 'picked up' ||
+      ship === 'in transit' ||
+      tracking.includes('shipped') ||
+      tracking.includes('dispatched') ||
+      tracking.includes('in transit') ||
+      status === 'shipped'
+    ) {
+      return 3;
+    }
+    if (ship === 'ready for dispatch' || tracking.includes('packed')) return 2;
+    if (ship === 'assigned' || tracking.includes('assigned') || tracking.includes('processing') || status === 'processing') return 1;
     return 0; // Order Placed
   };
 
@@ -291,6 +316,51 @@ function TrackOrderContent() {
               </div>
             </div>
           </div>
+
+          {/* Verified Courier & Shipment Timeline */}
+          {(order.trackingNumber || order.courierPartner || order.carrier || trackingEvents.length > 0) && (
+            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Truck className="h-4 w-4 text-purple-600" /> Courier &amp; Shipment Timeline
+                  </h4>
+                  {(order.courierPartner || order.carrier || order.trackingNumber) && (
+                    <p className="text-xs text-slate-600 mt-1">
+                      <strong>{order.courierPartner || order.carrier || 'Courier'}</strong>
+                      {order.trackingNumber ? ` • AWB: ${order.trackingNumber}` : ''}
+                      {order.expectedDeliveryDate ? ` • ETA: ${order.expectedDeliveryDate}` : ''}
+                    </p>
+                  )}
+                </div>
+                {order.trackingUrl && (
+                  <Button asChild size="sm" variant="outline" className="rounded-xl border-purple-200 text-purple-700 font-bold text-xs">
+                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer">
+                      Open Courier Tracking
+                    </a>
+                  </Button>
+                )}
+              </div>
+
+              {trackingEvents.length > 0 && (
+                <div className="space-y-3">
+                  {trackingEvents.map((ev: any) => (
+                    <div key={ev.id} className="flex items-start justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+                      <div>
+                        <p className="font-bold text-slate-800">{ev.status}</p>
+                        {ev.note && <p className="text-slate-600 mt-0.5">{ev.note}</p>}
+                      </div>
+                      <span className="text-[11px] text-slate-400 shrink-0">
+                        {ev.timestamp?.toDate
+                          ? ev.timestamp.toDate().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                          : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Ordered Items */}
           {order.items && order.items.length > 0 && (

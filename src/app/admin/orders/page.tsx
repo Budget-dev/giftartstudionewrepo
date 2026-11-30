@@ -22,8 +22,9 @@ import {
   MapPin,
   PackageCheck
 } from 'lucide-react';
-import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, orderBy, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { useFirestore, useCollection, useUser } from '@/firebase';
+import { collection, query, orderBy, doc, updateDoc, deleteDoc, addDoc, where, serverTimestamp } from 'firebase/firestore';
+import { logShippingActivity } from '@/lib/shipping';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -42,7 +43,15 @@ import { cn } from '@/lib/utils';
 
 export default function OrdersPage() {
   const db = useFirestore();
+  const { user: adminUser } = useUser();
   const { toast } = useToast();
+
+  const activeStaffQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'shippingStaff'), where('accountStatus', '==', 'active'));
+  }, [db]);
+  const { data: activeStaff } = useCollection<any>(activeStaffQuery);
+  const [assigningOrderId, setAssigningOrderId] = useState<string | null>(null);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [statusTab, setStatusTab] = useState<'All' | 'Pending' | 'Processing' | 'Shipped' | 'Delivered'>('All');
@@ -55,6 +64,66 @@ export default function OrdersPage() {
   const [carrierInput, setCarrierInput] = useState('Delhivery');
   const [trackingInput, setTrackingInput] = useState('');
   const [isUpdatingTracking, setIsUpdatingTracking] = useState(false);
+
+  const handleAssignStaff = async (order: any, staffUid: string) => {
+    if (!db || !order?.id || !staffUid) return;
+    const staff = (activeStaff || []).find((s: any) => (s.authUid || s.id) === staffUid);
+    if (!staff) return;
+
+    setAssigningOrderId(order.id);
+    try {
+      const nextShippingStatus = order.shippingStatus || 'Assigned';
+      await updateDoc(doc(db, 'orders', order.id), {
+        assignedStaffUid: staff.authUid || staff.id,
+        assignedStaffId: staff.staffId,
+        assignedStaffName: staff.name,
+        assignedAt: serverTimestamp(),
+        shippingStatus: nextShippingStatus,
+        trackingStatus: order.trackingStatus || 'Assigned',
+      });
+
+      await addDoc(collection(db, 'shippingAssignments'), {
+        orderId: order.id,
+        staffUid: staff.authUid || staff.id,
+        staffId: staff.staffId,
+        staffName: staff.name,
+        assignedBy: adminUser?.email || adminUser?.uid || 'admin',
+        assignedAt: serverTimestamp(),
+        assignmentStatus: nextShippingStatus,
+      });
+
+      await logShippingActivity(db, {
+        staffId: staff.staffId,
+        staffName: staff.name,
+        staffUid: staff.authUid || staff.id,
+        action: 'order_assigned',
+        orderId: order.id,
+        previousValue: order.assignedStaffName || 'Unassigned',
+        newValue: `${staff.name} (${staff.staffId})`,
+        notes: `Assigned by Admin (${adminUser?.email})`,
+        result: 'Success',
+      });
+
+      if (selectedOrder && selectedOrder.id === order.id) {
+        setSelectedOrder((prev: any) => ({
+          ...prev,
+          assignedStaffUid: staff.authUid || staff.id,
+          assignedStaffId: staff.staffId,
+          assignedStaffName: staff.name,
+          shippingStatus: nextShippingStatus,
+        }));
+      }
+
+      toast({
+        title: 'Order Assigned',
+        description: `#${order.id.slice(0, 8).toUpperCase()} assigned to ${staff.name} (${staff.staffId}).`,
+      });
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Assignment Failed', description: err.message });
+    } finally {
+      setAssigningOrderId(null);
+    }
+  };
 
   const handleUpdateShipping = async (orderId: string) => {
     if (!db || !orderId) return;
@@ -426,7 +495,7 @@ export default function OrdersPage() {
                         )}
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 space-y-1">
                         <span className={cn(
                           "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold text-[10px]",
                           status === 'Delivered' && "bg-emerald-50 text-emerald-700",
@@ -436,6 +505,12 @@ export default function OrdersPage() {
                         )}>
                           <span>{status}</span>
                         </span>
+                        {order.shippingStatus && (
+                          <div className="text-[10px] font-bold text-indigo-600">
+                            {order.shippingStatus}
+                            {order.assignedStaffName ? ` • ${order.assignedStaffName}` : ''}
+                          </div>
+                        )}
                       </td>
 
                       <td className="py-3 px-4 text-slate-500 text-[11px]">
@@ -633,6 +708,37 @@ export default function OrdersPage() {
                     {isUpdatingTracking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PackageCheck className="w-3.5 h-3.5" />}
                     <span>Mark Dispatched</span>
                   </button>
+                </div>
+              </div>
+
+              {/* Shipping Staff Assignment */}
+              <div className="p-4 rounded-2xl bg-sky-50/70 border border-sky-200/70 space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-black text-sky-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <Truck className="w-4 h-4 text-sky-600" /> Assign Shipping Staff
+                  </span>
+                  {selectedOrder.assignedStaffName && (
+                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                      Assigned: {selectedOrder.assignedStaffName} ({selectedOrder.assignedStaffId})
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <select
+                    value={selectedOrder.assignedStaffUid || ''}
+                    disabled={assigningOrderId === selectedOrder.id}
+                    onChange={(e) => {
+                      if (e.target.value) handleAssignStaff(selectedOrder, e.target.value);
+                    }}
+                    className="flex-1 h-9 px-3 rounded-xl bg-white border border-sky-200 text-xs font-bold text-slate-700 focus:outline-none"
+                  >
+                    <option value="">Select active shipping staff member...</option>
+                    {(activeStaff || []).map((s: any) => (
+                      <option key={s.id} value={s.authUid || s.id}>
+                        {s.name} ({s.staffId}) — {s.email}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 

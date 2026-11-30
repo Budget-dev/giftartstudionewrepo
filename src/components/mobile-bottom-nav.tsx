@@ -14,6 +14,7 @@ export function MobileBottomNav() {
 
   const isHiddenRoute =
     pathname.startsWith('/admin') ||
+    pathname.startsWith('/shipping') ||
     pathname.startsWith('/checkout') ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/signup');
