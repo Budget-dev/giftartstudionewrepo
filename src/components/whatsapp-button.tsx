@@ -13,8 +13,11 @@ export function WhatsAppButton() {
   const whatsappNumber = "+919876543210"; 
   const message = "Hi GiftArtStudio! I'd like to know more about your personalized gifts.";
 
-  // Never overlap checkout and payment screens
-  if (pathname === '/checkout' || pathname?.startsWith('/checkout/')) {
+  // Show floating WhatsApp button ONLY on Homepage, About Us, and Contact pages
+  const normalizedPath = pathname && pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  const isAllowedPage =
+    normalizedPath === '/' || normalizedPath === '/about' || normalizedPath === '/contact';
+  if (!isAllowedPage) {
     return null;
   }
 
