@@ -23,64 +23,6 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Artwork } from '@/lib/types';
 
-// Curated default artworks if gallery is newly launched
-const SEED_CURATED_ARTWORKS: Artwork[] = [
-  {
-    id: 'seed-art-1',
-    artistId: 'artist-1',
-    artistName: 'Rohan Wakkar',
-    artistEmail: 'curator@giftartstudio.com',
-    artistBio: 'Contemporary visual artist blending traditional Indian heritage motifs with vibrant modern pop-art palettes.',
-    artistAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-    artistCity: 'Mumbai',
-    title: 'Ethereal Lotus Harmony',
-    medium: 'Oil on Canvas',
-    dimensions: '24 × 36 inches',
-    description: 'An original textured oil painting capturing the timeless serenity of blooming lotuses in golden dawn waters.',
-    imageUrl: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=900&auto=format&fit=crop&q=80',
-    suggestedPrice: 4500,
-    price: 4999,
-    status: 'published',
-    featured: true
-  },
-  {
-    id: 'seed-art-2',
-    artistId: 'artist-2',
-    artistName: 'Ananya Deshmukh',
-    artistEmail: 'ananya.art@gmail.com',
-    artistBio: 'Resin and fluid acrylic artisan specializing in coastline aerials and deep ocean luminescence.',
-    artistAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&auto=format&fit=crop&q=80',
-    artistCity: 'Goa',
-    title: 'Azure Coastline Tidal Fluid',
-    medium: 'Resin Art',
-    dimensions: '18 × 24 inches',
-    description: 'Multi-layered crystal clear resin with shimmering pigments recreating a mesmerizing sea foam beach shoreline.',
-    imageUrl: 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=900&auto=format&fit=crop&q=80',
-    suggestedPrice: 3200,
-    price: 3499,
-    status: 'published',
-    featured: true
-  },
-  {
-    id: 'seed-art-3',
-    artistId: 'artist-3',
-    artistName: 'Kabir Verma',
-    artistEmail: 'kabir.v@artstudio.in',
-    artistBio: 'Fine art illustrator focusing on architectural nostalgia and spiritual ink & acrylic compositions.',
-    artistAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
-    artistCity: 'Jaipur',
-    title: 'Gilded Haveli Twilight',
-    medium: 'Acrylic & Gold Foil',
-    dimensions: '20 × 30 inches',
-    description: 'Intricate Rajasthani heritage arches illuminated under moonlit skies with genuine 24K gold foil embellishments.',
-    imageUrl: 'https://images.unsplash.com/photo-1582561424760-0321d75e81fa?w=900&auto=format&fit=crop&q=80',
-    suggestedPrice: 5800,
-    price: 5999,
-    status: 'published',
-    featured: true
-  }
-];
-
 const MEDIUM_FILTERS = [
   'All',
   'Oil on Canvas',
@@ -138,8 +80,6 @@ export default function ArtGalleryPage() {
         soldOut: Boolean(doc.soldOut),
         createdAt: doc.createdAt
       }));
-    } else if (!loading) {
-      list = SEED_CURATED_ARTWORKS;
     }
 
     // Filter by Medium

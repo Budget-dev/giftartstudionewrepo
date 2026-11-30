@@ -206,7 +206,7 @@ export function AdminSidebar() {
           <div className="px-3 pb-2 flex items-center justify-between">
             <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Store Catalog</p>
             <Link 
-              href="/admin/products" 
+              href="/admin/products/manage" 
               className="text-[9px] font-bold text-purple-600 hover:underline flex items-center gap-1"
             >
               <PlusCircle className="w-2.5 h-2.5" /> Add

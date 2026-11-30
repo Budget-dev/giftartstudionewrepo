@@ -1,0 +1,268 @@
+"use client";
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { 
+  Plus, 
+  Search, 
+  Edit2, 
+  Trash2, 
+  ArrowLeft, 
+  Loader2, 
+  ExternalLink,
+  Package,
+  Eye,
+  EyeOff
+} from 'lucide-react';
+import { useFirestore, useCollection } from '@/firebase';
+import { collection, query, where, doc, deleteDoc, updateDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+
+export default function SubcategoryProductsClient({
+  category,
+  subcategory,
+}: {
+  category: string;
+  subcategory: string;
+}) {
+  const db = useFirestore();
+  const { toast } = useToast();
+
+  const [searchTerm, setSearchTerm] = useState("");
+
+  // Query products matching this category and subcategory from Firestore
+  const productsQuery = useMemo(() => {
+    if (!db || !category || !subcategory) return null;
+    return query(
+      collection(db, 'products'),
+      where('category', '==', category),
+      where('subcategory', '==', subcategory)
+    );
+  }, [db, category, subcategory]);
+
+  const { data: products, loading } = useCollection<any>(productsQuery);
+
+  const filteredProducts = useMemo(() => {
+    if (!products) return [];
+    if (!searchTerm.trim()) return products;
+    const term = searchTerm.toLowerCase();
+    return products.filter((p: any) => 
+      (p.name || p.title || '').toLowerCase().includes(term) ||
+      (p.description || '').toLowerCase().includes(term)
+    );
+  }, [products, searchTerm]);
+
+  const handleTogglePublish = async (p: any) => {
+    if (!db) return;
+    const nextPublished = p.isPublished === false;
+    try {
+      await updateDoc(doc(db, 'products', p.id), { isPublished: nextPublished });
+      toast({
+        title: nextPublished ? 'Product Published!' : 'Moved to Draft',
+        description: nextPublished ? 'Item is now live on the website.' : 'Item is hidden from storefront customers.',
+      });
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Error', description: err.message });
+    }
+  };
+
+  const handleDelete = async (id: string, name: string) => {
+    if (!db || !confirm(`Are you sure you want to remove "${name}" from catalog?`)) return;
+    try {
+      await deleteDoc(doc(db, 'products', id));
+      toast({ title: 'Product Deleted', description: `Item removed from catalog.` });
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Error', description: err.message || 'Error deleting product.' });
+    }
+  };
+
+  const formattedCat = category.replace(/-/g, ' ');
+  const formattedSub = subcategory.replace(/-/g, ' ');
+
+  return (
+    <div className="space-y-7 animate-in fade-in duration-300">
+      
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
+            <Link href="/admin/products" className="hover:text-purple-600 flex items-center gap-1">
+              <ArrowLeft className="w-3.5 h-3.5" /> All Catalog
+            </Link>
+            <span>&gt;</span>
+            <Link href={`/admin/products/${category}`} className="capitalize hover:text-purple-600">
+              {formattedCat}
+            </Link>
+            <span>&gt;</span>
+            <span className="capitalize text-purple-600 font-extrabold">{formattedSub}</span>
+          </div>
+          <h1 className="text-2xl md:text-3xl font-black text-slate-800 tracking-tight capitalize mt-1">
+            {formattedSub}
+          </h1>
+          <p className="text-xs font-semibold text-slate-500">
+            {products?.length || 0} product(s) active in {formattedSub}.
+          </p>
+        </div>
+
+        <Link
+          href={`/admin/products/manage?category=${encodeURIComponent(category)}&subcategory=${encodeURIComponent(subcategory)}&returnTo=${encodeURIComponent(`/admin/products/${category}/${subcategory}`)}`}
+          className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs shadow-md shadow-purple-500/20 active:scale-95 transition-all"
+        >
+          <Plus className="w-4 h-4" />
+          <span>+ Add {formattedSub} Item</span>
+        </Link>
+      </div>
+
+      {/* Table Card */}
+      <div className="bg-white rounded-[2.2rem] border border-slate-100 p-5 md:p-6 shadow-sm space-y-4">
+        {/* Search */}
+        <div className="relative max-w-md">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder={`Search ${formattedSub}...`}
+            className="w-full h-10 pl-10 pr-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"
+          />
+        </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto rounded-xl border border-slate-100">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-500 font-extrabold text-[10px] uppercase tracking-wider border-b border-slate-100">
+              <tr>
+                <th className="py-3 px-4">Item Details</th>
+                <th className="py-3 px-4">Price</th>
+                <th className="py-3 px-4">Stock</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+              {loading ? (
+                <tr>
+                  <td colSpan={4} className="py-12 text-center text-slate-400">
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-purple-600" />
+                    <span>Loading products in {formattedSub}...</span>
+                  </td>
+                </tr>
+              ) : filteredProducts.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-12 text-center text-slate-400">
+                    <Package className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                    <p className="font-bold text-slate-600">No items found in {formattedSub}</p>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Click &quot;+ Add {formattedSub} Item&quot; to add your first product!
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                filteredProducts.map((p: any) => {
+                  const imageCount = (p.images?.length || (p.image ? 1 : 0));
+                  return (
+                    <tr key={p.id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="relative w-12 h-12 rounded-xl bg-slate-100 overflow-hidden shrink-0 border border-slate-200/60">
+                            <img 
+                              src={p.image || p.images?.[0] || 'https://placehold.co/100'} 
+                              alt={p.name || p.title} 
+                              className="w-full h-full object-cover" 
+                              onError={(e: any) => {
+                                e.target.src = 'https://placehold.co/100?text=Gift';
+                              }}
+                            />
+                            {imageCount > 1 && (
+                              <span className="absolute bottom-0 right-0 bg-slate-900/80 text-white text-[8px] font-black px-1 rounded-tl-md">
+                                {imageCount} imgs
+                              </span>
+                            )}
+                          </div>
+                          <div>
+                            <p className="font-bold text-slate-800 text-xs">{p.name || p.title}</p>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <span className="text-[10px] text-slate-400 font-semibold">
+                                {p.isPersonalizable ? '✨ Custom Name' : 'Standard'}
+                              </span>
+                              {p.badge && (
+                                <span className="text-[9px] font-black text-purple-700 bg-purple-50 px-1.5 py-0.2 rounded border border-purple-200">
+                                  {p.badge}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-4 font-black text-slate-800">
+                        ₹{p.price?.toLocaleString()}
+                        {p.oldPrice && p.oldPrice > p.price && (
+                          <span className="text-[10px] text-slate-400 font-normal line-through ml-1.5">
+                            ₹{p.oldPrice}
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-4">
+                        <span className={cn(
+                          "px-2.5 py-1 rounded-full font-bold text-[10px]",
+                          (p.inventoryStatus || 'In Stock') === 'In Stock' && "bg-emerald-50 text-emerald-700",
+                          p.inventoryStatus === 'Low Stock' && "bg-amber-50 text-amber-700",
+                          p.inventoryStatus === 'Out of Stock' && "bg-rose-50 text-rose-700"
+                        )}>
+                          {p.inventoryStatus || 'In Stock'}
+                        </span>
+                      </td>
+
+                      <td className="py-3 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => handleTogglePublish(p)}
+                            className={cn(
+                              "px-2 py-1 rounded-lg text-[10px] font-bold border inline-flex items-center gap-1 transition-colors",
+                              p.isPublished !== false
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                : "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
+                            )}
+                            title={p.isPublished !== false ? "Live on Store" : "Draft — Click to Publish"}
+                          >
+                            {p.isPublished !== false ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                            <span>{p.isPublished !== false ? 'Live' : 'Draft'}</span>
+                          </button>
+                          <Link
+                            href={`/product?id=${p.id}`}
+                            as={`/product/${p.id}`}
+                            target="_blank"
+                            className="p-1.5 text-slate-400 hover:text-purple-600 rounded-lg hover:bg-slate-100 transition-colors"
+                            title="View on Store"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </Link>
+                          <Link
+                            href={`/admin/products/manage?id=${encodeURIComponent(p.id)}&returnTo=${encodeURIComponent(`/admin/products/${category}/${subcategory}`)}`}
+                            className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-100 transition-colors"
+                            title="Edit Product"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </Link>
+                          <button
+                            onClick={() => handleDelete(p.id, p.name || p.title)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
+                            title="Delete Product"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

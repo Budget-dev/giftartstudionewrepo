@@ -34,74 +34,6 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Artwork } from '@/lib/types';
 
-// Fallback seed data if offline or newly launched
-const SEED_MAP: Record<string, Artwork> = {
-  'seed-art-1': {
-    id: 'seed-art-1',
-    artistId: 'artist-1',
-    artistName: 'Rohan Wakkar',
-    artistEmail: 'curator@giftartstudio.com',
-    artistBio: 'Contemporary visual artist blending traditional Indian heritage motifs with vibrant modern pop-art palettes. Rohan works with heavy body oils, palette knife texturing, and gold accents to celebrate Indian folklore in modern urban homes.',
-    artistAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-    artistCity: 'Mumbai, Maharashtra',
-    artistPortfolio: 'https://giftartstudio.com',
-    instagramUrl: 'https://instagram.com',
-    title: 'Ethereal Lotus Harmony',
-    medium: 'Oil on Canvas',
-    dimensions: '24 × 36 inches',
-    yearCreated: '2024',
-    description: 'An original textured oil painting capturing the timeless serenity of blooming lotuses in golden dawn waters. Heavy impasto textures bring the petals alive with depth and physical dimension. Coated with UV varnish to preserve the brilliance of the pigments for generations.',
-    imageUrl: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=900&auto=format&fit=crop&q=80',
-    additionalImages: [
-      'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?w=900&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1579783901586-d88db74b4fe4?w=900&auto=format&fit=crop&q=80'
-    ],
-    suggestedPrice: 4500,
-    price: 4999,
-    status: 'published',
-    featured: true
-  },
-  'seed-art-2': {
-    id: 'seed-art-2',
-    artistId: 'artist-2',
-    artistName: 'Ananya Deshmukh',
-    artistEmail: 'ananya.art@gmail.com',
-    artistBio: 'Resin and fluid acrylic artisan specializing in coastline aerials and deep ocean luminescence. Her pieces evoke the therapeutic calm of turquoise sea waves crashing against golden shoreline sands.',
-    artistAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&auto=format&fit=crop&q=80',
-    artistCity: 'Goa',
-    artistPortfolio: 'https://instagram.com',
-    title: 'Azure Coastline Tidal Fluid',
-    medium: 'Resin Art',
-    dimensions: '18 × 24 inches',
-    yearCreated: '2024',
-    description: 'Multi-layered crystal clear resin with shimmering pigments recreating a mesmerizing sea foam beach shoreline. Mounted on reinforced MDF board, ready to hang with invisible cleat mounts.',
-    imageUrl: 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=900&auto=format&fit=crop&q=80',
-    suggestedPrice: 3200,
-    price: 3499,
-    status: 'published',
-    featured: true
-  },
-  'seed-art-3': {
-    id: 'seed-art-3',
-    artistId: 'artist-3',
-    artistName: 'Kabir Verma',
-    artistEmail: 'kabir.v@artstudio.in',
-    artistBio: 'Fine art illustrator focusing on architectural nostalgia and spiritual ink & acrylic compositions with genuine 24K gold leafing. His works are collected across India and Dubai.',
-    artistAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
-    artistCity: 'Jaipur, Rajasthan',
-    title: 'Gilded Haveli Twilight',
-    medium: 'Acrylic & Gold Foil',
-    dimensions: '20 × 30 inches',
-    yearCreated: '2024',
-    description: 'Intricate Rajasthani heritage arches illuminated under moonlit skies with genuine 24K gold foil embellishments. Each jharokha window is rendered with fine single-hair brush precision.',
-    imageUrl: 'https://images.unsplash.com/photo-1582561424760-0321d75e81fa?w=900&auto=format&fit=crop&q=80',
-    suggestedPrice: 5800,
-    price: 5999,
-    status: 'published',
-    featured: true
-  }
-};
-
 export default function ArtworkClient({ id }: { id: string }) {
   const db = useFirestore();
   const router = useRouter();
@@ -115,7 +47,7 @@ export default function ArtworkClient({ id }: { id: string }) {
     return doc(db, 'artworks', id);
   }, [db, id]);
 
-  const { data: rawArtwork, loading } = useDoc<any>(artworkRef, SEED_MAP[id] || null);
+  const { data: rawArtwork, loading } = useDoc<any>(artworkRef, null);
 
   const artwork: Artwork | null = useMemo(() => {
     if (rawArtwork) {
@@ -142,7 +74,7 @@ export default function ArtworkClient({ id }: { id: string }) {
         featured: Boolean(rawArtwork.featured)
       };
     }
-    return SEED_MAP[id] || null;
+    return null;
   }, [rawArtwork, id]);
 
   const allImages = useMemo(() => {
