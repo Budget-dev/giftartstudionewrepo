@@ -3,13 +3,12 @@
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, limit, orderBy } from 'firebase/firestore';
+import { collection, query, where, limit } from 'firebase/firestore';
 import { cacheProduct, cacheProducts } from '@/lib/product-cache';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
-import { BannerOverlay } from '@/components/ui/banner-overlay';
+import { BannerSlideStack, useBannerSlider } from '@/components/ui/banner-slide-stack';
 
 interface MobileBestSellersProps {
   cms?: any;
@@ -33,7 +32,6 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [scrollSnaps, setScrollSnaps] = useState<number[]>([]);
-  const [bannerIdx, setBannerIdx] = useState(0);
 
   const db = useFirestore();
 
@@ -48,11 +46,11 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
 
   const bannersQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'banners'), orderBy('order', 'asc'));
+    return query(collection(db, 'banners'), where('placement', '==', 'collection'));
   }, [db]);
 
   const { data: products, loading } = useCollection<any>(bestSellersQuery, 'home_best_sellers_mobile');
-  const { data: rawBanners } = useCollection<any>(bannersQuery, 'home_banners');
+  const { data: rawBanners } = useCollection<any>(bannersQuery, 'home_collection_banners');
 
   const collectionBanners = useMemo(() => {
     if (rawBanners && rawBanners.length > 0) {
@@ -71,13 +69,11 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
     return DEFAULT_COLLECTION_BANNERS;
   }, [rawBanners]);
 
-  useEffect(() => {
-    if (collectionBanners.length <= 1) return;
-    const t = setInterval(() => {
-      setBannerIdx((prev) => (prev + 1) % collectionBanners.length);
-    }, 5000);
-    return () => clearInterval(t);
-  }, [collectionBanners.length]);
+  const {
+    currentIndex: bannerIdx,
+    prevIndex: prevBannerIdx,
+    touchHandlers: bannerTouchHandlers,
+  } = useBannerSlider(collectionBanners.length, 5000);
 
   useEffect(() => {
     if (products?.length) {
@@ -144,31 +140,20 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
           </div>
         ) : products && products.length > 0 ? (
           <div className="relative pb-[92px]">
-            {/* Auto-Rotating Compact 16:10 Boys & Girls Mobile Banner */}
-            <div className="relative w-full aspect-[16/10] rounded-[20px] overflow-hidden shadow-inner bg-pink-100">
-              <AnimatePresence initial={false} mode="wait">
-                <motion.div
-                  key={`mcol-${currentBanner.id || bannerIdx}`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.5 }}
-                  className="absolute inset-0 overflow-hidden"
-                >
-                  <img
-                    src={getOptimizedImageUrl(currentBanner.mobileImageUrl, 900, 84)}
-                    alt={currentBanner.title || "Best Sellers"}
-                    loading="lazy"
-                    style={getImageTransformStyle((currentBanner as any).mobileTransform || (currentBanner as any).desktopTransform)}
-                    className="w-full h-full object-cover object-center"
-                  />
-                </motion.div>
-              </AnimatePresence>
-              <BannerOverlay
-                overlay={(currentBanner as any).overlay}
-                fallbackLink={(currentBanner as any).linkUrl}
-                isMobile
-                className="z-10 pb-14"
+            {/* Auto-Rotating Compact 16:10 Boys & Girls Mobile Banner (Zero-gap Crossfade + Swipe) */}
+            <div
+              onTouchStart={bannerTouchHandlers.onTouchStart}
+              onTouchEnd={bannerTouchHandlers.onTouchEnd}
+              className="relative w-full aspect-[16/10] rounded-[20px] overflow-hidden shadow-inner bg-pink-100 touch-pan-y"
+            >
+              <BannerSlideStack
+                slides={collectionBanners}
+                currentIndex={bannerIdx}
+                prevIndex={prevBannerIdx}
+                isMobile={true}
+                mobileWidth={640}
+                quality={68}
+                overlayClassName="pb-14"
               />
             </div>
 

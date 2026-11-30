@@ -15,26 +15,30 @@ interface CachedEntry<T> {
 }
 
 const MEMORY_CACHE = new Map<string, CachedEntry<any>>();
-const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const MEMORY_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const PERSISTENT_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours persistent SWR for instant first paint
 
 function readCache<T>(cacheKey?: string): T[] | null {
   if (!cacheKey) return null;
   const mem = MEMORY_CACHE.get(cacheKey);
-  if (mem && Date.now() - mem.timestamp < CACHE_TTL_MS) {
+  if (mem && Date.now() - mem.timestamp < MEMORY_TTL_MS) {
     return mem.items as T[];
   }
   if (typeof window !== 'undefined') {
-    try {
-      const raw = sessionStorage.getItem(`gas_col_${cacheKey}`);
-      if (raw) {
-        const parsed = JSON.parse(raw) as CachedEntry<T>;
-        if (parsed?.items && Date.now() - parsed.timestamp < CACHE_TTL_MS) {
-          MEMORY_CACHE.set(cacheKey, parsed);
-          return parsed.items;
+    for (const store of [window.sessionStorage, window.localStorage]) {
+      try {
+        const raw = store.getItem(`gas_col_${cacheKey}`);
+        if (raw) {
+          const parsed = JSON.parse(raw) as CachedEntry<T>;
+          const maxAge = store === window.localStorage ? PERSISTENT_TTL_MS : MEMORY_TTL_MS;
+          if (parsed?.items && Date.now() - parsed.timestamp < maxAge) {
+            MEMORY_CACHE.set(cacheKey, parsed);
+            return parsed.items;
+          }
         }
+      } catch {
+        // Ignore storage quota / parse errors
       }
-    } catch {
-      // Ignore storage quota / parse errors
     }
   }
   return null;
@@ -45,10 +49,19 @@ function writeCache<T>(cacheKey: string | undefined, items: T[]) {
   const entry: CachedEntry<T> = { items, timestamp: Date.now() };
   MEMORY_CACHE.set(cacheKey, entry);
   if (typeof window !== 'undefined') {
+    const serialized = JSON.stringify(entry);
     try {
-      sessionStorage.setItem(`gas_col_${cacheKey}`, JSON.stringify(entry));
+      window.sessionStorage.setItem(`gas_col_${cacheKey}`, serialized);
     } catch {
-      // Ignore storage quota errors
+      // Ignore sessionStorage quota errors
+    }
+    // Persist storefront caches (including hero/seasonal/collection banners) in localStorage for instant 0ms repeat visits
+    if (serialized.length < 1500000) {
+      try {
+        window.localStorage.setItem(`gas_col_${cacheKey}`, serialized);
+      } catch {
+        // Ignore localStorage quota errors
+      }
     }
   }
 }
@@ -85,12 +98,12 @@ export function useCollection<T = DocumentData>(
 
     let isMounted = true;
 
-    // Safety timeout: If connection takes > 2000ms, unlock loading state to prevent hanging spinners
+    // Safety timeout: If connection takes > 4500ms, unlock loading state to prevent hanging spinners
     const timeoutId = setTimeout(() => {
       if (isMounted && !initialLoadDone.current) {
         setLoading(false);
       }
-    }, 2000);
+    }, 4500);
 
     const unsubscribe = onSnapshot(
       query,

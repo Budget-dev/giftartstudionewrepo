@@ -1,15 +1,15 @@
 "use client";
 
-import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Sparkles, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, limit, orderBy } from 'firebase/firestore';
-import { useMemo, useEffect, useState } from 'react';
+import { collection, query, where, limit } from 'firebase/firestore';
+import { useMemo, useEffect } from 'react';
 import { cacheProduct, cacheProducts } from '@/lib/product-cache';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
-import { BannerOverlay } from '@/components/ui/banner-overlay';
+import { BannerSlideStack, BannerNavArrows, useBannerSlider } from '@/components/ui/banner-slide-stack';
 
 interface FestiveSectionProps {
   cms?: {
@@ -29,7 +29,6 @@ const DEFAULT_SEASONAL_BANNERS = [
 
 export function FestiveSection({ cms }: FestiveSectionProps) {
   const db = useFirestore();
-  const [bannerIdx, setBannerIdx] = useState(0);
 
   const festiveQuery = useMemo(() => {
     if (!db) return null;
@@ -43,11 +42,11 @@ export function FestiveSection({ cms }: FestiveSectionProps) {
 
   const bannersQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'banners'), orderBy('order', 'asc'));
+    return query(collection(db, 'banners'), where('placement', '==', 'seasonal'));
   }, [db]);
 
   const { data: products, loading } = useCollection<any>(festiveQuery, 'home_festive');
-  const { data: rawBanners } = useCollection<any>(bannersQuery, 'home_banners');
+  const { data: rawBanners } = useCollection<any>(bannersQuery, 'home_seasonal_banners');
 
   const seasonalBanners = useMemo(() => {
     if (rawBanners && rawBanners.length > 0) {
@@ -62,17 +61,13 @@ export function FestiveSection({ cms }: FestiveSectionProps) {
     return DEFAULT_SEASONAL_BANNERS;
   }, [rawBanners, cms]);
 
-  useEffect(() => {
-    if (bannerIdx >= seasonalBanners.length) setBannerIdx(0);
-  }, [seasonalBanners.length, bannerIdx]);
-
-  useEffect(() => {
-    if (seasonalBanners.length <= 1) return;
-    const t = setInterval(() => {
-      setBannerIdx((prev) => (prev + 1) % seasonalBanners.length);
-    }, 5000);
-    return () => clearInterval(t);
-  }, [seasonalBanners.length]);
+  const {
+    currentIndex: bannerIdx,
+    prevIndex: prevBannerIdx,
+    handlePrev,
+    handleNext,
+    setIsPaused,
+  } = useBannerSlider(seasonalBanners.length, 5000);
 
   useEffect(() => {
     if (products && products.length > 0) {
@@ -96,55 +91,29 @@ export function FestiveSection({ cms }: FestiveSectionProps) {
       </div>
 
       {/* Auto-Rotating Seasonal / Festival Sale Banner (Full Width) */}
-      <div className="relative w-full h-[540px] lg:h-[620px] overflow-hidden bg-amber-50 group/seasonal">
-        <AnimatePresence initial={false} mode="wait">
-          <motion.div
-            key={`seasonal-${currentBanner.id || bannerIdx}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.65 }}
-            className="absolute inset-0 overflow-hidden"
-          >
-            <img
-              src={getOptimizedImageUrl(currentBanner.imageUrl, 1440, 82)}
-              alt={sectionTitle}
-              loading="lazy"
-              style={getImageTransformStyle((currentBanner as any).desktopTransform)}
-              className="w-full h-full object-cover object-top"
-            />
-          </motion.div>
-        </AnimatePresence>
-
-        {currentBanner.linkUrl && (
-          <Link href={currentBanner.linkUrl} className="absolute inset-0 z-10" aria-label={sectionTitle} />
-        )}
-
-        <BannerOverlay
-          overlay={(currentBanner as any).overlay}
-          fallbackLink={currentBanner.linkUrl}
-          className="z-20"
+      <div
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        className="relative w-full h-[540px] lg:h-[620px] overflow-hidden bg-amber-50 group/seasonal"
+      >
+        <BannerSlideStack
+          slides={seasonalBanners}
+          currentIndex={bannerIdx}
+          prevIndex={prevBannerIdx}
+          isMobile={false}
+          desktopWidth={1280}
+          quality={70}
+          imageClassName="object-cover object-top"
         />
 
         {seasonalBanners.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={() => setBannerIdx((prev) => (prev - 1 + seasonalBanners.length) % seasonalBanners.length)}
-              className="absolute left-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/85 hover:bg-white text-slate-800 shadow-lg flex items-center justify-center opacity-0 group-hover/seasonal:opacity-100 transition-opacity"
-              aria-label="Previous Seasonal Banner"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setBannerIdx((prev) => (prev + 1) % seasonalBanners.length)}
-              className="absolute right-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/85 hover:bg-white text-slate-800 shadow-lg flex items-center justify-center opacity-0 group-hover/seasonal:opacity-100 transition-opacity"
-              aria-label="Next Seasonal Banner"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </>
+          <BannerNavArrows
+            onPrev={handlePrev}
+            onNext={handleNext}
+            prevLabel="Previous Seasonal Banner"
+            nextLabel="Next Seasonal Banner"
+            groupHoverClass="md:opacity-75 md:group-hover/seasonal:opacity-100"
+          />
         )}
       </div>
 

@@ -181,17 +181,17 @@ export function CategoryGrid({ cms }: { cms?: any }) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-end md:self-auto">
+          <div className="hidden md:flex items-center gap-1 self-end md:self-auto">
             <button
               onClick={scrollPrev}
               disabled={!canScrollPrev}
               aria-label="Previous categories"
               className={cn(
-                "w-10 h-10 md:w-12 md:h-12 rounded-full bg-white text-slate-700 shadow-md border border-slate-200 flex items-center justify-center transition-all hover:scale-105 active:scale-95 hover:bg-slate-50",
-                !canScrollPrev && "opacity-35 cursor-not-allowed hover:scale-100"
+                "p-1.5 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-all hover:scale-110 active:scale-95",
+                !canScrollPrev && "opacity-30 cursor-not-allowed hover:scale-100"
               )}
             >
-              <ChevronLeft className="w-5 h-5 md:w-6 md:h-6 stroke-[2.5]" />
+              <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
             </button>
 
             <button
@@ -199,11 +199,11 @@ export function CategoryGrid({ cms }: { cms?: any }) {
               disabled={!canScrollNext}
               aria-label="Next categories"
               className={cn(
-                "w-10 h-10 md:w-12 md:h-12 rounded-full bg-white text-slate-700 shadow-md border border-slate-200 flex items-center justify-center transition-all hover:scale-105 active:scale-95 hover:bg-slate-50",
-                !canScrollNext && "opacity-35 cursor-not-allowed hover:scale-100"
+                "p-1.5 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-all hover:scale-110 active:scale-95",
+                !canScrollNext && "opacity-30 cursor-not-allowed hover:scale-100"
               )}
             >
-              <ChevronRight className="w-5 h-5 md:w-6 md:h-6 stroke-[2.5]" />
+              <ChevronRight className="w-5 h-5 stroke-[2.5]" />
             </button>
           </div>
         </div>
@@ -215,11 +215,11 @@ export function CategoryGrid({ cms }: { cms?: any }) {
             disabled={!canScrollPrev}
             aria-label="Previous categories"
             className={cn(
-              "hidden lg:flex absolute -left-5 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/95 backdrop-blur-sm text-slate-700 shadow-xl border border-slate-200 items-center justify-center transition-all hover:scale-110 active:scale-95 hover:bg-white",
+              "hidden lg:flex absolute -left-7 top-1/2 -translate-y-1/2 z-30 p-2 text-slate-700/80 hover:text-slate-900 items-center justify-center transition-all hover:scale-110 active:scale-95",
               !canScrollPrev && "opacity-0 pointer-events-none"
             )}
           >
-            <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
+            <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
           </button>
 
           <button
@@ -227,11 +227,11 @@ export function CategoryGrid({ cms }: { cms?: any }) {
             disabled={!canScrollNext}
             aria-label="Next categories"
             className={cn(
-              "hidden lg:flex absolute -right-5 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/95 backdrop-blur-sm text-slate-700 shadow-xl border border-slate-200 items-center justify-center transition-all hover:scale-110 active:scale-95 hover:bg-white",
+              "hidden lg:flex absolute -right-7 top-1/2 -translate-y-1/2 z-30 p-2 text-slate-700/80 hover:text-slate-900 items-center justify-center transition-all hover:scale-110 active:scale-95",
               !canScrollNext && "opacity-0 pointer-events-none"
             )}
           >
-            <ChevronRight className="w-6 h-6 stroke-[2.5]" />
+            <ChevronRight className="w-5 h-5 stroke-[2.5]" />
           </button>
 
           <div className="overflow-hidden -mx-4 px-4 sm:mx-0 sm:px-0" ref={emblaRef}>
@@ -255,7 +255,7 @@ export function CategoryGrid({ cms }: { cms?: any }) {
                     >
                       {cat.imageUrl && (
                         <img
-                          src={getOptimizedImageUrl(cat.imageUrl, 500, 82)}
+                          src={getOptimizedImageUrl(cat.imageUrl, 360, 68)}
                           alt={cat.title}
                           loading={i < 4 ? "eager" : "lazy"}
                           style={getImageTransformStyle(cat.imageTransform)}
@@ -294,7 +294,7 @@ export function CategoryGrid({ cms }: { cms?: any }) {
                       <div className="w-full flex-1 min-h-0 flex items-end justify-center pt-3 overflow-hidden">
                         {cat.imageUrl && (
                           <img
-                            src={getOptimizedImageUrl(cat.imageUrl, 600, 84)}
+                            src={getOptimizedImageUrl(cat.imageUrl, 480, 70)}
                             alt={cat.title}
                             loading={i < 4 ? "eager" : "lazy"}
                             style={getImageTransformStyle(cat.imageTransform)}

@@ -1,16 +1,15 @@
 "use client";
 
-import { motion, AnimatePresence } from 'framer-motion';
-import { Star, Palette, Heart, Gift, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
-import Image from 'next/image';
+import { motion } from 'framer-motion';
+import { Star, Palette, Heart, Gift, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, limit, orderBy } from 'firebase/firestore';
-import { useMemo, useEffect, useState } from 'react';
+import { collection, query, where, limit } from 'firebase/firestore';
+import { useMemo, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { cacheProduct, cacheProducts } from '@/lib/product-cache';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
-import { BannerOverlay } from '@/components/ui/banner-overlay';
+import { BannerSlideStack, BannerNavArrows, useBannerSlider } from '@/components/ui/banner-slide-stack';
 
 const DEFAULT_COLLECTION_BANNERS = [
   {
@@ -29,7 +28,6 @@ const CARD_THEMES = [
 
 export function BestSellers({ cms }: { cms?: any }) {
   const db = useFirestore();
-  const [bannerIdx, setBannerIdx] = useState(0);
 
   const bestSellersQuery = useMemo(() => {
     if (!db) return null;
@@ -42,11 +40,11 @@ export function BestSellers({ cms }: { cms?: any }) {
 
   const bannersQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'banners'), orderBy('order', 'asc'));
+    return query(collection(db, 'banners'), where('placement', '==', 'collection'));
   }, [db]);
 
   const { data: products, loading } = useCollection<any>(bestSellersQuery, 'home_best_sellers');
-  const { data: rawBanners } = useCollection<any>(bannersQuery, 'home_banners');
+  const { data: rawBanners } = useCollection<any>(bannersQuery, 'home_collection_banners');
 
   const collectionBanners = useMemo(() => {
     if (rawBanners && rawBanners.length > 0) {
@@ -58,17 +56,13 @@ export function BestSellers({ cms }: { cms?: any }) {
     return DEFAULT_COLLECTION_BANNERS;
   }, [rawBanners]);
 
-  useEffect(() => {
-    if (bannerIdx >= collectionBanners.length) setBannerIdx(0);
-  }, [collectionBanners.length, bannerIdx]);
-
-  useEffect(() => {
-    if (collectionBanners.length <= 1) return;
-    const t = setInterval(() => {
-      setBannerIdx((prev) => (prev + 1) % collectionBanners.length);
-    }, 5000);
-    return () => clearInterval(t);
-  }, [collectionBanners.length]);
+  const {
+    currentIndex: bannerIdx,
+    prevIndex: prevBannerIdx,
+    handlePrev,
+    handleNext,
+    setIsPaused,
+  } = useBannerSlider(collectionBanners.length, 5000);
 
   useEffect(() => {
     if (products?.length) {
@@ -117,51 +111,29 @@ export function BestSellers({ cms }: { cms?: any }) {
 
       {/* Boys & Girls Collection Auto-Rotating Banner Template (Full Width) */}
       <div className="relative w-full overflow-visible">
-        <div className="relative w-full aspect-[1440/1000] overflow-hidden bg-slate-50 group/colbanner">
-          <AnimatePresence initial={false} mode="wait">
-            <motion.div
-              key={`col-${currentBanner.id || bannerIdx}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.6 }}
-              className="absolute inset-0 overflow-hidden"
-            >
-              <img
-                src={getOptimizedImageUrl(currentBanner.imageUrl, 1440, 82)}
-                alt={currentBanner.title || "New Collection Banner"}
-                loading="lazy"
-                style={getImageTransformStyle((currentBanner as any).desktopTransform)}
-                className="w-full h-full object-cover object-top"
-              />
-            </motion.div>
-          </AnimatePresence>
-
-          <BannerOverlay
-            overlay={(currentBanner as any).overlay}
-            fallbackLink={currentBanner.linkUrl}
-            className="z-[15]"
+        <div
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          className="relative w-full aspect-[1440/1000] overflow-hidden bg-slate-50 group/colbanner"
+        >
+          <BannerSlideStack
+            slides={collectionBanners}
+            currentIndex={bannerIdx}
+            prevIndex={prevBannerIdx}
+            isMobile={false}
+            desktopWidth={1280}
+            quality={70}
+            imageClassName="object-cover object-top"
           />
 
           {collectionBanners.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={() => setBannerIdx((prev) => (prev - 1 + collectionBanners.length) % collectionBanners.length)}
-                className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-slate-800 shadow-lg flex items-center justify-center opacity-0 group-hover/colbanner:opacity-100 transition-opacity"
-                aria-label="Previous Collection Banner"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setBannerIdx((prev) => (prev + 1) % collectionBanners.length)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-slate-800 shadow-lg flex items-center justify-center opacity-0 group-hover/colbanner:opacity-100 transition-opacity"
-                aria-label="Next Collection Banner"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            </>
+            <BannerNavArrows
+              onPrev={handlePrev}
+              onNext={handleNext}
+              prevLabel="Previous Collection Banner"
+              nextLabel="Next Collection Banner"
+              groupHoverClass="md:opacity-75 md:group-hover/colbanner:opacity-100"
+            />
           )}
         </div>
 

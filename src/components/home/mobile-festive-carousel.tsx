@@ -3,13 +3,12 @@
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, limit, orderBy } from 'firebase/firestore';
+import { collection, query, where, limit } from 'firebase/firestore';
 import { cacheProduct, cacheProducts } from '@/lib/product-cache';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
-import { BannerOverlay } from '@/components/ui/banner-overlay';
+import { BannerSlideStack, useBannerSlider } from '@/components/ui/banner-slide-stack';
 
 interface MobileFestiveCarouselProps {
   cms?: any;
@@ -33,7 +32,6 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [scrollSnaps, setScrollSnaps] = useState<number[]>([]);
-  const [bannerIdx, setBannerIdx] = useState(0);
 
   const db = useFirestore();
 
@@ -49,11 +47,11 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
 
   const bannersQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'banners'), orderBy('order', 'asc'));
+    return query(collection(db, 'banners'), where('placement', '==', 'seasonal'));
   }, [db]);
 
   const { data: products, loading } = useCollection<any>(festiveQuery, 'home_festive_mobile');
-  const { data: rawBanners } = useCollection<any>(bannersQuery, 'home_banners');
+  const { data: rawBanners } = useCollection<any>(bannersQuery, 'home_seasonal_banners');
 
   const seasonalBanners = useMemo(() => {
     if (rawBanners && rawBanners.length > 0) {
@@ -72,13 +70,11 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
     return DEFAULT_SEASONAL_BANNERS;
   }, [rawBanners]);
 
-  useEffect(() => {
-    if (seasonalBanners.length <= 1) return;
-    const t = setInterval(() => {
-      setBannerIdx((prev) => (prev + 1) % seasonalBanners.length);
-    }, 5000);
-    return () => clearInterval(t);
-  }, [seasonalBanners.length]);
+  const {
+    currentIndex: bannerIdx,
+    prevIndex: prevBannerIdx,
+    touchHandlers: bannerTouchHandlers,
+  } = useBannerSlider(seasonalBanners.length, 5000);
 
   useEffect(() => {
     if (products && products.length > 0) {
@@ -110,31 +106,19 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
   return (
     <section className="md:hidden py-5 bg-white overflow-hidden">
       <div className="container mx-auto px-4 space-y-4">
-        {/* Auto-Rotating Compact 16:10 Mobile Seasonal Banner */}
-        <div className="relative w-full aspect-[16/10] rounded-[20px] overflow-hidden shadow-md bg-amber-50">
-          <AnimatePresence initial={false} mode="wait">
-            <motion.div
-              key={`mseasonal-${currentBanner.id || bannerIdx}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.5 }}
-              className="absolute inset-0 overflow-hidden"
-            >
-              <img
-                src={getOptimizedImageUrl(currentBanner.mobileImageUrl, 900, 84)}
-                alt={currentBanner.title || "Seasonal Collection"}
-                loading="lazy"
-                style={getImageTransformStyle((currentBanner as any).mobileTransform || (currentBanner as any).desktopTransform)}
-                className="w-full h-full object-cover object-center"
-              />
-            </motion.div>
-          </AnimatePresence>
-          <BannerOverlay
-            overlay={(currentBanner as any).overlay}
-            fallbackLink={(currentBanner as any).linkUrl}
-            isMobile
-            className="z-10"
+        {/* Auto-Rotating Compact 16:10 Mobile Seasonal Banner (Zero-gap Crossfade + Swipe) */}
+        <div
+          onTouchStart={bannerTouchHandlers.onTouchStart}
+          onTouchEnd={bannerTouchHandlers.onTouchEnd}
+          className="relative w-full aspect-[16/10] rounded-[20px] overflow-hidden shadow-md bg-amber-50 touch-pan-y"
+        >
+          <BannerSlideStack
+            slides={seasonalBanners}
+            currentIndex={bannerIdx}
+            prevIndex={prevBannerIdx}
+            isMobile={true}
+            mobileWidth={640}
+            quality={68}
           />
         </div>
 
