@@ -145,24 +145,42 @@ export default function ArtGalleryPage() {
       <Navbar />
 
       {/* Hero Exhibition Banner */}
-      <section className="relative pt-28 md:pt-36 pb-16 md:pb-24 bg-gradient-to-b from-[#faf5ff] via-white to-white overflow-hidden border-b border-purple-50">
-        <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-6xl text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-100/70 border border-purple-200/80 text-purple-800 text-xs font-black uppercase tracking-widest shadow-2xs">
-            <Brush className="w-3.5 h-3.5 text-purple-600" />
+      <section className="relative pt-24 md:pt-32 pb-16 md:pb-24 min-h-[540px] sm:min-h-[600px] md:min-h-[480px] lg:min-h-[540px] flex flex-col justify-start md:justify-center overflow-hidden bg-[#1e1916]">
+        {/* Desktop 16:9 Gallery Banner */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/art-gallery-banner-desktop.webp"
+          alt="GiftArtStudio Curated Art Gallery Exhibition"
+          fetchPriority="high"
+          className="hidden md:block absolute inset-0 w-full h-full object-cover object-center"
+        />
+
+        {/* Mobile 9:16 Gallery Banner */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/art-gallery-banner-mobile.webp"
+          alt="GiftArtStudio Curated Art Gallery Exhibition"
+          fetchPriority="high"
+          className="md:hidden absolute inset-0 w-full h-full object-cover object-bottom"
+        />
+
+        {/* Editorial Readability Scrim */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/25 md:from-black/55 md:via-black/40 md:to-black/50 pointer-events-none" />
+
+        <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-6xl text-center space-y-4 sm:space-y-5 pt-4 md:pt-0">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-[11px] sm:text-xs font-black uppercase tracking-widest shadow-sm">
+            <Brush className="w-3.5 h-3.5 text-amber-300" />
             <span>Curated Original Artworks &bull; Independent Verified Artists</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-headline font-black text-slate-900 tracking-tight leading-tight max-w-4xl mx-auto">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-headline font-black text-white tracking-tight leading-tight max-w-4xl mx-auto drop-shadow-[0_2px_16px_rgba(0,0,0,0.45)]">
             Discover Original Art Handcrafted by Exceptional Creators
           </h1>
 
-          <p className="text-sm sm:text-base md:text-lg text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed">
+          <p className="text-sm sm:text-base md:text-lg text-white/90 max-w-2xl mx-auto font-medium leading-relaxed drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
             Every piece in our gallery is an authentic original created by verified artists, strictly curated and priced by the GiftArtStudio team with safe pan-India shipping.
           </p>
         </div>
-
-        {/* Ambient Glows */}
-        <div className="absolute left-1/2 -top-20 -translate-x-1/2 w-[700px] h-[350px] bg-purple-200/30 rounded-full blur-3xl pointer-events-none" />
       </section>
 
       {/* Main Gallery Section */}
