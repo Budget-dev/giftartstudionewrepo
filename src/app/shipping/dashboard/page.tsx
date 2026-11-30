@@ -9,10 +9,8 @@ import {
   collection,
   doc,
   onSnapshot,
-  query,
   serverTimestamp,
   updateDoc,
-  where,
 } from 'firebase/firestore';
 import {
   Truck,
@@ -31,6 +29,12 @@ import {
   Loader2,
   Send,
   Calendar,
+  Menu,
+  X,
+  LayoutDashboard,
+  Printer,
+  Copy,
+  ShoppingBag,
 } from 'lucide-react';
 import { useAuth, useCollection, useFirestore, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -59,6 +63,8 @@ import { cn } from '@/lib/utils';
 
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 
+type SidebarSection = 'overview' | 'need_to_ship' | 'shipped' | 'delivered' | 'attention' | 'all';
+
 export default function ShippingDashboardPage() {
   const auth = useAuth();
   const db = useFirestore();
@@ -68,6 +74,8 @@ export default function ShippingDashboardPage() {
 
   const [staffProfile, setStaffProfile] = useState<ShippingStaffProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeNav, setActiveNav] = useState<SidebarSection>('need_to_ship');
 
   // First-login password change
   const [newPassword, setNewPassword] = useState('');
@@ -78,9 +86,8 @@ export default function ShippingDashboardPage() {
   const [termsChecked, setTermsChecked] = useState(false);
   const [acceptingTerms, setAcceptingTerms] = useState(false);
 
-  // Orders search & filter
+  // Orders search
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
 
   // Update Order Modal
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
@@ -178,8 +185,8 @@ export default function ShippingDashboardPage() {
     };
   }, [user, auth, db, staffProfile, router]);
 
-  // Query ONLY orders assigned to this staff member (enforced in firestore.rules)
-  const assignedOrdersQuery = useMemo(() => {
+  // Fetch orders once gates pass; filter to unassigned queue + orders assigned to this staff member
+  const ordersQuery = useMemo(() => {
     if (
       !db ||
       !user ||
@@ -190,52 +197,88 @@ export default function ShippingDashboardPage() {
     ) {
       return null;
     }
-    return query(collection(db, 'orders'), where('assignedStaffUid', '==', user.uid));
+    return collection(db, 'orders');
   }, [db, user, staffProfile]);
 
-  const { data: assignedOrders, loading: loadingOrders } = useCollection<any>(assignedOrdersQuery);
+  const { data: rawOrders, loading: loadingOrders } = useCollection<any>(ordersQuery);
+
+  const visibleOrders = useMemo(() => {
+    if (!rawOrders || !user) return [];
+    const list = rawOrders.filter((o: any) => {
+      if ((o.status || '').toLowerCase() === 'cancelled') return false;
+      // Only show unassigned orders OR orders assigned to this staff member
+      return !o.assignedStaffUid || o.assignedStaffUid === user.uid;
+    });
+    list.sort((a: any, b: any) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    return list;
+  }, [rawOrders, user]);
 
   const stats = useMemo(() => {
-    const list = assignedOrders || [];
-    let pending = 0;
+    let needToShip = 0;
     let ready = 0;
     let shipped = 0;
     let delivered = 0;
     let attention = 0;
 
-    for (const o of list) {
-      const st = o.shippingStatus || 'Assigned';
-      if (st === 'Assigned') pending += 1;
-      else if (st === 'Ready for Dispatch') ready += 1;
-      else if (st === 'Picked Up' || st === 'In Transit' || st === 'Out for Delivery') shipped += 1;
-      else if (st === 'Delivered') delivered += 1;
-      else if (st === 'Delivery Attempt Failed' || st === 'Returned to Sender') attention += 1;
+    for (const o of visibleOrders) {
+      const st = o.shippingStatus || (o.status === 'Delivered' ? 'Delivered' : o.status === 'Shipped' ? 'In Transit' : 'Assigned');
+      if (st === 'Assigned') {
+        needToShip += 1;
+      } else if (st === 'Ready for Dispatch') {
+        needToShip += 1;
+        ready += 1;
+      } else if (st === 'Picked Up' || st === 'In Transit' || st === 'Out for Delivery') {
+        shipped += 1;
+      } else if (st === 'Delivered') {
+        delivered += 1;
+      } else if (st === 'Delivery Attempt Failed' || st === 'Returned to Sender') {
+        attention += 1;
+      }
     }
 
     return {
-      total: list.length,
-      pending,
+      total: visibleOrders.length,
+      needToShip,
       ready,
       shipped,
       delivered,
       attention,
     };
-  }, [assignedOrders]);
+  }, [visibleOrders]);
 
   const filteredOrders = useMemo(() => {
-    return (assignedOrders || []).filter((o: any) => {
-      const st = o.shippingStatus || 'Assigned';
-      if (statusFilter !== 'All' && st !== statusFilter) return false;
+    return visibleOrders.filter((o: any) => {
+      const st = o.shippingStatus || (o.status === 'Delivered' ? 'Delivered' : o.status === 'Shipped' ? 'In Transit' : 'Assigned');
+
+      if (activeNav === 'need_to_ship') {
+        if (st !== 'Assigned' && st !== 'Ready for Dispatch') return false;
+      } else if (activeNav === 'shipped') {
+        if (st !== 'Picked Up' && st !== 'In Transit' && st !== 'Out for Delivery') return false;
+      } else if (activeNav === 'delivered') {
+        if (st !== 'Delivered') return false;
+      } else if (activeNav === 'attention') {
+        if (st !== 'Delivery Attempt Failed' && st !== 'Returned to Sender') return false;
+      }
+
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
         const name = (o.customerName || o.shippingAddress?.fullName || '').toLowerCase();
+        const phone = (o.shippingAddress?.phone || o.phone || '').toLowerCase();
         const city = (o.shippingAddress?.city || '').toLowerCase();
         const tracking = (o.trackingNumber || '').toLowerCase();
-        return o.id.toLowerCase().includes(q) || name.includes(q) || city.includes(q) || tracking.includes(q);
+        const itemsText = (o.items || []).map((it: any) => it.name || '').join(' ').toLowerCase();
+        return (
+          o.id.toLowerCase().includes(q) ||
+          name.includes(q) ||
+          phone.includes(q) ||
+          city.includes(q) ||
+          tracking.includes(q) ||
+          itemsText.includes(q)
+        );
       }
       return true;
     });
-  }, [assignedOrders, statusFilter, searchTerm]);
+  }, [visibleOrders, activeNav, searchTerm]);
 
   const handleSignOut = async () => {
     if (db && user && staffProfile) {
@@ -321,6 +364,52 @@ export default function ShippingDashboardPage() {
     }
   };
 
+  const handlePrintCourierSlip = (order: any) => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+    const addr = order.shippingAddress || {};
+    const itemsHtml = (order.items || [])
+      .map((item: any) => {
+        const qty = Number(item.qty ?? item.quantity ?? 1);
+        return `
+        <tr>
+          <td style="padding:8px;border-bottom:1px solid #e2e8f0;">
+            <strong>${item.name}</strong>
+            ${item.selectedDesign ? `<div style="font-size:11px;color:#4338ca;">Design: ${item.selectedDesign}</div>` : ''}
+            ${item.selectedColor || item.color ? `<div style="font-size:11px;color:#6d28d9;">Colour: ${item.selectedColor || item.color}</div>` : ''}
+            ${item.selectedCapacity || item.capacity ? `<div style="font-size:11px;color:#0284c7;">Size/Capacity: ${item.selectedCapacity || item.capacity}</div>` : ''}
+            ${item.customization ? `<div style="font-size:11px;color:#0f766e;">Custom Name: "${item.customization}"</div>` : ''}
+          </td>
+          <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:bold;">${qty}</td>
+        </tr>`;
+      })
+      .join('');
+
+    printWindow.document.write(`
+      <html>
+        <head><title>Courier Slip #${order.id?.slice(0, 8).toUpperCase()}</title></head>
+        <body style="font-family:sans-serif;padding:24px;max-width:600px;margin:auto;color:#1e293b;">
+          <h2 style="margin:0;color:#5b21b6;">GiftArtStudio Courier &amp; Packing Slip</h2>
+          <p style="font-size:12px;color:#64748b;">Order #${order.id} | Staff: ${staffProfile?.name} (${staffProfile?.staffId})</p>
+          <div style="background:#f8fafc;padding:12px;border:1px solid #e2e8f0;border-radius:10px;margin:14px 0;">
+            <div style="font-size:10px;font-weight:bold;color:#64748b;text-transform:uppercase;">Deliver To:</div>
+            <div style="font-size:15px;font-weight:bold;margin-top:4px;">${addr.fullName || order.customerName || 'Customer'}</div>
+            <div style="font-size:13px;margin-top:2px;">${addr.addressLine1 || addr.line1 || addr.address || ''}</div>
+            ${addr.addressLine2 || addr.line2 ? `<div style="font-size:12px;">${addr.addressLine2 || addr.line2}</div>` : ''}
+            <div style="font-size:13px;font-weight:bold;margin-top:2px;">${addr.city || ''}, ${addr.state || ''} - ${addr.postalCode || addr.pincode || ''}</div>
+            <div style="font-size:12px;margin-top:4px;"><strong>Phone:</strong> ${addr.phone || order.phone || '—'}</div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead><tr style="background:#f1f5f9;"><th style="text-align:left;padding:8px;">Ordered Item &amp; Customization</th><th style="padding:8px;">Qty</th></tr></thead>
+            <tbody>${itemsHtml}</tbody>
+          </table>
+          <script>window.onload=function(){window.print();}</script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
   const openOrderModal = async (order: any) => {
     setSelectedOrder(order);
     const current = (order.shippingStatus || 'Assigned') as ShippingStatus;
@@ -370,6 +459,7 @@ export default function ShippingDashboardPage() {
     setSavingOrder(true);
     const prevStatus = selectedOrder.shippingStatus || 'Assigned';
     const orderUpdates = mapShippingStatusToOrderUpdates(nextStatus);
+    const isUnassigned = !selectedOrder.assignedStaffUid;
 
     try {
       const payload: Record<string, any> = {
@@ -386,6 +476,12 @@ export default function ShippingDashboardPage() {
         lastShippingUpdatedAt: serverTimestamp(),
       };
 
+      if (isUnassigned) {
+        payload.assignedStaffUid = user.uid;
+        payload.assignedStaffId = staffProfile.staffId;
+        payload.assignedStaffName = staffProfile.name;
+        payload.assignedAt = serverTimestamp();
+      }
       if (orderUpdates.status) {
         payload.status = orderUpdates.status;
       }
@@ -415,7 +511,20 @@ export default function ShippingDashboardPage() {
         trackingUrl: trackingUrl.trim(),
       });
 
-      if (prevStatus !== nextStatus) {
+      if (isUnassigned) {
+        await logShippingActivity(db, {
+          staffId: staffProfile.staffId,
+          staffName: staffProfile.name,
+          staffUid: user.uid,
+          action: 'order_claimed_for_shipping',
+          orderId: selectedOrder.id,
+          previousValue: 'Unassigned',
+          newValue: `${staffProfile.name} (${staffProfile.staffId})`,
+          result: 'Success',
+        });
+      }
+
+      if (prevStatus !== nextStatus || isUnassigned) {
         await logShippingActivity(db, {
           staffId: staffProfile.staffId,
           staffName: staffProfile.name,
@@ -443,19 +552,6 @@ export default function ShippingDashboardPage() {
           orderId: selectedOrder.id,
           previousValue: selectedOrder.trackingNumber || 'None',
           newValue: `${courierPartner.trim()}: ${trackingNumber.trim()}`,
-          result: 'Success',
-        });
-      }
-
-      if ((selectedOrder.trackingUrl || '') !== trackingUrl.trim() && trackingUrl.trim()) {
-        await logShippingActivity(db, {
-          staffId: staffProfile.staffId,
-          staffName: staffProfile.name,
-          staffUid: user.uid,
-          action: 'tracking_url_updated',
-          orderId: selectedOrder.id,
-          previousValue: selectedOrder.trackingUrl || 'None',
-          newValue: trackingUrl.trim(),
           result: 'Success',
         });
       }
@@ -513,7 +609,7 @@ export default function ShippingDashboardPage() {
             </div>
             <h1 className="text-xl font-black text-slate-900">Change Temporary Password</h1>
             <p className="text-xs text-slate-500">
-              For your security, you must set a private personal password before accessing assigned orders.
+              For your security, you must set a private personal password before accessing orders.
             </p>
           </div>
 
@@ -618,233 +714,417 @@ export default function ShippingDashboardPage() {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-[#f8f9fe]">
-      {/* Simplified Shipping Header (No Admin Nav) */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <img src="/giftartstudio-wordmark.png" alt="GiftArtStudio" className="h-7 sm:h-8 w-auto object-contain" />
-          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 font-black text-[10px] border border-purple-100">
+  const navItems: { id: SidebarSection; label: string; icon: any; count: number; badgeColor?: string }[] = [
+    { id: 'need_to_ship', label: 'Orders Need to Ship', icon: Clock, count: stats.needToShip, badgeColor: 'bg-amber-100 text-amber-800' },
+    { id: 'shipped', label: 'Shipped / In Transit', icon: Truck, count: stats.shipped, badgeColor: 'bg-purple-100 text-purple-800' },
+    { id: 'delivered', label: 'Delivered Orders', icon: CheckCircle2, count: stats.delivered, badgeColor: 'bg-emerald-100 text-emerald-800' },
+    { id: 'attention', label: 'Needs Attention', icon: AlertTriangle, count: stats.attention, badgeColor: 'bg-rose-100 text-rose-800' },
+    { id: 'all', label: 'All Orders Queue', icon: Package, count: stats.total, badgeColor: 'bg-slate-100 text-slate-700' },
+  ];
+
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="p-6 pb-4 border-b border-slate-100 space-y-2">
+        <img src="/giftartstudio-wordmark.png" alt="GiftArtStudio" className="h-8 w-auto object-contain" />
+        <div className="flex items-center gap-2 pt-1">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-black text-[10px] border border-purple-100">
             <Truck className="w-3 h-3" /> {staffProfile.staffId}
           </span>
+          <span className="text-[11px] font-bold text-slate-600 truncate">{staffProfile.name}</span>
         </div>
+      </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+      <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
+        <p className="px-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400">
+          Orders &amp; Dispatch
+        </p>
+        {navItems.map((item) => {
+          const isActive = activeNav === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setActiveNav(item.id);
+                setMobileMenuOpen(false);
+              }}
+              className={cn(
+                'w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all',
+                isActive
+                  ? 'bg-[#f3e8ff] text-[#6d28d9] shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+              )}
+            >
+              <span className="flex items-center gap-2.5">
+                <item.icon className={cn('w-4 h-4', isActive ? 'text-[#7c3aed]' : 'text-slate-400')} />
+                <span>{item.label}</span>
+              </span>
+              <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-black', item.badgeColor)}>
+                {item.count}
+              </span>
+            </button>
+          );
+        })}
+
+        <div className="pt-4 mt-4 border-t border-slate-100 space-y-1.5">
+          <p className="px-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400">
+            Support &amp; Guide
+          </p>
           <Link
             href="/shipping/manual"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-xs transition-colors"
+            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-sky-700 bg-sky-50/70 hover:bg-sky-100 transition-colors"
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-4 h-4" />
             <span>Shipping Manual</span>
           </Link>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleSignOut}
-            className="rounded-xl border-slate-200 text-slate-600 hover:text-rose-600 text-xs font-bold h-9"
-          >
-            <LogOut className="w-3.5 h-3.5 sm:mr-1" />
-            <span className="hidden sm:inline">Sign Out</span>
-          </Button>
         </div>
-      </header>
+      </nav>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        {/* Welcome Banner */}
-        <div className="bg-white rounded-3xl border border-purple-100 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-black uppercase tracking-widest text-purple-600">
-              Assigned Shipments Portal &bull; {staffProfile.staffId}
-            </p>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
-              Hello, {staffProfile.name}
-            </h1>
-            <p className="text-xs text-slate-500 font-medium">
-              View your assigned orders, enter tracking AWB numbers, and keep customers updated on delivery progress.
-            </p>
-          </div>
+      <div className="p-4 border-t border-slate-100">
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+        >
+          <LogOut className="w-4 h-4" /> Sign Out
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-[#f8f9fe]">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex w-72 bg-white border-r border-slate-100 flex-col h-screen sticky top-0 shadow-sm z-40 shrink-0">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile Sidebar Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 bg-slate-900/40" onClick={() => setMobileMenuOpen(false)} />
+          <aside className="relative w-72 max-w-[85vw] bg-white h-full shadow-2xl z-10 flex flex-col">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="absolute top-4 right-4 p-2 rounded-full bg-slate-100 text-slate-600"
+              aria-label="Close shipping menu"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <SidebarContent />
+          </aside>
         </div>
+      )}
 
-        {/* 6 Statistics Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
-            <p className="text-[10px] font-black uppercase text-slate-400">Assigned</p>
-            <p className="text-2xl font-black text-slate-800 mt-1">{stats.total}</p>
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Mobile/Desktop Bar */}
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-2 -ml-1 rounded-xl text-slate-700 hover:bg-slate-100"
+              aria-label="Open shipping menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2">
+              <LayoutDashboard className="w-4 h-4 text-purple-600 hidden sm:block" />
+              <h1 className="text-sm sm:text-base font-black text-slate-900">
+                {navItems.find((n) => n.id === activeNav)?.label || 'Shipping Orders'}
+              </h1>
+            </div>
           </div>
-          <div className="bg-white rounded-2xl border border-amber-100 p-4 shadow-sm">
-            <p className="text-[10px] font-black uppercase text-amber-600">Pending Shipment</p>
-            <p className="text-2xl font-black text-amber-700 mt-1">{stats.pending}</p>
-          </div>
-          <div className="bg-white rounded-2xl border border-sky-100 p-4 shadow-sm">
-            <p className="text-[10px] font-black uppercase text-sky-600">Ready Dispatch</p>
-            <p className="text-2xl font-black text-sky-700 mt-1">{stats.ready}</p>
-          </div>
-          <div className="bg-white rounded-2xl border border-purple-100 p-4 shadow-sm">
-            <p className="text-[10px] font-black uppercase text-purple-600">Shipped</p>
-            <p className="text-2xl font-black text-purple-700 mt-1">{stats.shipped}</p>
-          </div>
-          <div className="bg-white rounded-2xl border border-emerald-100 p-4 shadow-sm">
-            <p className="text-[10px] font-black uppercase text-emerald-600">Delivered</p>
-            <p className="text-2xl font-black text-emerald-700 mt-1">{stats.delivered}</p>
-          </div>
-          <div className="bg-white rounded-2xl border border-rose-100 p-4 shadow-sm">
-            <p className="text-[10px] font-black uppercase text-rose-600">Needs Attention</p>
-            <p className="text-2xl font-black text-rose-700 mt-1">{stats.attention}</p>
-          </div>
-        </div>
 
-        {/* Search & Status Filters */}
-        <div className="bg-white rounded-3xl border border-slate-100 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline-block text-xs font-bold text-slate-500">
+              {staffProfile.name}
+            </span>
+            <Link
+              href="/shipping/manual"
+              className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-700 font-bold text-[11px]"
+            >
+              <BookOpen className="w-3.5 h-3.5" /> Manual
+            </Link>
+          </div>
+        </header>
+
+        <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+          {/* 6 Statistics Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <button
+              type="button"
+              onClick={() => setActiveNav('all')}
+              className="text-left bg-white rounded-2xl border border-slate-100 p-4 shadow-sm hover:border-purple-200 transition-colors"
+            >
+              <p className="text-[10px] font-black uppercase text-slate-400">Total Queue</p>
+              <p className="text-2xl font-black text-slate-800 mt-1">{stats.total}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveNav('need_to_ship')}
+              className="text-left bg-white rounded-2xl border border-amber-100 p-4 shadow-sm hover:border-amber-300 transition-colors"
+            >
+              <p className="text-[10px] font-black uppercase text-amber-600">Need to Ship</p>
+              <p className="text-2xl font-black text-amber-700 mt-1">{stats.needToShip}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveNav('need_to_ship')}
+              className="text-left bg-white rounded-2xl border border-sky-100 p-4 shadow-sm hover:border-sky-300 transition-colors"
+            >
+              <p className="text-[10px] font-black uppercase text-sky-600">Ready Dispatch</p>
+              <p className="text-2xl font-black text-sky-700 mt-1">{stats.ready}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveNav('shipped')}
+              className="text-left bg-white rounded-2xl border border-purple-100 p-4 shadow-sm hover:border-purple-300 transition-colors"
+            >
+              <p className="text-[10px] font-black uppercase text-purple-600">Shipped</p>
+              <p className="text-2xl font-black text-purple-700 mt-1">{stats.shipped}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveNav('delivered')}
+              className="text-left bg-white rounded-2xl border border-emerald-100 p-4 shadow-sm hover:border-emerald-300 transition-colors"
+            >
+              <p className="text-[10px] font-black uppercase text-emerald-600">Delivered</p>
+              <p className="text-2xl font-black text-emerald-700 mt-1">{stats.delivered}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveNav('attention')}
+              className="text-left bg-white rounded-2xl border border-rose-100 p-4 shadow-sm hover:border-rose-300 transition-colors"
+            >
+              <p className="text-[10px] font-black uppercase text-rose-600">Attention</p>
+              <p className="text-2xl font-black text-rose-700 mt-1">{stats.attention}</p>
+            </button>
+          </div>
+
+          {/* Search Bar */}
+          <div className="bg-white rounded-3xl border border-slate-100 p-4 shadow-sm relative">
+            <Search className="absolute left-7 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <Input
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search assigned Order ID, customer, city, or AWB..."
+              placeholder="Search Order ID, customer name, phone, city, product name, or AWB..."
               className="h-11 pl-10 rounded-xl bg-slate-50 border-slate-200 text-xs"
             />
           </div>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700"
-          >
-            <option value="All">All Assigned Statuses</option>
-            <option value="Assigned">Assigned</option>
-            <option value="Ready for Dispatch">Ready for Dispatch</option>
-            <option value="Picked Up">Picked Up</option>
-            <option value="In Transit">In Transit</option>
-            <option value="Out for Delivery">Out for Delivery</option>
-            <option value="Delivered">Delivered</option>
-            <option value="Delivery Attempt Failed">Delivery Attempt Failed</option>
-            <option value="Returned to Sender">Returned to Sender</option>
-          </select>
-        </div>
+          {/* Orders List */}
+          {loadingOrders ? (
+            <div className="py-16 text-center text-slate-400 text-xs font-bold">
+              <Loader2 className="w-6 h-6 animate-spin text-purple-600 mx-auto mb-2" />
+              Loading store orders...
+            </div>
+          ) : filteredOrders.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-dashed border-slate-200 p-12 text-center space-y-2">
+              <Package className="w-10 h-10 text-slate-300 mx-auto" />
+              <p className="text-sm font-black text-slate-700">No orders in this view</p>
+              <p className="text-xs text-slate-400">
+                Switch sections in the sidebar or clear your search filter.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              {filteredOrders.map((order: any) => {
+                const st =
+                  order.shippingStatus ||
+                  (order.status === 'Delivered' ? 'Delivered' : order.status === 'Shipped' ? 'In Transit' : 'Assigned');
+                const addr = order.shippingAddress || {};
+                const customerName = order.customerName || addr.fullName || 'Customer';
+                const customerPhone = addr.phone || order.phone || '—';
+                const addressStr = [
+                  addr.addressLine1 || addr.line1 || addr.address,
+                  addr.addressLine2 || addr.line2,
+                  addr.city,
+                  addr.state,
+                  addr.postalCode || addr.pincode,
+                ]
+                  .filter(Boolean)
+                  .join(', ');
+                const orderDate = order.createdAt?.toDate
+                  ? order.createdAt.toDate().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                  : 'Recent';
 
-        {/* Assigned Orders Cards */}
-        {loadingOrders ? (
-          <div className="py-16 text-center text-slate-400 text-xs font-bold">
-            <Loader2 className="w-6 h-6 animate-spin text-purple-600 mx-auto mb-2" />
-            Loading your assigned orders...
-          </div>
-        ) : filteredOrders.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-dashed border-slate-200 p-12 text-center space-y-2">
-            <Package className="w-10 h-10 text-slate-300 mx-auto" />
-            <p className="text-sm font-black text-slate-700">No assigned orders found</p>
-            <p className="text-xs text-slate-400">
-              Only orders explicitly assigned to your account by Admin appear here.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredOrders.map((order: any) => {
-              const st = order.shippingStatus || 'Assigned';
-              const customerName = order.customerName || order.shippingAddress?.fullName || 'Customer';
-              const customerPhone = order.shippingAddress?.phone || order.phone || '—';
-              const addr = order.shippingAddress;
-              const addressStr = addr
-                ? [addr.addressLine1 || addr.line1 || addr.address, addr.city, addr.state, addr.postalCode || addr.pincode]
-                    .filter(Boolean)
-                    .join(', ')
-                : 'Address on file';
-              const orderDate = order.createdAt?.toDate
-                ? order.createdAt.toDate().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-                : 'Recent';
+                return (
+                  <div
+                    key={order.id}
+                    className="bg-white rounded-3xl border border-slate-100 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-3.5">
+                      {/* Header */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-black text-base text-slate-900">
+                              #{order.id.slice(0, 8).toUpperCase()}
+                            </span>
+                            {!order.assignedStaffUid && (
+                              <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+                                Ready to Claim &amp; Ship
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-400 font-semibold">Ordered {orderDate}</p>
+                        </div>
 
-              return (
-                <div
-                  key={order.id}
-                  className="bg-white rounded-3xl border border-slate-100 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-4"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="font-black text-base text-slate-900">
-                          #{order.id.slice(0, 8).toUpperCase()}
+                        <span
+                          className={cn(
+                            'px-3 py-1 rounded-full text-[10px] font-black uppercase shrink-0',
+                            st === 'Delivered'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : st === 'Delivery Attempt Failed' || st === 'Returned to Sender'
+                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                              : 'bg-purple-50 text-purple-700 border border-purple-200'
+                          )}
+                        >
+                          {st}
                         </span>
-                        <p className="text-[11px] text-slate-400 font-semibold">Ordered {orderDate}</p>
                       </div>
 
-                      <span
-                        className={cn(
-                          'px-3 py-1 rounded-full text-[10px] font-black uppercase',
-                          st === 'Delivered'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : st === 'Delivery Attempt Failed' || st === 'Returned to Sender'
-                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                            : 'bg-purple-50 text-purple-700 border border-purple-200'
-                        )}
-                      >
-                        {st}
-                      </span>
-                    </div>
+                      {/* Customer Delivery Details */}
+                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-black text-slate-800">{customerName}</p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(`${customerName}\n${customerPhone}\n${addressStr}`);
+                              toast({ title: 'Delivery Address Copied' });
+                            }}
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-purple-600 hover:underline"
+                          >
+                            <Copy className="w-3 h-3" /> Copy Address
+                          </button>
+                        </div>
+                        <p className="text-[11px] text-slate-600 flex items-center gap-1.5">
+                          <Phone className="w-3.5 h-3.5 text-purple-500 shrink-0" />
+                          <a href={`tel:${customerPhone}`} className="font-bold hover:underline">
+                            {customerPhone}
+                          </a>
+                        </p>
+                        <p className="text-[11px] text-slate-600 flex items-start gap-1.5 leading-relaxed">
+                          <MapPin className="w-3.5 h-3.5 text-purple-500 shrink-0 mt-0.5" />
+                          <span>{addressStr || 'Address on file'}</span>
+                        </p>
+                      </div>
 
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs">
-                      <p className="font-bold text-slate-800">{customerName}</p>
-                      <p className="text-[11px] text-slate-600 flex items-center gap-1.5">
-                        <Phone className="w-3.5 h-3.5 text-purple-500 shrink-0" /> {customerPhone}
-                      </p>
-                      <p className="text-[11px] text-slate-600 flex items-start gap-1.5 leading-relaxed">
-                        <MapPin className="w-3.5 h-3.5 text-purple-500 shrink-0 mt-0.5" /> {addressStr}
-                      </p>
-                    </div>
+                      {/* Ordered Items ("What They Actually Ordered") */}
+                      <div className="space-y-2">
+                        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                          <ShoppingBag className="w-3 h-3 text-purple-500" /> Items to Pack ({order.items?.length || 0})
+                        </p>
+                        <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                          {(order.items || []).map((item: any, idx: number) => {
+                            const qty = Number(item.qty ?? item.quantity ?? 1);
+                            const img = item.variantImage || item.image;
+                            return (
+                              <div
+                                key={idx}
+                                className="flex items-center gap-2.5 p-2 rounded-xl bg-purple-50/40 border border-purple-100/70 text-xs"
+                              >
+                                <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                                  {img ? (
+                                    <img src={img} alt={item.name} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <Package className="w-4 h-4 text-slate-300" />
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-bold text-slate-800 text-[11px] truncate">{item.name}</p>
+                                  <div className="flex flex-wrap gap-1.5 text-[10px] text-slate-600">
+                                    <span className="font-black text-purple-700">Qty: {qty}</span>
+                                    {item.selectedDesign && <span>• {item.selectedDesign}</span>}
+                                    {(item.selectedColor || item.color) && (
+                                      <span>• {item.selectedColor || item.color}</span>
+                                    )}
+                                    {(item.selectedCapacity || item.capacity) && (
+                                      <span>• {item.selectedCapacity || item.capacity}</span>
+                                    )}
+                                    {item.customization && (
+                                      <span className="font-bold text-emerald-700">• Name: &quot;{item.customization}&quot;</span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">
-                        Payment: {order.paymentMethod === 'cod' ? 'COD Balance Due' : order.paymentStatus || 'Paid'}
-                      </span>
-                      {order.expectedDeliveryDate && (
-                        <span className="inline-flex items-center gap-1 font-bold text-sky-700">
-                          <Calendar className="w-3 h-3" /> ETA: {order.expectedDeliveryDate}
+                      {/* Payment & Tracking Row */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">
+                          Payment: {order.paymentMethod === 'cod' ? `COD (Balance ₹${Number(order.codBalance || 0).toLocaleString()})` : order.paymentStatus || 'Paid'}
                         </span>
+                        {order.expectedDeliveryDate && (
+                          <span className="inline-flex items-center gap-1 font-bold text-sky-700">
+                            <Calendar className="w-3 h-3" /> ETA: {order.expectedDeliveryDate}
+                          </span>
+                        )}
+                      </div>
+
+                      {order.trackingNumber && (
+                        <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-between text-[11px]">
+                          <span className="font-bold text-sky-900">
+                            {order.courierPartner || order.carrier}: <code>{order.trackingNumber}</code>
+                          </span>
+                          {order.trackingUrl && (
+                            <a
+                              href={order.trackingUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-bold text-sky-700 hover:underline inline-flex items-center gap-1"
+                            >
+                              Link <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
                       )}
                     </div>
 
-                    {order.trackingNumber && (
-                      <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-between text-[11px]">
-                        <span className="font-bold text-sky-900">
-                          {order.courierPartner || order.carrier}: <code>{order.trackingNumber}</code>
-                        </span>
-                        {order.trackingUrl && (
-                          <a
-                            href={order.trackingUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="font-bold text-sky-700 hover:underline inline-flex items-center gap-1"
-                          >
-                            Link <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                    {/* Actions */}
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        onClick={() => openOrderModal(order)}
+                        className="flex-1 h-11 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs"
+                      >
+                        <Send className="w-3.5 h-3.5 mr-1.5" /> Update Courier &amp; Status
+                      </Button>
 
-                  <Button
-                    type="button"
-                    onClick={() => openOrderModal(order)}
-                    className="w-full h-11 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs"
-                  >
-                    <Send className="w-3.5 h-3.5 mr-1.5" /> Update Shipping &amp; Tracking
-                  </Button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </main>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => handlePrintCourierSlip(order)}
+                        className="h-11 px-3.5 rounded-2xl border-slate-200 text-slate-700 font-bold text-xs"
+                        title="Print Courier & Packing Slip"
+                      >
+                        <Printer className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </main>
+      </div>
 
       {/* Update Shipping Status & Tracking Dialog */}
       <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-7">
           <DialogHeader>
             <DialogTitle className="text-lg font-black text-slate-900">
-              Update Shipment #{selectedOrder?.id?.slice(0, 8).toUpperCase()}
+              Courier &amp; Dispatch #{selectedOrder?.id?.slice(0, 8).toUpperCase()}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Only permitted shipping status transitions and tracking fields can be updated. All actions are logged.
+              Update shipping stage and courier tracking. Customer tracking syncs automatically.
             </DialogDescription>
           </DialogHeader>
 

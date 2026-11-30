@@ -874,21 +874,37 @@ service cloud.firestore {
     }
 
     // Shipping Staff Order Update Validator:
-    // Strictly scopes active shipping staff to their assigned orders, shipping-only fields,
-    // valid shipping status transitions, and safe order status progression ('Shipped'/'Delivered').
+    // Strictly scopes active shipping staff to their assigned orders or claiming unassigned orders
+    // to their own UID, shipping-only fields, valid shipping status transitions, and safe order
+    // status progression ('Shipped'/'Delivered').
     function isValidShippingOrderUpdate() {
       let prevStatus = ('shippingStatus' in resource.data && resource.data.shippingStatus is string && resource.data.shippingStatus.size() > 0)
         ? resource.data.shippingStatus
         : 'Assigned';
+      let isAssignedToCaller = ('assignedStaffUid' in resource.data) &&
+                               resource.data.assignedStaffUid == request.auth.uid;
+      let isUnassigned = !('assignedStaffUid' in resource.data) ||
+                         resource.data.assignedStaffUid == null ||
+                         resource.data.assignedStaffUid == '';
+      let isClaimingToSelf = isUnassigned &&
+                             ('assignedStaffUid' in request.resource.data) &&
+                             request.resource.data.assignedStaffUid is string &&
+                             request.resource.data.assignedStaffUid == request.auth.uid;
       return isActiveShippingStaff() &&
-             ('assignedStaffUid' in resource.data) &&
-             resource.data.assignedStaffUid == request.auth.uid &&
+             (
+               (isAssignedToCaller && areImmutableFieldsUnchanged(['assignedStaffUid', 'assignedStaffId', 'assignedStaffName', 'assignedAt'])) ||
+               isClaimingToSelf
+             ) &&
              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'assignedStaffUid', 'assignedStaffId', 'assignedStaffName', 'assignedAt',
                'shippingStatus', 'trackingStatus', 'status', 'carrier',
                'courierPartner', 'trackingNumber', 'trackingUrl', 'dispatchDate',
                'expectedDeliveryDate', 'shippingNotes', 'shippedAt', 'deliveredAt',
                'deliveryProofNote', 'lastShippingUpdatedBy', 'lastShippingUpdatedAt'
              ]) &&
+             isValidOptionalNullableString('assignedStaffId', 100) &&
+             isValidOptionalNullableString('assignedStaffName', 150) &&
+             isValidOptionalNullableTimestamp('assignedAt') &&
              ('shippingStatus' in request.resource.data) &&
              isValidShippingStatus(request.resource.data.shippingStatus) &&
              isValidShippingTransition(prevStatus, request.resource.data.shippingStatus) &&
@@ -967,11 +983,16 @@ service cloud.firestore {
       allow get: if isSuperOwner() ||
                     resource == null ||
                     (isSignedIn() && resource.data.userId == request.auth.uid) ||
-                    (isActiveShippingStaff() && ('assignedStaffUid' in resource.data) && resource.data.assignedStaffUid == request.auth.uid) ||
+                    (isActiveShippingStaff() && (
+                      !('assignedStaffUid' in resource.data) ||
+                      resource.data.assignedStaffUid == null ||
+                      resource.data.assignedStaffUid == '' ||
+                      resource.data.assignedStaffUid == request.auth.uid
+                    )) ||
                     (orderId == resource.id && (resource.data.userId == 'guest' || orderId.size() >= 15));
       allow list: if isSuperOwner() ||
                      (isSignedIn() && resource.data.userId == request.auth.uid) ||
-                     (isActiveShippingStaff() && ('assignedStaffUid' in resource.data) && resource.data.assignedStaffUid == request.auth.uid);
+                     isActiveShippingStaff();
       allow create: if isSuperOwner() || isValidOrderCreate();
       allow update: if isSuperOwner() || isValidShippingOrderUpdate();
       allow delete: if isSuperOwner();
