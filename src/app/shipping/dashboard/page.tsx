@@ -35,6 +35,7 @@ import {
   Printer,
   Copy,
   ShoppingBag,
+  XCircle,
 } from 'lucide-react';
 import { useAuth, useCollection, useFirestore, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -63,7 +64,7 @@ import { cn } from '@/lib/utils';
 
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 
-type SidebarSection = 'overview' | 'need_to_ship' | 'shipped' | 'delivered' | 'attention' | 'all';
+type SidebarSection = 'overview' | 'need_to_ship' | 'shipped' | 'delivered' | 'attention' | 'cancelled' | 'all';
 
 export default function ShippingDashboardPage() {
   const auth = useAuth();
@@ -205,7 +206,6 @@ export default function ShippingDashboardPage() {
   const visibleOrders = useMemo(() => {
     if (!rawOrders || !user) return [];
     const list = rawOrders.filter((o: any) => {
-      if ((o.status || '').toLowerCase() === 'cancelled') return false;
       // Only show unassigned orders OR orders assigned to this staff member
       return !o.assignedStaffUid || o.assignedStaffUid === user.uid;
     });
@@ -219,9 +219,18 @@ export default function ShippingDashboardPage() {
     let shipped = 0;
     let delivered = 0;
     let attention = 0;
+    let cancelled = 0;
 
     for (const o of visibleOrders) {
-      const st = o.shippingStatus || (o.status === 'Delivered' ? 'Delivered' : o.status === 'Shipped' ? 'In Transit' : 'Assigned');
+      const st =
+        o.shippingStatus ||
+        (o.status === 'Cancelled'
+          ? 'Cancelled'
+          : o.status === 'Delivered'
+          ? 'Delivered'
+          : o.status === 'Shipped'
+          ? 'In Transit'
+          : 'Assigned');
       if (st === 'Assigned') {
         needToShip += 1;
       } else if (st === 'Ready for Dispatch') {
@@ -233,6 +242,8 @@ export default function ShippingDashboardPage() {
         delivered += 1;
       } else if (st === 'Delivery Attempt Failed' || st === 'Returned to Sender') {
         attention += 1;
+      } else if (st === 'Cancelled') {
+        cancelled += 1;
       }
     }
 
@@ -243,12 +254,21 @@ export default function ShippingDashboardPage() {
       shipped,
       delivered,
       attention,
+      cancelled,
     };
   }, [visibleOrders]);
 
   const filteredOrders = useMemo(() => {
     return visibleOrders.filter((o: any) => {
-      const st = o.shippingStatus || (o.status === 'Delivered' ? 'Delivered' : o.status === 'Shipped' ? 'In Transit' : 'Assigned');
+      const st =
+        o.shippingStatus ||
+        (o.status === 'Cancelled'
+          ? 'Cancelled'
+          : o.status === 'Delivered'
+          ? 'Delivered'
+          : o.status === 'Shipped'
+          ? 'In Transit'
+          : 'Assigned');
 
       if (activeNav === 'need_to_ship') {
         if (st !== 'Assigned' && st !== 'Ready for Dispatch') return false;
@@ -258,6 +278,8 @@ export default function ShippingDashboardPage() {
         if (st !== 'Delivered') return false;
       } else if (activeNav === 'attention') {
         if (st !== 'Delivery Attempt Failed' && st !== 'Returned to Sender') return false;
+      } else if (activeNav === 'cancelled') {
+        if (st !== 'Cancelled') return false;
       }
 
       if (searchTerm.trim()) {
@@ -412,7 +434,14 @@ export default function ShippingDashboardPage() {
 
   const openOrderModal = async (order: any) => {
     setSelectedOrder(order);
-    const current = (order.shippingStatus || 'Assigned') as ShippingStatus;
+    const current = (order.shippingStatus ||
+      (order.status === 'Cancelled'
+        ? 'Cancelled'
+        : order.status === 'Delivered'
+        ? 'Delivered'
+        : order.status === 'Shipped'
+        ? 'In Transit'
+        : 'Assigned')) as ShippingStatus;
     setNextStatus(current);
     setCourierPartner(order.courierPartner || order.carrier || 'Delhivery');
     setTrackingNumber(order.trackingNumber || '');
@@ -452,6 +481,15 @@ export default function ShippingDashboardPage() {
         variant: 'destructive',
         title: 'Delivery Confirmation Required',
         description: 'Enter recipient / OTP / delivery proof note before marking Delivered.',
+      });
+      return;
+    }
+
+    if (nextStatus === 'Cancelled' && !shippingNotes.trim()) {
+      toast({
+        variant: 'destructive',
+        title: 'Cancellation Reason Required',
+        description: 'Enter a clear cancellation reason in Shipping Notes before marking Cancelled.',
       });
       return;
     }
@@ -534,6 +572,8 @@ export default function ShippingDashboardPage() {
               ? 'delivery_marked_successful'
               : nextStatus === 'Delivery Attempt Failed'
               ? 'delivery_attempt_failed'
+              : nextStatus === 'Cancelled'
+              ? 'order_cancelled'
               : 'shipping_status_changed',
           orderId: selectedOrder.id,
           previousValue: prevStatus,
@@ -719,6 +759,7 @@ export default function ShippingDashboardPage() {
     { id: 'shipped', label: 'Shipped / In Transit', icon: Truck, count: stats.shipped, badgeColor: 'bg-purple-100 text-purple-800' },
     { id: 'delivered', label: 'Delivered Orders', icon: CheckCircle2, count: stats.delivered, badgeColor: 'bg-emerald-100 text-emerald-800' },
     { id: 'attention', label: 'Needs Attention', icon: AlertTriangle, count: stats.attention, badgeColor: 'bg-rose-100 text-rose-800' },
+    { id: 'cancelled', label: 'Cancelled Orders', icon: XCircle, count: stats.cancelled, badgeColor: 'bg-slate-200 text-slate-700' },
     { id: 'all', label: 'All Orders Queue', icon: Package, count: stats.total, badgeColor: 'bg-slate-100 text-slate-700' },
   ];
 
@@ -934,7 +975,13 @@ export default function ShippingDashboardPage() {
               {filteredOrders.map((order: any) => {
                 const st =
                   order.shippingStatus ||
-                  (order.status === 'Delivered' ? 'Delivered' : order.status === 'Shipped' ? 'In Transit' : 'Assigned');
+                  (order.status === 'Cancelled'
+                    ? 'Cancelled'
+                    : order.status === 'Delivered'
+                    ? 'Delivered'
+                    : order.status === 'Shipped'
+                    ? 'In Transit'
+                    : 'Assigned');
                 const addr = order.shippingAddress || {};
                 const customerName = order.customerName || addr.fullName || 'Customer';
                 const customerPhone = addr.phone || order.phone || '—';
@@ -1215,13 +1262,23 @@ export default function ShippingDashboardPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-700">Shipping Notes</Label>
+              <Label className="text-xs font-bold text-slate-700">
+                {nextStatus === 'Cancelled' ? 'Cancellation Reason *' : 'Shipping Notes'}
+              </Label>
               <textarea
                 rows={2}
+                required={nextStatus === 'Cancelled'}
                 value={shippingNotes}
                 onChange={(e) => setShippingNotes(e.target.value)}
-                placeholder="Optional note for customer tracking timeline & admin log..."
-                className="w-full rounded-xl border border-slate-200 p-3 text-xs resize-none"
+                placeholder={
+                  nextStatus === 'Cancelled'
+                    ? 'Enter reason for cancellation (e.g. Customer requested cancellation before dispatch)...'
+                    : 'Optional note for customer tracking timeline & admin log...'
+                }
+                className={cn(
+                  'w-full rounded-xl border p-3 text-xs resize-none',
+                  nextStatus === 'Cancelled' ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'
+                )}
               />
             </div>
 

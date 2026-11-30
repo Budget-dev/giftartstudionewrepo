@@ -826,20 +826,25 @@ service cloud.firestore {
              status in [
                'Assigned', 'Ready for Dispatch', 'Picked Up', 'In Transit',
                'Out for Delivery', 'Delivered', 'Delivery Attempt Failed',
-               'Returned to Sender'
+               'Returned to Sender', 'Cancelled'
              ];
     }
 
     function isValidShippingTransition(prevStatus, nextStatus) {
-      return (prevStatus == nextStatus && isValidShippingStatus(nextStatus)) ||
-             (prevStatus == 'Assigned' && nextStatus in ['Assigned', 'Ready for Dispatch', 'Picked Up']) ||
-             (prevStatus == 'Ready for Dispatch' && nextStatus in ['Ready for Dispatch', 'Picked Up', 'In Transit']) ||
-             (prevStatus == 'Picked Up' && nextStatus in ['Picked Up', 'In Transit', 'Out for Delivery', 'Delivery Attempt Failed']) ||
-             (prevStatus == 'In Transit' && nextStatus in ['In Transit', 'Out for Delivery', 'Delivery Attempt Failed', 'Returned to Sender']) ||
-             (prevStatus == 'Out for Delivery' && nextStatus in ['Out for Delivery', 'Delivered', 'Delivery Attempt Failed', 'Returned to Sender']) ||
-             (prevStatus == 'Delivery Attempt Failed' && nextStatus in ['Delivery Attempt Failed', 'Out for Delivery', 'In Transit', 'Returned to Sender']) ||
-             (prevStatus == 'Delivered' && nextStatus == 'Delivered') ||
-             (prevStatus == 'Returned to Sender' && nextStatus == 'Returned to Sender');
+      return isValidShippingStatus(nextStatus) &&
+             (
+               (
+                 !('shippingStatus' in resource.data) ||
+                 prevStatus in [
+                   'Assigned', 'Ready for Dispatch', 'Picked Up',
+                   'In Transit', 'Out for Delivery', 'Delivery Attempt Failed'
+                 ]
+               ) ||
+               (
+                 prevStatus in ['Delivered', 'Returned to Sender', 'Cancelled'] &&
+                 nextStatus == prevStatus
+               )
+             );
     }
 
     // Shipping Tracking Events Creation Validator
@@ -876,7 +881,7 @@ service cloud.firestore {
     // Shipping Staff Order Update Validator:
     // Strictly scopes active shipping staff to their assigned orders or claiming unassigned orders
     // to their own UID, shipping-only fields, valid shipping status transitions, and safe order
-    // status progression ('Shipped'/'Delivered').
+    // status progression ('Shipped'/'Delivered'/'Cancelled').
     function isValidShippingOrderUpdate() {
       let prevStatus = ('shippingStatus' in resource.data && resource.data.shippingStatus is string && resource.data.shippingStatus.size() > 0)
         ? resource.data.shippingStatus
@@ -914,7 +919,8 @@ service cloud.firestore {
                  ('status' in request.resource.data) &&
                  (
                    (request.resource.data.status == 'Shipped' && request.resource.data.shippingStatus in ['Picked Up', 'In Transit', 'Out for Delivery']) ||
-                   (request.resource.data.status == 'Delivered' && request.resource.data.shippingStatus == 'Delivered')
+                   (request.resource.data.status == 'Delivered' && request.resource.data.shippingStatus == 'Delivered') ||
+                   (request.resource.data.status == 'Cancelled' && request.resource.data.shippingStatus == 'Cancelled')
                  )
                )
              ) &&

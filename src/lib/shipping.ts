@@ -9,19 +9,33 @@ export const SHIPPING_STATUSES = [
   'Delivered',
   'Delivery Attempt Failed',
   'Returned to Sender',
+  'Cancelled',
 ] as const;
 
 export type ShippingStatus = (typeof SHIPPING_STATUSES)[number];
 
+const NON_TERMINAL_TARGETS: ShippingStatus[] = [
+  'Assigned',
+  'Ready for Dispatch',
+  'Picked Up',
+  'In Transit',
+  'Out for Delivery',
+  'Delivered',
+  'Delivery Attempt Failed',
+  'Returned to Sender',
+  'Cancelled',
+];
+
 export const ALLOWED_SHIPPING_TRANSITIONS: Record<ShippingStatus, ShippingStatus[]> = {
-  Assigned: ['Assigned', 'Ready for Dispatch', 'Picked Up'],
-  'Ready for Dispatch': ['Ready for Dispatch', 'Picked Up', 'In Transit'],
-  'Picked Up': ['Picked Up', 'In Transit', 'Out for Delivery', 'Delivery Attempt Failed'],
-  'In Transit': ['In Transit', 'Out for Delivery', 'Delivery Attempt Failed', 'Returned to Sender'],
-  'Out for Delivery': ['Out for Delivery', 'Delivered', 'Delivery Attempt Failed', 'Returned to Sender'],
-  'Delivery Attempt Failed': ['Delivery Attempt Failed', 'Out for Delivery', 'In Transit', 'Returned to Sender'],
+  Assigned: NON_TERMINAL_TARGETS,
+  'Ready for Dispatch': NON_TERMINAL_TARGETS,
+  'Picked Up': NON_TERMINAL_TARGETS,
+  'In Transit': NON_TERMINAL_TARGETS,
+  'Out for Delivery': NON_TERMINAL_TARGETS,
+  'Delivery Attempt Failed': NON_TERMINAL_TARGETS,
   Delivered: ['Delivered'],
   'Returned to Sender': ['Returned to Sender'],
+  Cancelled: ['Cancelled'],
 };
 
 export const SHIPPING_TERMS_VERSION = '1.0';
@@ -92,7 +106,7 @@ export function getAllowedNextStatuses(current?: string): ShippingStatus[] {
 
 export function mapShippingStatusToOrderUpdates(nextStatus: ShippingStatus): {
   trackingStatus: string;
-  status?: 'Shipped' | 'Delivered';
+  status?: 'Shipped' | 'Delivered' | 'Cancelled';
 } {
   switch (nextStatus) {
     case 'Assigned':
@@ -111,6 +125,8 @@ export function mapShippingStatusToOrderUpdates(nextStatus: ShippingStatus): {
       return { trackingStatus: 'Delivery Attempt Failed' };
     case 'Returned to Sender':
       return { trackingStatus: 'Returned to Sender' };
+    case 'Cancelled':
+      return { trackingStatus: 'Cancelled', status: 'Cancelled' };
   }
 }
 

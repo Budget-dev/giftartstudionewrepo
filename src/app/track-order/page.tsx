@@ -317,6 +317,17 @@ function TrackOrderContent() {
             </div>
           </div>
 
+          {/* Cancelled Notice */}
+          {(order.shippingStatus === 'Cancelled' || order.status === 'Cancelled') && (
+            <div className="bg-rose-50 border border-rose-200 rounded-3xl p-5 flex items-start gap-3 text-rose-900">
+              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+              <div className="text-xs space-y-1">
+                <p className="font-black text-sm">This order has been cancelled</p>
+                {order.shippingNotes && <p className="text-rose-700">{order.shippingNotes}</p>}
+              </div>
+            </div>
+          )}
+
           {/* Verified Courier & Shipment Timeline */}
           {(order.trackingNumber || order.courierPartner || order.carrier || trackingEvents.length > 0) && (
             <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
