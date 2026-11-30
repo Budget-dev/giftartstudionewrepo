@@ -1,29 +1,15 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  User,
-  Lock,
-  Smartphone,
-  ArrowRight,
-  Loader2,
-  Eye,
-  EyeOff,
-  Mail,
-  Edit3,
-  CheckCircle2,
-} from 'lucide-react';
+import { motion } from 'framer-motion';
+import { User, Lock, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react';
 import { useAuth, useFirestore } from '@/firebase';
 import {
   signInWithEmailAndPassword,
   signInWithPopup,
   GoogleAuthProvider,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
-  ConfirmationResult,
   sendPasswordResetEmail,
 } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -40,105 +26,17 @@ import {
 
 const ADMIN_EMAIL = 'rohanswakkargiftartstudio@gmail.com';
 
-declare global {
-  interface Window {
-    recaptchaVerifier?: RecaptchaVerifier;
-    confirmationResult?: ConfirmationResult;
-  }
-}
-
 export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
   const db = useFirestore();
   const { toast } = useToast();
 
-  // Default to Email/Password matching the dreamy card UI, with seamless switch to Mobile OTP
-  const [tab, setTab] = useState<'email' | 'mobile'>('email');
-  const [otpView, setOtpView] = useState<'phone' | 'verify'>('phone');
-
-  // Phone states
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [otp, setOtp] = useState(['', '', '', '', '', '']);
-  const [timer, setTimer] = useState(60);
-  const [canResend, setCanResend] = useState(false);
-  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
-
-  // Email states
+  // Direct Email & Password state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-
-  // General state
   const [loading, setLoading] = useState(false);
-  const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
-
-  // Countdown timer for OTP resend
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (tab === 'mobile' && otpView === 'verify' && timer > 0) {
-      interval = setInterval(() => {
-        setTimer((prev) => {
-          if (prev <= 1) {
-            setCanResend(true);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [tab, otpView, timer]);
-
-  // Clean up recaptcha verifier on unmount
-  useEffect(() => {
-    return () => {
-      if (window.recaptchaVerifier) {
-        try {
-          window.recaptchaVerifier.clear();
-          window.recaptchaVerifier = undefined;
-        } catch {
-          // ignore cleanup errors
-        }
-      }
-    };
-  }, []);
-
-  const getOrCreateRecaptcha = async () => {
-    if (!auth) return null;
-    const container = document.getElementById('recaptcha-container');
-    if (!container) return null;
-
-    if (window.recaptchaVerifier) {
-      try {
-        window.recaptchaVerifier.clear();
-      } catch {
-        // ignore clear error
-      }
-      window.recaptchaVerifier = undefined;
-    }
-    container.innerHTML = '';
-
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, container, {
-      size: 'invisible',
-      callback: () => {},
-      'expired-callback': () => {
-        toast({
-          variant: 'destructive',
-          title: 'Verification Expired',
-          description: 'Security check expired. Please tap Send OTP again.',
-        });
-      },
-    });
-
-    try {
-      await window.recaptchaVerifier.render();
-    } catch (e) {
-      console.warn('Recaptcha render note:', e);
-    }
-
-    return window.recaptchaVerifier;
-  };
 
   // Google Sign-In
   const handleGoogleLogin = async () => {
@@ -152,8 +50,8 @@ export default function LoginPage() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
+      const isAdmin = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
       if (db && user) {
-        const role = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'admin' : 'user';
         await setDoc(
           doc(db, 'users', user.uid),
           {
@@ -161,7 +59,7 @@ export default function LoginPage() {
             displayName: user.displayName || 'Customer',
             email: user.email || '',
             photoURL: user.photoURL || '',
-            role,
+            role: isAdmin ? 'admin' : 'user',
             lastLogin: serverTimestamp(),
           },
           { merge: true }
@@ -169,8 +67,7 @@ export default function LoginPage() {
       }
 
       toast({ title: 'Welcome Back! ✨', description: 'Signed in successfully.' });
-      const role = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'admin' : 'user';
-      router.push(role === 'admin' ? '/admin/dashboard' : '/');
+      router.push(isAdmin ? '/admin/dashboard' : '/');
     } catch (error: any) {
       console.error('Google login error:', error);
       if (error.code !== 'auth/popup-closed-by-user') {
@@ -181,190 +78,17 @@ export default function LoginPage() {
     }
   };
 
-  // Send Mobile OTP via Firebase
-  const handleSendOtp = async (e?: React.FormEvent, overridePhone?: string) => {
-    if (e) e.preventDefault();
-    if (!auth) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Firebase is initializing. Please wait.' });
-      return;
-    }
-
-    const raw = (overridePhone ?? phoneNumber).trim().replace(/\D/g, '');
-    if (raw.length < 10) {
-      toast({
-        variant: 'destructive',
-        title: 'Invalid Mobile Number',
-        description: 'Please enter a valid 10-digit mobile number.',
-      });
-      return;
-    }
-
-    const formatted = `+91${raw.slice(-10)}`;
-    setLoading(true);
-
-    try {
-      const appVerifier = await getOrCreateRecaptcha();
-      if (!appVerifier) throw new Error('Could not setup security verification container.');
-
-      const confirmation = await signInWithPhoneNumber(auth, formatted, appVerifier);
-      window.confirmationResult = confirmation;
-      setConfirmationResult(confirmation);
-      setOtpView('verify');
-      setTimer(60);
-      setCanResend(false);
-      setOtp(['', '', '', '', '', '']);
-
-      toast({
-        title: 'OTP Sent! 📩',
-        description: `6-digit verification code sent to ${formatted}.`,
-      });
-
-      setTimeout(() => {
-        otpInputRefs.current[0]?.focus();
-      }, 200);
-    } catch (err: any) {
-      console.error('Phone auth error:', err);
-      let msg = err.message || 'Could not send verification code.';
-      if (err.code === 'auth/unauthorized-domain') {
-        const domain = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-        msg = `Domain '${domain}' is not authorized in Firebase Console.`;
-      } else if (err.code === 'auth/operation-not-allowed') {
-        msg = 'Phone authentication or India (+91) SMS region is not enabled in Firebase Authentication settings.';
-      } else if (err.code === 'auth/captcha-check-failed') {
-        msg = 'reCAPTCHA check failed. Please refresh and try again.';
-      } else if (err.code === 'auth/invalid-phone-number') {
-        msg = 'Please enter a valid 10-digit Indian mobile number.';
-      } else if (err.code === 'auth/too-many-requests') {
-        msg = 'Too many attempts from this device. Try again later or use Google Sign-In.';
-      } else if (err.code === 'auth/billing-not-enabled' || err.code === 'auth/quota-exceeded') {
-        msg = 'SMS service quota reached. Please use Google Sign-In or Email & Password.';
-      } else if (err.code === 'auth/invalid-app-credential') {
-        msg = 'App verification credential error. Ensure reCAPTCHA & authorized domains are configured.';
-      }
-      toast({
-        variant: 'destructive',
-        title: `SMS Delivery Failed (${err.code || 'Error'})`,
-        description: msg,
-        duration: 8000,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleOtpChange = (index: number, val: string) => {
-    if (val.length > 1) {
-      const digits = val.replace(/\D/g, '').slice(0, 6).split('');
-      const newOtp = [...otp];
-      digits.forEach((d, i) => {
-        if (i < 6) newOtp[i] = d;
-      });
-      setOtp(newOtp);
-      otpInputRefs.current[Math.min(digits.length, 5)]?.focus();
-      return;
-    }
-
-    const newOtp = [...otp];
-    newOtp[index] = val.replace(/\D/g, '');
-    setOtp(newOtp);
-
-    if (val && index < 5) {
-      otpInputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !otp[index] && index > 0) {
-      otpInputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const entered = otp.join('').trim();
-    if (entered.length < 6) {
-      toast({
-        variant: 'destructive',
-        title: 'Incomplete OTP',
-        description: 'Please enter all 6 digits of the verification code.',
-      });
-      return;
-    }
-
-    const verifier = confirmationResult || window.confirmationResult;
-    if (!verifier) {
-      toast({
-        variant: 'destructive',
-        title: 'Session Expired',
-        description: 'Verification session expired. Please request a new OTP.',
-      });
-      setOtpView('phone');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const cred = await verifier.confirm(entered);
-      const user = cred.user;
-
-      if (db && user) {
-        const role = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'admin' : 'user';
-        await setDoc(
-          doc(db, 'users', user.uid),
-          {
-            uid: user.uid,
-            phoneNumber: user.phoneNumber || `+91${phoneNumber.slice(-10)}`,
-            role,
-            lastLogin: serverTimestamp(),
-          },
-          { merge: true }
-        );
-      }
-
-      toast({
-        title: 'Welcome Back! 🎉',
-        description: 'Successfully verified mobile number.',
-      });
-
-      router.push('/');
-    } catch (err: any) {
-      console.error('OTP verify error:', err);
-      let msg = err.message || 'Verification failed.';
-      if (err.code === 'auth/invalid-verification-code') {
-        msg = 'Incorrect 6-digit OTP. Please recheck your SMS.';
-      } else if (err.code === 'auth/code-expired') {
-        msg = 'This code has expired. Please tap Resend OTP.';
-      }
-      toast({
-        variant: 'destructive',
-        title: 'Verification Failed',
-        description: msg,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Email & Password Sign In (also smartly forwards 10-digit phone input to OTP if password left empty)
+  // Direct Email & Password Sign In
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth) return;
 
     const identifier = email.trim();
-    const digitsOnly = identifier.replace(/\D/g, '');
-    if (!identifier.includes('@') && digitsOnly.length === 10 && !password) {
-      setPhoneNumber(digitsOnly);
-      setTab('mobile');
-      setOtpView('phone');
-      await handleSendOtp(undefined, digitsOnly);
-      return;
-    }
-
-    if (!identifier || !password) {
+    if (!identifier || !identifier.includes('@') || !password) {
       toast({
         variant: 'destructive',
-        title: 'Missing Fields',
-        description: 'Please enter both your email address and password.',
+        title: 'Valid Email & Password Required',
+        description: 'Please enter a valid email address and your password.',
       });
       return;
     }
@@ -373,7 +97,7 @@ export default function LoginPage() {
     try {
       const userCred = await signInWithEmailAndPassword(auth, identifier, password);
       const user = userCred.user;
-      const role = identifier.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'admin' : 'user';
+      const isAdmin = identifier.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
       if (db && user) {
         await setDoc(
@@ -381,7 +105,7 @@ export default function LoginPage() {
           {
             uid: user.uid,
             email: user.email || identifier,
-            role,
+            role: isAdmin ? 'admin' : 'user',
             lastLogin: serverTimestamp(),
           },
           { merge: true }
@@ -393,7 +117,7 @@ export default function LoginPage() {
         description: `Welcome back, ${user.displayName || user.email}!`,
       });
 
-      router.push(role === 'admin' ? '/admin/dashboard' : '/');
+      router.push(isAdmin ? '/admin/dashboard' : '/');
     } catch (err: any) {
       console.error('Email login error:', err);
       let msg = err.message || 'Failed to sign in.';
@@ -444,9 +168,6 @@ export default function LoginPage() {
       className="relative min-h-[100dvh] -mb-20 lg:mb-0 w-full overflow-x-hidden overflow-y-auto flex flex-col items-center justify-center bg-[#cfe8fb] px-4 py-5 sm:py-8"
       style={{ fontFamily: "'Nunito', sans-serif" }}
     >
-      {/* Invisible Firebase reCAPTCHA container */}
-      <div id="recaptcha-container" />
-
       {/* Full-bleed Gemini 3D Pastel Sky & Gift Corners Background */}
       <div className="fixed inset-0 pointer-events-none select-none overflow-hidden">
         <img
@@ -454,7 +175,6 @@ export default function LoginPage() {
           alt=""
           className="w-full h-full object-cover object-bottom"
         />
-        {/* Gentle ambient sun-glow behind header/character */}
         <div
           className="absolute inset-0"
           style={{
@@ -464,7 +184,7 @@ export default function LoginPage() {
         />
       </div>
 
-      {/* Main Centered Showcase Column (matches mobile proportion gracefully on all screens) */}
+      {/* Main Centered Showcase Column */}
       <div className="relative z-10 w-full max-w-[385px] sm:max-w-[405px] mx-auto flex flex-col items-center">
         {/* Top Brand Lockup */}
         <AuthBrandHeader />
@@ -490,11 +210,7 @@ export default function LoginPage() {
           </div>
 
           <p className="mt-0.5 flex items-center justify-center gap-1.5 text-[13.5px] sm:text-[14.5px] font-bold text-[#542ca6]">
-            <span>
-              {tab === 'mobile' && otpView === 'verify'
-                ? 'Enter the 6-digit code sent to your phone'
-                : 'Login to continue your journey'}
-            </span>
+            <span>Login to continue your journey</span>
             <HandDrawnHeart size={17} />
           </p>
         </motion.div>
@@ -607,7 +323,7 @@ export default function LoginPage() {
           initial={{ opacity: 0, y: 22 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.48, delay: 0.18, ease: 'easeOut' }}
-          className="relative z-20 w-full rounded-[32px] border-2 border-[#cbb4fa]/90 bg-gradient-to-b from-[#fcfaff]/95 via-[#f7f1ff]/95 to-[#f1e7ff]/96 px-5 pt-7 pb-5 sm:px-6 sm:pt-8 sm:pb-6 shadow-[0_22px_50px_-14px_rgba(91,33,182,0.3),inset_0_2px_8px_rgba(255,255,255,0.95)] backdrop-blur-md"
+          className="relative z-20 w-full rounded-[32px] border-2 border-[#cbb4fa]/90 bg-gradient-to-b from-[#fcfaff]/96 via-[#f7f1ff]/96 to-[#f1e7ff]/97 px-5 pt-7 pb-5 sm:px-6 sm:pt-8 sm:pb-6 shadow-[0_22px_50px_-14px_rgba(91,33,182,0.3),inset_0_2px_8px_rgba(255,255,255,0.95)] backdrop-blur-md"
         >
           {/* Animated 3D Satin Purple Bow on Top-Left Corner of Card */}
           <motion.img
@@ -623,249 +339,83 @@ export default function LoginPage() {
           <StarSticker size={20} className="absolute -right-7 top-16 pointer-events-none" delay={0.6} />
           <RibbonSwirl color="purple" className="absolute -right-6 bottom-24 scale-75 pointer-events-none" delay={0.3} />
 
-          <AnimatePresence mode="wait">
-            {tab === 'email' ? (
-              <motion.form
-                key="email-form"
-                initial={{ opacity: 0, x: -12 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 12 }}
-                transition={{ duration: 0.2 }}
-                onSubmit={handleEmailLogin}
-                className="space-y-3"
+          <form onSubmit={handleEmailLogin} className="space-y-3">
+            {/* Email Pill Input */}
+            <div className="flex items-center h-[50px] sm:h-[52px] rounded-full bg-white/95 border-[1.5px] border-[#ded2fb] pl-1.5 pr-4 shadow-[inset_0_2px_5px_rgba(124,58,237,0.06),0_3px_8px_rgba(139,92,246,0.08)] focus-within:border-[#8b5cf6] focus-within:ring-2 focus-within:ring-[#8b5cf6]/25 transition-all">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-b from-[#a77cff] to-[#7c3aed] shadow-[0_3px_8px_rgba(124,58,237,0.34),inset_0_1.5px_2px_rgba(255,255,255,0.45)] flex items-center justify-center text-white shrink-0">
+                <User className="w-[18px] h-[18px]" strokeWidth={2.2} />
+              </div>
+              <input
+                id="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email Address"
+                className="w-full bg-transparent px-3 text-[14.5px] font-semibold text-[#2d1a5a] placeholder:text-[#8671ab] placeholder:font-semibold outline-none"
+                required
+              />
+            </div>
+
+            {/* Password Pill Input */}
+            <div className="flex items-center h-[50px] sm:h-[52px] rounded-full bg-white/95 border-[1.5px] border-[#ded2fb] pl-1.5 pr-3 shadow-[inset_0_2px_5px_rgba(124,58,237,0.06),0_3px_8px_rgba(139,92,246,0.08)] focus-within:border-[#8b5cf6] focus-within:ring-2 focus-within:ring-[#8b5cf6]/25 transition-all">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-b from-[#a77cff] to-[#7c3aed] shadow-[0_3px_8px_rgba(124,58,237,0.34),inset_0_1.5px_2px_rgba(255,255,255,0.45)] flex items-center justify-center text-white shrink-0">
+                <Lock className="w-[17px] h-[17px]" strokeWidth={2.2} />
+              </div>
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className="w-full bg-transparent px-3 text-[14.5px] font-semibold text-[#2d1a5a] placeholder:text-[#8671ab] placeholder:font-semibold outline-none"
+                required
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword(!showPassword)}
+                className="p-1.5 text-[#7d62b2] hover:text-[#5b21b6] transition-colors shrink-0"
               >
-                {/* Email Pill Input */}
-                <div className="flex items-center h-[50px] sm:h-[52px] rounded-full bg-white/95 border-[1.5px] border-[#ded2fb] pl-1.5 pr-4 shadow-[inset_0_2px_5px_rgba(124,58,237,0.06),0_3px_8px_rgba(139,92,246,0.08)] focus-within:border-[#8b5cf6] focus-within:ring-2 focus-within:ring-[#8b5cf6]/25 transition-all">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-b from-[#a77cff] to-[#7c3aed] shadow-[0_3px_8px_rgba(124,58,237,0.34),inset_0_1.5px_2px_rgba(255,255,255,0.45)] flex items-center justify-center text-white shrink-0">
-                    <User className="w-[18px] h-[18px]" strokeWidth={2.2} />
-                  </div>
-                  <input
-                    id="email"
-                    type="text"
-                    inputMode="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Email or Mobile Number"
-                    className="w-full bg-transparent px-3 text-[14.5px] font-semibold text-[#2d1a5a] placeholder:text-[#8671ab] placeholder:font-semibold outline-none"
-                    required
-                  />
-                </div>
+                {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
+              </button>
+            </div>
 
-                {/* Password Pill Input */}
-                <div className="flex items-center h-[50px] sm:h-[52px] rounded-full bg-white/95 border-[1.5px] border-[#ded2fb] pl-1.5 pr-3 shadow-[inset_0_2px_5px_rgba(124,58,237,0.06),0_3px_8px_rgba(139,92,246,0.08)] focus-within:border-[#8b5cf6] focus-within:ring-2 focus-within:ring-[#8b5cf6]/25 transition-all">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-b from-[#a77cff] to-[#7c3aed] shadow-[0_3px_8px_rgba(124,58,237,0.34),inset_0_1.5px_2px_rgba(255,255,255,0.45)] flex items-center justify-center text-white shrink-0">
-                    <Lock className="w-[17px] h-[17px]" strokeWidth={2.2} />
-                  </div>
-                  <input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password"
-                    className="w-full bg-transparent px-3 text-[14.5px] font-semibold text-[#2d1a5a] placeholder:text-[#8671ab] placeholder:font-semibold outline-none"
-                  />
-                  <button
-                    type="button"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="p-1.5 text-[#7d62b2] hover:text-[#5b21b6] transition-colors shrink-0"
-                  >
-                    {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
-                  </button>
-                </div>
-
-                {/* Right-aligned Forgot Password */}
-                <div className="flex justify-end pt-0.5 pr-1">
-                  <button
-                    type="button"
-                    onClick={handleForgotPassword}
-                    className="text-[12.5px] font-bold text-[#7145d6] hover:text-[#5220bc] hover:underline transition-colors"
-                  >
-                    Forgot Password?
-                  </button>
-                </div>
-
-                {/* Tactile Purple Gradient Login CTA Button */}
-                <motion.button
-                  type="submit"
-                  disabled={loading}
-                  whileTap={{ scale: 0.98 }}
-                  className="relative w-full h-[50px] sm:h-[52px] rounded-full bg-gradient-to-r from-[#8f5cf6] via-[#7c3aed] to-[#6c28d9] text-white font-bold shadow-[0_10px_22px_-6px_rgba(108,40,217,0.55),inset_0_1.5px_2px_rgba(255,255,255,0.45)] hover:brightness-105 disabled:opacity-70 transition-all flex items-center justify-center cursor-pointer"
-                >
-                  <span
-                    className="text-[19px] sm:text-[20px] font-extrabold tracking-wide"
-                    style={{ fontFamily: "'Baloo 2', cursive, sans-serif" }}
-                  >
-                    {loading ? 'Logging in...' : 'Login'}
-                  </span>
-                  <span className="absolute right-2.5 w-8 h-8 rounded-full bg-white text-[#7636e6] flex items-center justify-center shadow-sm">
-                    {loading ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <ArrowRight className="w-4 h-4" strokeWidth={2.6} />
-                    )}
-                  </span>
-                </motion.button>
-              </motion.form>
-            ) : otpView === 'phone' ? (
-              <motion.form
-                key="mobile-phone-form"
-                initial={{ opacity: 0, x: 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -12 }}
-                transition={{ duration: 0.2 }}
-                onSubmit={(e) => handleSendOtp(e)}
-                className="space-y-3"
+            {/* Right-aligned Forgot Password */}
+            <div className="flex justify-end pt-0.5 pr-1">
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                className="text-[12.5px] font-bold text-[#7145d6] hover:text-[#5220bc] hover:underline transition-colors"
               >
-                {/* Mobile Number Pill Input */}
-                <div className="flex items-center h-[52px] rounded-full bg-white/95 border-[1.5px] border-[#ded2fb] pl-1.5 pr-4 shadow-[inset_0_2px_5px_rgba(124,58,237,0.06),0_3px_8px_rgba(139,92,246,0.08)] focus-within:border-[#8b5cf6] focus-within:ring-2 focus-within:ring-[#8b5cf6]/25 transition-all">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-b from-[#a77cff] to-[#7c3aed] shadow-[0_3px_8px_rgba(124,58,237,0.34),inset_0_1.5px_2px_rgba(255,255,255,0.45)] flex items-center justify-center text-white shrink-0">
-                    <Smartphone className="w-[18px] h-[18px]" strokeWidth={2.2} />
-                  </div>
-                  <span className="pl-3 pr-2 text-[14px] font-extrabold text-[#5b21b6] border-r border-[#e4dafc]">
-                    +91
-                  </span>
-                  <input
-                    id="phone"
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
-                    placeholder="Enter 10-digit mobile"
-                    className="w-full bg-transparent px-3 text-[14.5px] font-semibold text-[#2d1a5a] placeholder:text-[#8671ab] outline-none"
-                    required
-                    autoFocus
-                  />
-                </div>
+                Forgot Password?
+              </button>
+            </div>
 
-                <div className="flex items-center justify-between px-1 text-[12px]">
-                  <span className="text-[#6c5799] font-medium">We&apos;ll send a 6-digit SMS code</span>
-                  <button
-                    type="button"
-                    onClick={() => setTab('email')}
-                    className="font-bold text-[#7145d6] hover:text-[#5220bc] hover:underline"
-                  >
-                    Use Email Instead
-                  </button>
-                </div>
-
-                <motion.button
-                  type="submit"
-                  disabled={loading || phoneNumber.length < 10}
-                  whileTap={{ scale: 0.98 }}
-                  className="relative w-full h-[52px] rounded-full bg-gradient-to-r from-[#8f5cf6] via-[#7c3aed] to-[#6c28d9] text-white font-bold shadow-[0_10px_22px_-6px_rgba(108,40,217,0.55),inset_0_1.5px_2px_rgba(255,255,255,0.45)] hover:brightness-105 disabled:opacity-65 transition-all flex items-center justify-center cursor-pointer"
-                >
-                  <span
-                    className="text-[19px] font-extrabold tracking-wide"
-                    style={{ fontFamily: "'Baloo 2', cursive, sans-serif" }}
-                  >
-                    {loading ? 'Sending OTP...' : 'Send OTP'}
-                  </span>
-                  <span className="absolute right-2.5 w-8 h-8 rounded-full bg-white text-[#7636e6] flex items-center justify-center shadow-sm">
-                    {loading ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <ArrowRight className="w-4 h-4" strokeWidth={2.6} />
-                    )}
-                  </span>
-                </motion.button>
-              </motion.form>
-            ) : (
-              <motion.form
-                key="mobile-verify-form"
-                initial={{ opacity: 0, x: 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -12 }}
-                transition={{ duration: 0.2 }}
-                onSubmit={handleVerifyOtp}
-                className="space-y-3.5"
+            {/* Tactile Purple Gradient Login CTA Button */}
+            <motion.button
+              type="submit"
+              disabled={loading}
+              whileTap={{ scale: 0.98 }}
+              className="relative w-full h-[50px] sm:h-[52px] rounded-full bg-gradient-to-r from-[#8f5cf6] via-[#7c3aed] to-[#6c28d9] text-white font-bold shadow-[0_10px_22px_-6px_rgba(108,40,217,0.55),inset_0_1.5px_2px_rgba(255,255,255,0.45)] hover:brightness-105 disabled:opacity-70 transition-all flex items-center justify-center cursor-pointer"
+            >
+              <span
+                className="text-[19px] sm:text-[20px] font-extrabold tracking-wide"
+                style={{ fontFamily: "'Baloo 2', cursive, sans-serif" }}
               >
-                <div className="flex items-center justify-center gap-2 text-[13px] font-bold text-[#3f2675]">
-                  <span>+91 {phoneNumber.slice(-10)}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpView('phone');
-                      setOtp(['', '', '', '', '', '']);
-                    }}
-                    className="inline-flex items-center gap-1 text-[#7145d6] hover:underline"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" /> Edit
-                  </button>
-                </div>
-
-                {/* 6 Digit OTP Boxes */}
-                <div className="flex justify-between gap-1.5 max-w-[300px] mx-auto">
-                  {otp.map((digit, idx) => (
-                    <input
-                      key={idx}
-                      ref={(el) => {
-                        otpInputRefs.current[idx] = el;
-                      }}
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={1}
-                      value={digit}
-                      onChange={(e) => handleOtpChange(idx, e.target.value)}
-                      onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                      className="w-10 h-11 sm:w-11 sm:h-12 text-center text-[18px] font-extrabold rounded-2xl border-2 border-[#ded2fb] bg-white text-[#2d1a5a] focus:border-[#7c3aed] focus:ring-2 focus:ring-[#8b5cf6]/25 outline-none transition-all shadow-sm"
-                    />
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between px-1 text-[12px]">
-                  {canResend ? (
-                    <button
-                      type="button"
-                      onClick={() => handleSendOtp()}
-                      disabled={loading}
-                      className="font-bold text-[#7145d6] underline"
-                    >
-                      Resend OTP via SMS
-                    </button>
-                  ) : (
-                    <span className="text-[#6c5799] font-semibold">
-                      Resend in <span className="font-extrabold text-[#7145d6]">{timer}s</span>
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTab('email');
-                      setOtpView('phone');
-                    }}
-                    className="font-bold text-[#7145d6] hover:underline"
-                  >
-                    Email Login
-                  </button>
-                </div>
-
-                <motion.button
-                  type="submit"
-                  disabled={loading || otp.join('').length < 6}
-                  whileTap={{ scale: 0.98 }}
-                  className="relative w-full h-[52px] rounded-full bg-gradient-to-r from-[#8f5cf6] via-[#7c3aed] to-[#6c28d9] text-white font-bold shadow-[0_10px_22px_-6px_rgba(108,40,217,0.55),inset_0_1.5px_2px_rgba(255,255,255,0.45)] hover:brightness-105 disabled:opacity-65 transition-all flex items-center justify-center cursor-pointer"
-                >
-                  <span
-                    className="text-[18px] font-extrabold tracking-wide"
-                    style={{ fontFamily: "'Baloo 2', cursive, sans-serif" }}
-                  >
-                    {loading ? 'Verifying...' : 'Verify & Login'}
-                  </span>
-                  <span className="absolute right-2.5 w-8 h-8 rounded-full bg-white text-[#7636e6] flex items-center justify-center shadow-sm">
-                    {loading ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="w-4 h-4" strokeWidth={2.5} />
-                    )}
-                  </span>
-                </motion.button>
-              </motion.form>
-            )}
-          </AnimatePresence>
+                {loading ? 'Logging in...' : 'Login'}
+              </span>
+              <span className="absolute right-2.5 w-8 h-8 rounded-full bg-white text-[#7636e6] flex items-center justify-center shadow-sm">
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ArrowRight className="w-4 h-4" strokeWidth={2.6} />
+                )}
+              </span>
+            </motion.button>
+          </form>
 
           {/* Divider */}
           <div className="relative my-4 flex items-center justify-center">
@@ -874,49 +424,19 @@ export default function LoginPage() {
             <div className="flex-1 h-[1.5px] bg-[#dcd0f7]" />
           </div>
 
-          {/* Action Circles: Google Sign-In & Phone OTP / Email Switch */}
-          <div className="flex items-center justify-center gap-5">
+          {/* Direct Google Sign-In Pill */}
+          <div className="flex items-center justify-center">
             <motion.button
               type="button"
               onClick={handleGoogleLogin}
               disabled={loading}
-              whileHover={{ scale: 1.07, y: -2 }}
-              whileTap={{ scale: 0.94 }}
+              whileHover={{ scale: 1.03, y: -1 }}
+              whileTap={{ scale: 0.96 }}
               aria-label="Continue with Google"
-              title="Continue with Google"
-              className="w-12 h-12 rounded-full bg-white border border-[#e7ddfc] shadow-[0_6px_14px_rgba(124,58,237,0.14)] flex items-center justify-center cursor-pointer"
+              className="h-11 px-6 rounded-full bg-white border border-[#e7ddfc] shadow-[0_6px_14px_rgba(124,58,237,0.14)] inline-flex items-center gap-2.5 text-[13.5px] font-bold text-[#3f2675] cursor-pointer"
             >
-              <GoogleColorIcon size={22} />
-            </motion.button>
-
-            <motion.button
-              type="button"
-              onClick={() => {
-                if (tab === 'email') {
-                  setTab('mobile');
-                  setOtpView('phone');
-                } else {
-                  setTab('email');
-                }
-              }}
-              disabled={loading}
-              whileHover={{ scale: 1.07, y: -2 }}
-              whileTap={{ scale: 0.94 }}
-              aria-label={tab === 'email' ? 'Continue with Mobile OTP' : 'Continue with Email'}
-              title={tab === 'email' ? 'Login with Mobile OTP' : 'Login with Email & Password'}
-              className="w-12 h-12 rounded-full bg-white border border-[#e7ddfc] shadow-[0_6px_14px_rgba(124,58,237,0.14)] flex items-center justify-center text-[#7c3aed] cursor-pointer"
-            >
-              {tab === 'email' ? (
-                <div className="flex flex-col items-center leading-none">
-                  <Smartphone className="w-[18px] h-[18px]" strokeWidth={2.3} />
-                  <span className="text-[8.5px] font-extrabold tracking-wider mt-0.5 text-[#5b21b6]">OTP</span>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center leading-none">
-                  <Mail className="w-[18px] h-[18px]" strokeWidth={2.3} />
-                  <span className="text-[8.5px] font-extrabold tracking-wider mt-0.5 text-[#5b21b6]">EMAIL</span>
-                </div>
-              )}
+              <GoogleColorIcon size={20} />
+              <span>Continue with Google</span>
             </motion.button>
           </div>
 

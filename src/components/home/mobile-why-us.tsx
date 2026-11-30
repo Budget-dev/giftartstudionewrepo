@@ -29,24 +29,24 @@ export function MobileWhyUs({ cms }: MobileWhyUsProps) {
   const features = cms?.cards?.length ? cms.cards : DEFAULT_FEATURES;
 
   return (
-    <section className="md:hidden px-4 py-8">
-      <div className="bg-[#F5FBFF] rounded-[24px] p-6 md:p-8 space-y-8 shadow-sm border border-sky-50">
+    <section className="md:hidden px-4 py-4">
+      <div className="bg-[#F5FBFF] rounded-[24px] p-5 space-y-4 shadow-sm border border-sky-50">
 
         {/* Header Area */}
-        <div className="text-center space-y-2">
-          <p className="text-[12px] font-bold text-sky-400 uppercase tracking-widest">
+        <div className="text-center space-y-1.5">
+          <p className="text-[11px] font-bold text-sky-400 uppercase tracking-widest">
             {cms?.subtitle || "Our Promise"}
           </p>
-          <h2 className="text-3xl font-black text-slate-800 tracking-tight leading-tight">
+          <h2 className="text-2xl font-black text-slate-800 tracking-tight leading-tight">
             {cms?.title || "Why Choose Us"}
           </h2>
-          <p className="text-sm text-slate-400 font-medium leading-relaxed max-w-[280px] mx-auto pt-2">
+          <p className="text-xs text-slate-400 font-medium leading-relaxed max-w-[280px] mx-auto pt-1">
             {cms?.description || "Gifts only with the spirit of love & care for little, Little Gifts has millions of satisfied customers & forums for our lasting assurances."}
           </p>
         </div>
 
         {/* Feature Rows */}
-        <div className="space-y-5">
+        <div className="space-y-3.5">
           {features.map((feat: any, i: number) => (
             <motion.div
               key={feat.title}

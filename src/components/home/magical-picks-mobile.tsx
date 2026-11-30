@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Play, Sparkles, ShoppingBag } from 'lucide-react';
+import { Sparkles, ShoppingBag } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
@@ -35,11 +35,11 @@ export function MagicalPicksMobile({ cms }: { cms?: any }) {
   }, [cmsDoc, cms]);
 
   return (
-    <section className="md:hidden py-12 bg-white overflow-hidden">
+    <section className="md:hidden py-6 bg-white overflow-hidden">
       <div className="container mx-auto px-4">
         {/* Header Section */}
-        <div className="text-center mb-10 space-y-2">
-          <h2 className="font-headline font-black text-3xl text-slate-800 tracking-tight">
+        <div className="text-center mb-5 space-y-1.5">
+          <h2 className="font-headline font-black text-2xl text-slate-800 tracking-tight">
             {cmsDoc?.title || "Magical"} <span className="text-sky-400">Reels</span>
           </h2>
           <p className="text-slate-400 font-medium text-xs max-w-[280px] mx-auto leading-relaxed">
@@ -51,6 +51,9 @@ export function MagicalPicksMobile({ cms }: { cms?: any }) {
         <div className="flex gap-2 w-full">
           {reels.slice(0, 4).map((reel: any, i: number) => {
             const videoSrc = reel.url || reel.videoUrl;
+            const thumbSrc = reel.thumbnailUrl
+              ? getOptimizedImageUrl(reel.thumbnailUrl, 360, 75)
+              : 'https://images.unsplash.com/photo-1512909006721-3d6018887383?w=500&auto=format&fit=crop&q=80';
             return (
               <motion.div
                 key={reel.id || i}
@@ -58,23 +61,19 @@ export function MagicalPicksMobile({ cms }: { cms?: any }) {
                 whileInView={{ opacity: 1, scale: 1 }}
                 transition={{ delay: i * 0.05 }}
                 viewport={{ once: true }}
-                className="relative flex-1 aspect-[9/16] rounded-[18px] overflow-hidden group cursor-pointer shadow-md bg-slate-50"
+                className="relative flex-1 aspect-[9/16] rounded-[18px] overflow-hidden group cursor-pointer shadow-md bg-gradient-to-br from-purple-100 to-sky-100"
                 onClick={() => videoSrc && setSelectedReel(reel)}
               >
-                {reel.thumbnailUrl ? (
-                  <Image
-                    src={getOptimizedImageUrl(reel.thumbnailUrl, 360, 75)}
-                    alt={reel.title}
-                    fill
-                    sizes="25vw"
-                    loading="lazy"
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="absolute inset-0 bg-slate-200 flex items-center justify-center">
-                    <Play className="h-4 w-4 text-white/50" />
-                  </div>
-                )}
+                <img
+                  src={thumbSrc}
+                  alt={reel.title}
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.src =
+                      'https://images.unsplash.com/photo-1512909006721-3d6018887383?w=500&auto=format&fit=crop&q=80';
+                  }}
+                  className="w-full h-full object-cover"
+                />
 
                 <div className="absolute top-2 left-2 w-5 h-5 bg-white/20 backdrop-blur-md rounded-full border border-white/30 flex items-center justify-center">
                   <Sparkles className="h-2.5 w-2.5 text-white fill-white" />

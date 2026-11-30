@@ -117,10 +117,10 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
   const currentBanner = collectionBanners[bannerIdx % collectionBanners.length] || collectionBanners[0];
 
   return (
-    <section className="md:hidden px-4 py-6">
-      <div className="bg-[#FFF0F7] rounded-[32px] p-5 shadow-sm overflow-hidden flex flex-col gap-5">
+    <section className="md:hidden px-4 py-4">
+      <div className="bg-[#FFF0F7] rounded-[24px] p-4 shadow-sm overflow-hidden flex flex-col gap-3.5">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-xl font-black text-[#FF6B95] tracking-tight uppercase">
+          <h2 className="text-lg font-black text-[#FF6B95] tracking-tight uppercase">
             {currentBanner?.title || cms?.title || "Best Sellers"}
           </h2>
           <Link href="/shop/new/best-sellers" className="text-[10px] font-black text-[#FF6B95] uppercase tracking-widest opacity-80">
@@ -129,8 +129,8 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
         </div>
 
         {loading ? (
-          <div className="relative pb-[120px] animate-pulse">
-            <div className="relative w-full aspect-[1.6/1] rounded-[24px] bg-gradient-to-br from-pink-200 to-amber-100" />
+          <div className="relative pb-[92px] animate-pulse">
+            <div className="relative w-full aspect-[16/10] rounded-[20px] bg-gradient-to-br from-pink-200 to-amber-100" />
             <div className="absolute bottom-0 left-0 right-0 z-20 px-2 grid grid-cols-3 gap-2">
               {[0, 1, 2].map((idx) => (
                 <div key={idx} className="bg-white rounded-[14px] overflow-hidden shadow-md space-y-2">
@@ -143,9 +143,9 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
             </div>
           </div>
         ) : products && products.length > 0 ? (
-          <div className="relative pb-[120px]">
-            {/* Auto-Rotating 9:16 Boys & Girls Mobile Banner */}
-            <div className="relative w-full aspect-[9/16] rounded-[24px] overflow-hidden shadow-inner bg-pink-100">
+          <div className="relative pb-[92px]">
+            {/* Auto-Rotating Compact 16:10 Boys & Girls Mobile Banner */}
+            <div className="relative w-full aspect-[16/10] rounded-[20px] overflow-hidden shadow-inner bg-pink-100">
               <AnimatePresence initial={false} mode="wait">
                 <motion.div
                   key={`mcol-${currentBanner.id || bannerIdx}`}
@@ -168,7 +168,7 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
                 overlay={(currentBanner as any).overlay}
                 fallbackLink={(currentBanner as any).linkUrl}
                 isMobile
-                className="z-10 pb-24"
+                className="z-10 pb-14"
               />
             </div>
 

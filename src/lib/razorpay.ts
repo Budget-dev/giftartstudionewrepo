@@ -1,7 +1,15 @@
 import crypto from 'crypto';
 
-export const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_U09TUzjJDbm5qH';
-export const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || 'x53ZfLfPOr86IIMWNFOLzTUy';
+export const RAZORPAY_KEY_ID =
+  process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '';
+
+function getRazorpayKeySecret(): string {
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!secret) {
+    throw new Error('Server configuration error: RAZORPAY_KEY_SECRET is missing.');
+  }
+  return secret;
+}
 
 export interface CreateOrderParams {
   amount: number; // in INR
@@ -16,7 +24,11 @@ export async function createRazorpayOrder({
   receipt,
   notes = {}
 }: CreateOrderParams) {
-  const auth = Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString('base64');
+  if (!RAZORPAY_KEY_ID) {
+    throw new Error('Server configuration error: RAZORPAY_KEY_ID is missing.');
+  }
+  const secret = getRazorpayKeySecret();
+  const auth = Buffer.from(`${RAZORPAY_KEY_ID}:${secret}`).toString('base64');
 
   const response = await fetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',
@@ -51,10 +63,12 @@ export function verifyRazorpaySignature({
   signature: string;
 }): boolean {
   if (!orderId || !paymentId || !signature) return false;
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!secret) return false;
 
   const text = `${orderId}|${paymentId}`;
   const generatedSignature = crypto
-    .createHmac('sha256', RAZORPAY_KEY_SECRET)
+    .createHmac('sha256', secret)
     .update(text)
     .digest('hex');
 

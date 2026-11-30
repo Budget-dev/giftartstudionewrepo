@@ -65,11 +65,11 @@ export function MobileNewArrivals({ cms }: MobileNewArrivalsProps) {
 
   return (
     <section className="md:hidden relative">
-      <div className="px-4 py-8">
-        <div className="bg-[#F8F2FF] rounded-[24px] p-6 shadow-sm overflow-hidden min-h-[300px]">
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 shrink-0">
+      <div className="px-4 py-4">
+        <div className="bg-[#F8F2FF] rounded-[24px] p-4 shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 shrink-0">
                  <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-sm">
                     <path 
                       d="M50 15 C60 15 65 25 65 35 C75 35 85 40 85 50 C85 60 75 65 65 65 C65 75 60 85 50 85 C40 85 35 75 35 65 C25 65 15 60 15 50 C15 40 25 35 35 35 C35 25 40 15 50 15 Z" 
@@ -78,11 +78,11 @@ export function MobileNewArrivals({ cms }: MobileNewArrivalsProps) {
                     <circle cx="50" cy="50" r="10" fill="#F59E0B" />
                  </svg>
               </div>
-              <h2 className="text-2xl font-bold text-[#7E22CE] tracking-tight">
+              <h2 className="text-xl font-bold text-[#7E22CE] tracking-tight">
                 {cms?.title || "New Arrivals"}
               </h2>
             </div>
-            <Link href="/shop/new/new-collection" className="text-xs font-black text-[#7E22CE] uppercase tracking-widest">
+            <Link href="/shop/new/new-collection" className="text-[11px] font-black text-[#7E22CE] uppercase tracking-widest">
               View All
             </Link>
           </div>
@@ -136,7 +136,7 @@ export function MobileNewArrivals({ cms }: MobileNewArrivalsProps) {
                 </div>
               </div>
 
-              <div className="flex justify-center gap-2 mt-8">
+              <div className="flex justify-center gap-2 mt-4">
                 {scrollSnaps.map((_, i) => (
                   <button
                     key={i}

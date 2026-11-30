@@ -49,7 +49,7 @@ export const DEFAULT_MAGICAL_REELS: MagicalReelItem[] = [
   {
     id: 'reel-4',
     title: "Personalized Travel Preview",
-    thumbnailUrl: "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?w=500&auto=format&fit=crop&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1512909006721-3d6018887383?w=500&auto=format&fit=crop&q=80",
     url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
     viewsLabel: "3.1K",
     active: true

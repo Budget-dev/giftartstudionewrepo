@@ -108,10 +108,10 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
   const currentBanner = seasonalBanners[bannerIdx % seasonalBanners.length] || seasonalBanners[0];
 
   return (
-    <section className="md:hidden py-10 bg-white overflow-hidden">
-      <div className="container mx-auto px-4 space-y-8">
-        {/* Auto-Rotating 9:16 Mobile Seasonal Banner */}
-        <div className="relative w-full aspect-[9/16] rounded-[20px] overflow-hidden shadow-lg bg-amber-50">
+    <section className="md:hidden py-5 bg-white overflow-hidden">
+      <div className="container mx-auto px-4 space-y-4">
+        {/* Auto-Rotating Compact 16:10 Mobile Seasonal Banner */}
+        <div className="relative w-full aspect-[16/10] rounded-[20px] overflow-hidden shadow-md bg-amber-50">
           <AnimatePresence initial={false} mode="wait">
             <motion.div
               key={`mseasonal-${currentBanner.id || bannerIdx}`}
@@ -139,13 +139,13 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
         </div>
 
         {/* Heading Area */}
-        <div className="flex items-end justify-between px-2">
+        <div className="flex items-end justify-between px-1">
           <div className="space-y-0">
-            <h2 className="text-[24px] font-black text-[#F57C00] leading-[1.15] tracking-tight">
+            <h2 className="text-[20px] font-black text-[#F57C00] leading-[1.15] tracking-tight">
               {currentBanner.title || cms?.title || "Seasonal & Festive Collection"}
             </h2>
           </div>
-          <Link href="/shop/new/festive" className="text-sm font-bold text-[#7E22CE] mb-1 shrink-0 ml-2">
+          <Link href="/shop/new/festive" className="text-xs font-bold text-[#7E22CE] mb-0.5 shrink-0 ml-2 uppercase tracking-wider">
             View All
           </Link>
         </div>

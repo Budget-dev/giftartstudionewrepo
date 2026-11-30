@@ -9,9 +9,10 @@ rules_version = '2';
 // Fields:
 //   - name: string (required) - Product title
 //   - price: number (required) - Price in INR
-//   - image: string (optional) - Main product image URL
+//   - image: string (optional) - Main product image URL or compressed data URI
 //   - category: string (optional) - Category identifier
 //   - subcategory: string (optional) - Subcategory identifier
+//   - isPublished: bool (optional) - Storefront visibility
 //
 // Collection: banners
 // Document ID: bannerId (auto-generated)
@@ -19,127 +20,146 @@ rules_version = '2';
 //   - title: string (optional) - Banner title/heading
 //   - subtitle: string (optional) - Banner description
 //   - imageUrl: string (required) - Banner media URL
-//   - link: string (optional) - Target redirect link
+//   - linkUrl: string (optional) - Target redirect link
 //   - active: bool (optional) - Visibility toggle
 //   - order: number (optional) - Display priority
-//   - createdAt: timestamp (optional)
+//   - createdAt, updatedAt: timestamp (optional)
 //
 // Collection: artists
 // Document ID: artistId (auto-generated or Auth UID)
 // Fields:
-//   - name: string (required) - Artist full name / studio name
-//   - email: string (required) - Artist contact email
-//   - bio: string (optional) - Bio / artistic background
-//   - portfolio: string (optional) - Portfolio URL / external links
-//   - avatar: string (optional) - Profile picture URL
-//   - status: string (optional) - Application status ('pending', 'approved', 'rejected')
-//   - userId: string (optional) - Auth UID if linked to user account
-//   - createdAt: timestamp (optional)
+//   - name: string (required, 1-100 chars) - Artist full name / studio name
+//   - email: string (required, 3-150 chars, valid email) - Artist contact email
+//   - phone: string (optional, <= 30 chars) - Contact phone
+//   - city: string (optional, <= 100 chars) - City & state
+//   - specialty: string (optional, <= 200 chars) - Mediums / specialty
+//   - bio: string (optional, <= 3000 chars) - Bio / artistic background
+//   - portfolio / portfolioUrl: string (optional, <= 500 chars) - Portfolio URL
+//   - instagramUrl: string (optional, <= 500 chars) - Instagram URL
+//   - avatar / avatarUrl: string (optional, <= 700000 chars) - Profile picture
+//   - sampleImages: list (optional, <= 10 items) - Sample artwork image URLs
+//   - password: string (optional, <= 128 chars) - Artist portal credential
+//   - status: string (optional) - 'pending', 'pending_approval', 'pending_review', 'submitted', 'approved', 'rejected'
+//   - approved: bool (optional, admin-only true) - Approval flag
+//   - verified: bool (optional, admin-only true) - Verification flag
+//   - rejectionReason: string (optional, admin-only, <= 500 chars)
+//   - totalArtworks: number (optional, admin-managed)
+//   - userId: string (optional, immutable, <= 128 chars) - Auth UID if linked
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
 //
 // Collection: artworks
 // Document ID: artworkId (auto-generated)
 // Fields:
-//   - title: string (required) - Artwork title
-//   - description: string (optional) - Medium, description, story
-//   - image: string (optional) - Artwork image URL
-//   - artistId: string (optional) - Artist ID / Auth UID
-//   - userId: string (optional) - Submitting artist Auth UID
-//   - status: string (required) - 'pending_review', 'approved', 'rejected', 'published'
-//   - finalPrice: number (optional) - Approved selling price set by super owner
-//   - isPublished: bool (optional) - Visibility in public gallery
-//   - createdAt: timestamp (optional)
+//   - title: string (required, 1-200 chars) - Artwork title
+//   - description: string (optional, <= 5000 chars) - Medium, description, story
+//   - medium: string (optional, <= 150 chars)
+//   - dimensions: string (optional, <= 150 chars)
+//   - yearCreated: string (optional, <= 20 chars)
+//   - image / imageUrl: string (optional, <= 700000 chars) - Artwork image URL/data URI
+//   - additionalImages: list (optional, <= 10 items)
+//   - artistId: string (required if userId absent, immutable, <= 128 chars) - Submitting artist Auth UID
+//   - userId: string (required if artistId absent, immutable, <= 128 chars) - Submitting artist Auth UID
+//   - artistName, artistEmail, artistBio, artistAvatar, artistPortfolio, artistCity (optional, bounded)
+//   - suggestedPrice: number (optional, 0..10000000) - Artist proposed price
+//   - price: number (optional, immutable by non-admin on update, 0..10000000)
+//   - oldPrice, finalPrice, sellingPrice: number (optional, admin-controlled)
+//   - status: string (required) - 'pending_review' on non-admin create; 'approved', 'rejected', 'published'
+//   - approved, isPublished, featured, soldOut: bool (optional, admin-controlled)
+//   - rejectionReason: string (optional, admin-controlled)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
 //
 // Collection: orders
-// Document ID: orderId (auto-generated)
+// Document ID: orderId (auto-generated high-entropy ID)
 // Fields:
-//   - userId: string (required) - 'guest' or Auth UID
+//   - userId: string (required) - 'guest' or authenticated Auth UID
 //   - customerName: string (required, 1-200 chars) - Buyer / recipient name
-//   - email: string (optional) - Contact email
-//   - phone: string (optional) - Contact phone number
-//   - items: list (required, 1-100 items) - Ordered products list
-//   - total: number (required, > 0) - Order total amount
-//   - discountAmount: number (optional) - Applied discount amount
-//   - couponCode: string (optional) - Applied coupon code
-//   - status: string (optional) - Order status ('Paid', 'Pending', etc.)
-//   - trackingStatus: string (optional) - Tracking step ('Order Placed', 'Shipped', etc.)
-//   - shippingAddress: map (optional) - Delivery address
-//   - paymentMethod: string (optional) - Payment provider
-//   - paymentStatus: string (optional) - Payment status
-//   - transactionId: string (optional) - Payment / UTR reference
+//   - email: string (optional, <= 150 chars) - Contact email
+//   - phone: string (optional, <= 30 chars) - Contact phone number
+//   - items: list (required, 1-100 maps) - Ordered products list
+//   - subtotal, gstTotal, paidAmount, codBalance, advancePaid, discountAmount: number (optional, 0..1000000)
+//   - total: number (required, > 0 && <= 1000000) - Order total amount
+//   - couponCode: string or null (optional, <= 50 chars) - Applied coupon code
+//   - status: string (optional) - 'Pending', 'Confirmed', 'Paid', 'Order Placed' on create
+//   - trackingStatus: string (optional) - Omitted or 'Order Placed' on create
+//   - shippingAddress: map (optional, strictly bounded keys/lengths) - Delivery address
+//   - paymentMethod: string (optional, <= 100 chars)
+//   - paymentType: string (optional, <= 40 chars)
+//   - paymentStatus: string (optional, <= 150 chars)
+//   - transactionId, razorpayPaymentId, razorpayOrderId: string or null (optional, <= 128 chars)
 //   - createdAt: timestamp (optional) - Creation timestamp
 //
 // Collection: payments
-// Document ID: paymentId (auto-generated or razorpay payment id)
+// Document ID: paymentId (auto-generated)
 // Fields:
-//   - orderId: string (required) - Associated order document ID
-//   - razorpayPaymentId: string (required) - Gateway transaction reference
-//   - amount: number (required, > 0) - Amount paid in INR
-//   - status: string (required) - Payment status (e.g. 'Captured', 'Paid')
-//   - userId: string (optional) - 'guest' or Auth UID
+//   - orderId: string (required, 1-128 chars) - Associated order document ID
+//   - razorpayPaymentId: string (required, 1-128 chars) - Gateway transaction reference
+//   - razorpayOrderId: string or null (optional, <= 128 chars)
+//   - amount: number (required, > 0 && <= 1000000) - Amount paid in INR
+//   - currency: string (optional, 1-10 chars)
+//   - paymentType: string (optional, <= 40 chars)
+//   - paymentMethod: string (optional, <= 50 chars)
+//   - status: string (required) - 'Captured', 'Paid', 'Authorized', 'Pending'
+//   - userId: string (optional) - 'guest' or authenticated Auth UID
+//   - customerName, customerEmail, customerPhone (optional, bounded)
+//   - totalOrderAmount, remainingCodBalance: number (optional, 0..1000000)
 //   - createdAt: timestamp (optional) - Verification/creation timestamp
 //
 // Collection: coupons
 // Document ID: couponId (auto-generated)
 // Fields:
 //   - code: string (required) - Discount code
-//   - discountType: string (required) - 'Percentage' or 'Fixed'
+//   - discountType: string (required) - 'Percentage' or 'Flat' / 'Fixed'
 //   - value: number (required) - Discount value
-//   - status: string (required) - 'Active' / 'Inactive'
-//   - usageCount: number (required) - Usage counter (incremented during checkout)
+//   - status: string (required) - 'Active' / 'Inactive' / 'Scheduled' / 'Expired'
+//   - usageCount: number (required) - Usage counter (single +1 increment only when Active)
 //   - createdAt: timestamp (optional)
 //
 // Collection: users
 // Document ID: userId (matches auth.uid)
 // Fields:
-//   - uid: string (required, immutable) - Auth UID
-//   - displayName: string (optional) - Full name
-//   - email: string (optional) - Primary email
-//   - phoneNumber: string (optional) - Contact phone
-//   - role: string (optional) - 'admin' (only for super owner) or 'user'
-//   - createdAt: timestamp (optional)
+//   - uid: string (optional/immutable once set, must equal userId) - Auth UID
+//   - displayName, userName: string (optional, <= 120 chars)
+//   - email: string (optional, <= 150 chars)
+//   - phoneNumber, phone: string (optional, <= 30 chars)
+//   - photoURL: string (optional, <= 1000 chars)
+//   - loginMethod, authProvider: string (optional, <= 30 chars)
+//   - role: string (optional) - 'user' or 'admin' (only super owner may set/hold 'admin')
+//   - createdAt, lastLogin, updatedAt: timestamp (optional)
 //
 // Collection: wishlist
 // Document ID: docId (auto-generated)
 // Fields:
-//   - userId: string (required, immutable) - Auth UID
-//   - productId: string (required) - Product identifier
-//   - name: string (optional) - Product title
-//   - price: number (optional) - Product price
-//   - image: string (optional) - Product image
-//   - addedAt: timestamp/date (optional)
+//   - userId: string (required, immutable, 1-128 chars) - Auth UID
+//   - productId: string (required, immutable, 1-128 chars) - Product identifier
+//   - name: string (optional, <= 300 chars) - Product title
+//   - price: number (optional, 0..1000000) - Product price
+//   - image: string (optional, <= 700000 chars) - Product image
+//   - addedAt: timestamp or string (optional, immutable)
 //
 // Collection: customized_orders
 // Document ID: orderId (auto-generated)
 // Fields:
-//   - userId: string (required) - Auth UID
-//   - productName: string (required) - Base product name
-//   - customPrompt: string (required) - AI customization prompt
-//   - generatedDesignImage: string (required) - AI design image URL
-//   - price: number (required) - Price with customization fee
-//   - status: string (required) - Order status
+//   - userId: string (required, matches auth.uid, 1-128 chars) - Auth UID
+//   - customerName, customerEmail, phone, productId, customizationName, occasion, specialInstructions (optional, bounded)
+//   - productName: string (required, 1-200 chars) - Base product name
+//   - originalProductImage: string (optional, <= 700000 chars)
+//   - customPrompt: string (required, 1-2000 chars) - AI customization prompt
+//   - generatedDesignImage: string (required, 1-700000 chars) - AI design image URL/data URI
+//   - quantity: number (optional, 1..100)
+//   - price: number (required, > 0 && <= 1000000) - Price with customization fee
+//   - status: string (required, 'Pending' on create) - Order status
 //   - createdAt: timestamp (optional)
 //
-// Collection: settings
-// Document ID: docId (e.g. 'seo')
-//
-// Collection: homepageDesktop, homepage_sections, mobile_homepage_sections
-// Document ID: docId
-//
-// Collection: rto
-// Document ID: rtoId
+// Collection: settings, homepageDesktop, homepage_sections, mobile_homepage_sections
+//   Public read for storefront configuration, super owner write only.
 //
 // Collection: purchase_popups
-// Document ID: popupId (auto-generated)
-// Fields:
-//   - buyerName: string (optional) - Buyer display name
-//   - productName: string (optional) - Purchased product name
-//   - location: string (optional) - Buyer city/location
-//   - timeLabel: string (optional) - Relative time label
-//   - imageUrl: string (optional) - Product thumbnail URL
-//   - productUrl: string (optional) - Target product link
-//   - active: bool (optional) - Visibility toggle
-//   - order: number (optional) - Display priority
-//   - createdAt: timestamp (optional)
+//   Public read for storefront live social proof notifications, super owner write only.
+//
+// Collection: rto & catch-all (/{path=**})
+//   Strictly super owner read and write only.
 //
 // ===============================================================
 
@@ -154,77 +174,325 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // STRICT: Only the specific owner email can perform admin actions
+    // STRICT: Only the verified super owner email can perform admin actions.
+    // Guard against missing email/email_verified claims (e.g. phone/anon auth)
+    // so short-circuit OR expressions never abort on undefined property access.
     function isSuperOwner() {
-      return isSignedIn() && request.auth.token.email == 'rohanswakkargiftartstudio@gmail.com';
+      return isSignedIn() &&
+             ('email' in request.auth.token) &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'rohanswakkargiftartstudio@gmail.com';
     }
 
     function hasRequiredFields(fields) {
       return request.resource.data.keys().hasAll(fields);
     }
 
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
     function areImmutableFieldsUnchanged(fields) {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
-    // Domain Validator: Orders Creation
-    function isValidOrderCreate() {
-      return hasRequiredFields(['customerName', 'total', 'items']) &&
-             request.resource.data.total is number && request.resource.data.total > 0 &&
-             request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 100 &&
-             request.resource.data.customerName is string && request.resource.data.customerName.size() > 0 && request.resource.data.customerName.size() <= 200 &&
-             (!('userId' in request.resource.data) || request.resource.data.userId is string);
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
     }
 
-    // Domain Validator: Payments Creation
+    function isValidOptionalNullableString(field, maxLen) {
+      return !(field in request.resource.data) ||
+             request.resource.data[field] == null ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNumberRange(field, minVal, maxVal) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is number &&
+              request.resource.data[field] >= minVal &&
+              request.resource.data[field] <= maxVal);
+    }
+
+    function isValidOptionalBool(field) {
+      return !(field in request.resource.data) ||
+             request.resource.data[field] is bool;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 150 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isRecentTimestamp(ts) {
+      return ts is timestamp &&
+             ts > request.time - duration.value(5, 'm') &&
+             ts < request.time + duration.value(5, 'm');
+    }
+
+    function isValidOptionalRecentTimestamp(field) {
+      return !(field in request.resource.data) ||
+             isRecentTimestamp(request.resource.data[field]);
+    }
+
+    function isValidMapOptionalString(mapData, key, maxLen) {
+      return !(key in mapData) ||
+             mapData[key] == null ||
+             (mapData[key] is string && mapData[key].size() <= maxLen);
+    }
+
+    function isValidShippingAddress(addr) {
+      return addr is map &&
+             addr.keys().hasOnly([
+               'fullName', 'phone', 'email', 'line1', 'line2', 'address',
+               'addressLine1', 'addressLine2', 'city', 'state', 'pincode',
+               'postalCode', 'country', 'gpsCoords'
+             ]) &&
+             isValidMapOptionalString(addr, 'fullName', 200) &&
+             isValidMapOptionalString(addr, 'phone', 30) &&
+             isValidMapOptionalString(addr, 'email', 150) &&
+             isValidMapOptionalString(addr, 'line1', 500) &&
+             isValidMapOptionalString(addr, 'line2', 500) &&
+             isValidMapOptionalString(addr, 'address', 1000) &&
+             isValidMapOptionalString(addr, 'addressLine1', 500) &&
+             isValidMapOptionalString(addr, 'addressLine2', 500) &&
+             isValidMapOptionalString(addr, 'city', 120) &&
+             isValidMapOptionalString(addr, 'state', 120) &&
+             isValidMapOptionalString(addr, 'pincode', 20) &&
+             isValidMapOptionalString(addr, 'postalCode', 20) &&
+             isValidMapOptionalString(addr, 'country', 100) &&
+             (!('gpsCoords' in addr) ||
+              addr.gpsCoords == null ||
+              (addr.gpsCoords is map &&
+               addr.gpsCoords.keys().hasOnly(['lat', 'lng']) &&
+               addr.gpsCoords.lat is number &&
+               addr.gpsCoords.lat >= -90 && addr.gpsCoords.lat <= 90 &&
+               addr.gpsCoords.lng is number &&
+               addr.gpsCoords.lng >= -180 && addr.gpsCoords.lng <= 180));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // Orders Creation: Both signed-in customers and guests can create orders,
+    // but callers cannot spoof another user's UID or pre-advance tracking/fulfillment status.
+    function isValidOrderCreate() {
+      return hasRequiredFields(['userId', 'customerName', 'total', 'items']) &&
+             hasOnlyAllowedFields([
+               'userId', 'customerName', 'email', 'phone', 'items',
+               'subtotal', 'gstTotal', 'total', 'paidAmount', 'codBalance',
+               'advancePaid', 'discountAmount', 'couponCode', 'status',
+               'trackingStatus', 'shippingAddress', 'paymentMethod',
+               'paymentType', 'paymentStatus', 'transactionId',
+               'razorpayPaymentId', 'razorpayOrderId', 'createdAt'
+             ]) &&
+             request.resource.data.userId is string &&
+             (
+               request.resource.data.userId == 'guest' ||
+               (isSignedIn() && request.resource.data.userId == request.auth.uid)
+             ) &&
+             request.resource.data.customerName is string &&
+             request.resource.data.customerName.size() > 0 &&
+             request.resource.data.customerName.size() <= 200 &&
+             isValidOptionalNullableString('email', 150) &&
+             isValidOptionalNullableString('phone', 30) &&
+             request.resource.data.items is list &&
+             request.resource.data.items.size() > 0 &&
+             request.resource.data.items.size() <= 100 &&
+             request.resource.data.items[0] is map &&
+             request.resource.data.items[0].keys().size() <= 30 &&
+             request.resource.data.total is number &&
+             request.resource.data.total > 0 &&
+             request.resource.data.total <= 1000000 &&
+             isValidOptionalNumberRange('subtotal', 0, 1000000) &&
+             isValidOptionalNumberRange('gstTotal', 0, 1000000) &&
+             isValidOptionalNumberRange('paidAmount', 0, 1000000) &&
+             isValidOptionalNumberRange('codBalance', 0, 1000000) &&
+             isValidOptionalNumberRange('advancePaid', 0, 1000000) &&
+             isValidOptionalNumberRange('discountAmount', 0, 1000000) &&
+             isValidOptionalNullableString('couponCode', 50) &&
+             (
+               !('status' in request.resource.data) ||
+               (request.resource.data.status is string &&
+                request.resource.data.status in ['Pending', 'Confirmed', 'Paid', 'Order Placed'])
+             ) &&
+             (
+               !('trackingStatus' in request.resource.data) ||
+               request.resource.data.trackingStatus == 'Order Placed'
+             ) &&
+             (
+               !('shippingAddress' in request.resource.data) ||
+               isValidShippingAddress(request.resource.data.shippingAddress)
+             ) &&
+             isValidOptionalNullableString('paymentMethod', 100) &&
+             isValidOptionalNullableString('paymentType', 40) &&
+             isValidOptionalNullableString('paymentStatus', 150) &&
+             isValidOptionalNullableString('transactionId', 128) &&
+             isValidOptionalNullableString('razorpayPaymentId', 128) &&
+             isValidOptionalNullableString('razorpayOrderId', 128) &&
+             isValidOptionalRecentTimestamp('createdAt');
+    }
+
+    // Payments Creation: Prevent userId spoofing and enforce strict amount/field bounds.
     function isValidPaymentCreate() {
       return hasRequiredFields(['orderId', 'razorpayPaymentId', 'amount', 'status']) &&
+             hasOnlyAllowedFields([
+               'orderId', 'razorpayPaymentId', 'razorpayOrderId', 'amount',
+               'currency', 'paymentType', 'paymentMethod', 'status', 'userId',
+               'customerName', 'customerEmail', 'customerPhone',
+               'totalOrderAmount', 'remainingCodBalance', 'createdAt'
+             ]) &&
              request.resource.data.orderId is string &&
              request.resource.data.orderId.size() > 0 &&
              request.resource.data.orderId.size() <= 128 &&
              request.resource.data.razorpayPaymentId is string &&
              request.resource.data.razorpayPaymentId.size() > 0 &&
              request.resource.data.razorpayPaymentId.size() <= 128 &&
+             isValidOptionalNullableString('razorpayOrderId', 128) &&
              request.resource.data.amount is number &&
              request.resource.data.amount > 0 &&
+             request.resource.data.amount <= 1000000 &&
+             isValidOptionalString('currency', 1, 10) &&
+             isValidOptionalNullableString('paymentType', 40) &&
+             isValidOptionalNullableString('paymentMethod', 50) &&
              request.resource.data.status is string &&
-             request.resource.data.status.size() > 0 &&
-             request.resource.data.status.size() <= 50 &&
-             (!('userId' in request.resource.data) || request.resource.data.userId is string);
+             request.resource.data.status in ['Captured', 'Paid', 'Authorized', 'Pending'] &&
+             (
+               !('userId' in request.resource.data) ||
+               request.resource.data.userId == 'guest' ||
+               (isSignedIn() && request.resource.data.userId == request.auth.uid)
+             ) &&
+             isValidOptionalNullableString('customerName', 200) &&
+             isValidOptionalNullableString('customerEmail', 150) &&
+             isValidOptionalNullableString('customerPhone', 30) &&
+             isValidOptionalNumberRange('totalOrderAmount', 0, 1000000) &&
+             isValidOptionalNumberRange('remainingCodBalance', 0, 1000000) &&
+             isValidOptionalRecentTimestamp('createdAt');
     }
 
-    // Domain Validator: Coupon Usage Increment
+    // Coupon Usage Increment: Single +1 increment on usageCount ONLY when coupon is Active.
     function isCouponUsageIncrement() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usageCount']) &&
+      return (!('status' in resource.data) || resource.data.status == 'Active') &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usageCount']) &&
              request.resource.data.usageCount is number &&
              (
-               !('usageCount' in resource.data) ||
-               request.resource.data.usageCount == resource.data.usageCount + 1
+               (!('usageCount' in resource.data) && request.resource.data.usageCount == 1) ||
+               (
+                 ('usageCount' in resource.data) &&
+                 resource.data.usageCount is number &&
+                 resource.data.usageCount >= 0 &&
+                 request.resource.data.usageCount == resource.data.usageCount + 1
+               )
              );
     }
 
-    // Domain Validator: User Profile Creation
+    // User Profile Validator (used in both create and update)
+    function isValidUserData(userId) {
+      return hasOnlyAllowedFields([
+               'uid', 'displayName', 'userName', 'email', 'phoneNumber',
+               'phone', 'photoURL', 'loginMethod', 'authProvider',
+               'role', 'createdAt', 'lastLogin', 'updatedAt'
+             ]) &&
+             (!('uid' in request.resource.data) || (request.resource.data.uid is string && request.resource.data.uid == userId)) &&
+             isValidOptionalNullableString('displayName', 120) &&
+             isValidOptionalNullableString('userName', 120) &&
+             isValidOptionalNullableString('email', 150) &&
+             isValidOptionalNullableString('phoneNumber', 30) &&
+             isValidOptionalNullableString('phone', 30) &&
+             isValidOptionalNullableString('photoURL', 1000) &&
+             isValidOptionalNullableString('loginMethod', 30) &&
+             isValidOptionalNullableString('authProvider', 30) &&
+             (!('role' in request.resource.data) || (request.resource.data.role is string && request.resource.data.role in ['user', 'admin'])) &&
+             (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp) &&
+             (!('lastLogin' in request.resource.data) || request.resource.data.lastLogin is timestamp) &&
+             (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+    }
+
     function isValidUserCreate(userId) {
-      return (!('uid' in request.resource.data) || request.resource.data.uid == userId) &&
-             (!('role' in request.resource.data) || request.resource.data.role != 'admin' || isSuperOwner());
+      return isValidUserData(userId) &&
+             isValidOptionalRecentTimestamp('createdAt') &&
+             isValidOptionalRecentTimestamp('lastLogin') &&
+             (!('role' in request.resource.data) || request.resource.data.role == 'user' || isSuperOwner());
     }
 
-    // Domain Validator: User Profile Update
-    function isValidUserUpdate() {
-      return areImmutableFieldsUnchanged(['uid']) &&
-             (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']) || isSuperOwner());
+    function isValidUserUpdate(userId) {
+      return isValidUserData(userId) &&
+             (!('uid' in resource.data) || areImmutableFieldsUnchanged(['uid'])) &&
+             (
+               !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']) ||
+               (!('role' in resource.data) && request.resource.data.role == 'user') ||
+               isSuperOwner()
+             );
     }
 
-    // Domain Validator: Artist Registration Application
-    function isValidArtistCreate() {
+    // Artist Profile Validator (used in both create and update)
+    function isValidArtistData() {
       return hasRequiredFields(['name', 'email']) &&
-             request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100 &&
-             request.resource.data.email is string && request.resource.data.email.size() > 0 && request.resource.data.email.size() <= 150 &&
-             (!('status' in request.resource.data) || request.resource.data.status in ['pending', 'pending_review', 'submitted'] || isSuperOwner()) &&
-             (!('userId' in request.resource.data) || request.resource.data.userId is string);
+             hasOnlyAllowedFields([
+               'name', 'email', 'phone', 'city', 'specialty', 'bio',
+               'portfolio', 'portfolioUrl', 'instagramUrl', 'avatar',
+               'avatarUrl', 'sampleImages', 'password', 'status',
+               'approved', 'verified', 'rejectionReason', 'totalArtworks',
+               'userId', 'createdAt', 'updatedAt'
+             ]) &&
+             request.resource.data.name is string &&
+             request.resource.data.name.size() > 0 &&
+             request.resource.data.name.size() <= 100 &&
+             isValidEmail(request.resource.data.email) &&
+             isValidOptionalNullableString('phone', 30) &&
+             isValidOptionalNullableString('city', 100) &&
+             isValidOptionalNullableString('specialty', 200) &&
+             isValidOptionalNullableString('bio', 3000) &&
+             isValidOptionalNullableString('portfolio', 500) &&
+             isValidOptionalNullableString('portfolioUrl', 500) &&
+             isValidOptionalNullableString('instagramUrl', 500) &&
+             isValidOptionalNullableString('avatar', 700000) &&
+             isValidOptionalNullableString('avatarUrl', 700000) &&
+             (
+               !('sampleImages' in request.resource.data) ||
+               (request.resource.data.sampleImages is list &&
+                request.resource.data.sampleImages.size() <= 10 &&
+                (request.resource.data.sampleImages.size() == 0 ||
+                 (request.resource.data.sampleImages[0] is string &&
+                  request.resource.data.sampleImages[0].size() <= 700000)))
+             ) &&
+             isValidOptionalNullableString('password', 128) &&
+             (
+               !('status' in request.resource.data) ||
+               (request.resource.data.status is string &&
+                request.resource.data.status in ['pending', 'pending_approval', 'pending_review', 'submitted', 'approved', 'rejected'])
+             ) &&
+             isValidOptionalBool('approved') &&
+             isValidOptionalBool('verified') &&
+             isValidOptionalNullableString('rejectionReason', 500) &&
+             isValidOptionalNumberRange('totalArtworks', 0, 100000) &&
+             isValidOptionalString('userId', 1, 128) &&
+             (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp) &&
+             (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
     }
 
-    // Check if current user is the owner of the artist profile
+    function isValidArtistCreate() {
+      return isValidArtistData() &&
+             isValidOptionalRecentTimestamp('createdAt') &&
+             isValidOptionalRecentTimestamp('updatedAt') &&
+             (
+               !('status' in request.resource.data) ||
+               request.resource.data.status in ['pending', 'pending_approval', 'pending_review', 'submitted']
+             ) &&
+             (!('approved' in request.resource.data) || request.resource.data.approved == false) &&
+             (!('verified' in request.resource.data) || request.resource.data.verified == false) &&
+             !('rejectionReason' in request.resource.data) &&
+             (!('totalArtworks' in request.resource.data) || request.resource.data.totalArtworks == 0) &&
+             (!('userId' in request.resource.data) || (isSignedIn() && request.resource.data.userId == request.auth.uid));
+    }
+
     function isArtistDocOwner(artistId) {
       return isSignedIn() && (
         request.auth.uid == artistId ||
@@ -232,22 +500,167 @@ service cloud.firestore {
       );
     }
 
-    // Domain Validator: Artwork Submission
+    function isValidArtistUpdate(artistId) {
+      return isArtistDocOwner(artistId) &&
+             isValidArtistData() &&
+             isValidOptionalRecentTimestamp('updatedAt') &&
+             areImmutableFieldsUnchanged([
+               'userId', 'status', 'approved', 'verified',
+               'rejectionReason', 'totalArtworks', 'createdAt'
+             ]);
+    }
+
+    // Artwork Validator (used in both create and update)
+    function isValidArtworkData() {
+      return hasRequiredFields(['title', 'status']) &&
+             hasOnlyAllowedFields([
+               'title', 'description', 'medium', 'dimensions', 'yearCreated',
+               'image', 'imageUrl', 'additionalImages', 'artistId', 'userId',
+               'artistName', 'artistEmail', 'artistBio', 'artistAvatar',
+               'artistPortfolio', 'artistCity', 'suggestedPrice', 'price',
+               'oldPrice', 'finalPrice', 'sellingPrice', 'status', 'approved',
+               'isPublished', 'featured', 'soldOut', 'rejectionReason',
+               'createdAt', 'updatedAt'
+             ]) &&
+             request.resource.data.title is string &&
+             request.resource.data.title.size() > 0 &&
+             request.resource.data.title.size() <= 200 &&
+             isValidOptionalNullableString('description', 5000) &&
+             isValidOptionalNullableString('medium', 150) &&
+             isValidOptionalNullableString('dimensions', 150) &&
+             isValidOptionalNullableString('yearCreated', 20) &&
+             isValidOptionalNullableString('image', 700000) &&
+             isValidOptionalNullableString('imageUrl', 700000) &&
+             (
+               !('additionalImages' in request.resource.data) ||
+               (request.resource.data.additionalImages is list &&
+                request.resource.data.additionalImages.size() <= 10 &&
+                (request.resource.data.additionalImages.size() == 0 ||
+                 (request.resource.data.additionalImages[0] is string &&
+                  request.resource.data.additionalImages[0].size() <= 700000)))
+             ) &&
+             isValidOptionalString('artistId', 1, 128) &&
+             isValidOptionalString('userId', 1, 128) &&
+             isValidOptionalNullableString('artistName', 150) &&
+             isValidOptionalNullableString('artistEmail', 150) &&
+             isValidOptionalNullableString('artistBio', 3000) &&
+             isValidOptionalNullableString('artistAvatar', 700000) &&
+             isValidOptionalNullableString('artistPortfolio', 500) &&
+             isValidOptionalNullableString('artistCity', 100) &&
+             isValidOptionalNumberRange('suggestedPrice', 0, 10000000) &&
+             isValidOptionalNumberRange('price', 0, 10000000) &&
+             isValidOptionalNumberRange('oldPrice', 0, 10000000) &&
+             isValidOptionalNumberRange('finalPrice', 0, 10000000) &&
+             isValidOptionalNumberRange('sellingPrice', 0, 10000000) &&
+             request.resource.data.status is string &&
+             request.resource.data.status in ['pending_review', 'approved', 'rejected', 'published'] &&
+             isValidOptionalBool('approved') &&
+             isValidOptionalBool('isPublished') &&
+             isValidOptionalBool('featured') &&
+             isValidOptionalBool('soldOut') &&
+             isValidOptionalNullableString('rejectionReason', 500) &&
+             (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp) &&
+             (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+    }
+
     function isValidArtworkCreate() {
       return isSignedIn() &&
-             hasRequiredFields(['title', 'status']) &&
-             request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200 &&
-             request.resource.data.status is string &&
-             (request.resource.data.status == 'pending_review' || isSuperOwner()) &&
-             (!('artistId' in request.resource.data) || request.resource.data.artistId == request.auth.uid || isSuperOwner()) &&
-             (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid || isSuperOwner());
+             isValidArtworkData() &&
+             isValidOptionalRecentTimestamp('createdAt') &&
+             isValidOptionalRecentTimestamp('updatedAt') &&
+             request.resource.data.status == 'pending_review' &&
+             (!('approved' in request.resource.data) || request.resource.data.approved == false) &&
+             (!('isPublished' in request.resource.data) || request.resource.data.isPublished == false) &&
+             (!('featured' in request.resource.data) || request.resource.data.featured == false) &&
+             (!('soldOut' in request.resource.data) || request.resource.data.soldOut == false) &&
+             !('finalPrice' in request.resource.data) &&
+             !('sellingPrice' in request.resource.data) &&
+             !('rejectionReason' in request.resource.data) &&
+             (('artistId' in request.resource.data) || ('userId' in request.resource.data)) &&
+             (!('artistId' in request.resource.data) || request.resource.data.artistId == request.auth.uid) &&
+             (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid);
+    }
+
+    function isArtworkOwner() {
+      return isSignedIn() && (
+        (('artistId' in resource.data) && resource.data.artistId == request.auth.uid) ||
+        (('userId' in resource.data) && resource.data.userId == request.auth.uid)
+      );
+    }
+
+    function isValidArtworkUpdate() {
+      return isArtworkOwner() &&
+             isValidArtworkData() &&
+             isValidOptionalRecentTimestamp('updatedAt') &&
+             areImmutableFieldsUnchanged([
+               'artistId', 'userId', 'status', 'approved', 'finalPrice',
+               'sellingPrice', 'price', 'oldPrice', 'isPublished',
+               'featured', 'soldOut', 'rejectionReason', 'createdAt'
+             ]);
+    }
+
+    // Wishlist Validator (used in both create and update)
+    function isValidWishlist() {
+      return hasRequiredFields(['userId', 'productId']) &&
+             hasOnlyAllowedFields(['userId', 'productId', 'name', 'price', 'image', 'addedAt']) &&
+             request.resource.data.userId is string &&
+             request.resource.data.userId.size() > 0 &&
+             request.resource.data.userId.size() <= 128 &&
+             request.resource.data.productId is string &&
+             request.resource.data.productId.size() > 0 &&
+             request.resource.data.productId.size() <= 128 &&
+             isValidOptionalNullableString('name', 300) &&
+             isValidOptionalNumberRange('price', 0, 1000000) &&
+             isValidOptionalNullableString('image', 700000) &&
+             (
+               !('addedAt' in request.resource.data) ||
+               request.resource.data.addedAt is timestamp ||
+               (request.resource.data.addedAt is string && request.resource.data.addedAt.size() <= 64)
+             );
+    }
+
+    // Customized AI Orders Creation Validator
+    function isValidCustomizedOrderCreate() {
+      return hasRequiredFields(['userId', 'productName', 'customPrompt', 'generatedDesignImage', 'price', 'status']) &&
+             hasOnlyAllowedFields([
+               'userId', 'customerName', 'customerEmail', 'phone',
+               'productId', 'productName', 'originalProductImage',
+               'generatedDesignImage', 'customPrompt', 'customizationName',
+               'occasion', 'specialInstructions', 'quantity', 'price',
+               'status', 'createdAt'
+             ]) &&
+             request.resource.data.userId is string &&
+             request.resource.data.userId == request.auth.uid &&
+             isValidOptionalNullableString('customerName', 200) &&
+             isValidOptionalNullableString('customerEmail', 150) &&
+             isValidOptionalNullableString('phone', 30) &&
+             isValidOptionalNullableString('productId', 128) &&
+             request.resource.data.productName is string &&
+             request.resource.data.productName.size() > 0 &&
+             request.resource.data.productName.size() <= 200 &&
+             isValidOptionalNullableString('originalProductImage', 700000) &&
+             request.resource.data.generatedDesignImage is string &&
+             request.resource.data.generatedDesignImage.size() > 0 &&
+             request.resource.data.generatedDesignImage.size() <= 700000 &&
+             request.resource.data.customPrompt is string &&
+             request.resource.data.customPrompt.size() > 0 &&
+             request.resource.data.customPrompt.size() <= 2000 &&
+             isValidOptionalNullableString('customizationName', 200) &&
+             isValidOptionalNullableString('occasion', 100) &&
+             isValidOptionalNullableString('specialInstructions', 1000) &&
+             isValidOptionalNumberRange('quantity', 1, 100) &&
+             request.resource.data.price is number &&
+             request.resource.data.price > 0 &&
+             request.resource.data.price <= 1000000 &&
+             request.resource.data.status == 'Pending' &&
+             isValidOptionalRecentTimestamp('createdAt');
     }
 
     // ===============================================================
     // Collection Match Rules
     // ===============================================================
 
-    // Products: Public read for browsing, super owner full management
+    // Products: Public read for storefront browsing, super owner full management
     match /products/{productId} {
       allow read: if true;
       allow write: if isSuperOwner();
@@ -265,49 +678,43 @@ service cloud.firestore {
       allow write: if isSuperOwner();
     }
 
-    // Artists: Public read for displaying profiles and bios on artworks.
-    // Public create allowed for artist registration applications with validation.
-    // Artist owner can update profile information; super owner can approve, reject, or edit.
+    // Artists: Public read for gallery display & portal lookup.
+    // Public registration allowed only with pending status, valid fields, and no userId spoofing.
+    // Owner can update profile details only (immutable status/approved/verified/userId); super owner manages approvals.
     match /artists/{artistId} {
       allow read: if true;
       allow create: if isSuperOwner() || isValidArtistCreate();
-      allow update: if isSuperOwner() || 
-                       (isArtistDocOwner(artistId) && 
-                        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'approved', 'verified']));
+      allow update: if isSuperOwner() || isValidArtistUpdate(artistId);
       allow delete: if isSuperOwner();
     }
 
     // Artworks: Public read for gallery visitors.
-    // Authenticated/registered artists can create submissions with status 'pending_review'.
-    // Super owner can read, write, approve, set final selling price, and publish.
+    // Authenticated artists can submit works strictly in 'pending_review' without spoofing artistId/userId or escalation fields.
+    // Owners can edit non-moderation artwork metadata; super owner approves, prices, and publishes.
     match /artworks/{artworkId} {
       allow read: if true;
       allow create: if isSuperOwner() || isValidArtworkCreate();
-      allow update: if isSuperOwner() ||
-                       (isSignedIn() && 
-                        (('artistId' in resource.data && resource.data.artistId == request.auth.uid) || 
-                         ('userId' in resource.data && resource.data.userId == request.auth.uid)) &&
-                        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'approved', 'finalPrice', 'sellingPrice', 'isPublished']));
+      allow update: if isSuperOwner() || isValidArtworkUpdate();
       allow delete: if isSuperOwner();
     }
 
-    // Orders: Public create for guest & user checkout with strict validation.
-    // Read allowed for super owner, authenticated order owner, or single document read matching order ID (guest tracking).
-    // Update and delete strictly restricted to super owner.
+    // Orders: Validated create for guest & authenticated checkout.
+    // Single-doc get allowed for super owner, authenticated order owner, non-existent doc probe (returns null),
+    // guest orders, or exact high-entropy auto-generated order ID lookup (/checkout/success, /track-order).
+    // List strictly limited to super owner or authenticated owner's own orders.
     match /orders/{orderId} {
-      allow get: if isSuperOwner() || 
-                    (isSignedIn() && resource.data.userId == request.auth.uid) || 
-                    orderId == resource.id;
-      allow list: if isSuperOwner() || 
+      allow get: if isSuperOwner() ||
+                    resource == null ||
+                    (isSignedIn() && resource.data.userId == request.auth.uid) ||
+                    (orderId == resource.id && (resource.data.userId == 'guest' || orderId.size() >= 15));
+      allow list: if isSuperOwner() ||
                      (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isSuperOwner() || isValidOrderCreate();
       allow update, delete: if isSuperOwner();
     }
 
     // Payments: Audit log for verified gateway transactions.
-    // Public creation allowed with validated payload (or super owner).
-    // Read restricted to super owner or authenticated transaction owner.
-    // Update/delete strictly reserved for super owner.
+    // Validated creation allowed with strict userId and amount bounds; read limited to super owner or payment owner.
     match /payments/{paymentId} {
       allow read: if isSuperOwner() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isSuperOwner() || isValidPaymentCreate();
@@ -315,32 +722,33 @@ service cloud.firestore {
     }
 
     // Coupons: Public read for checkout validation, super owner create/delete.
-    // Customers (guest/auth) can update ONLY usageCount via increment(1) upon checkout.
+    // Checkout can increment ONLY usageCount by +1 when coupon status is 'Active'.
     match /coupons/{couponId} {
       allow read: if true;
       allow create, delete: if isSuperOwner();
       allow update: if isSuperOwner() || isCouponUsageIncrement();
     }
 
-    // Users: Owner or super owner access, with RBAC privilege protection
+    // Users: Owner or super owner access, with immutable uid & strict RBAC role escalation prevention.
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isSuperOwner());
       allow create: if isSignedIn() && (request.auth.uid == userId || isSuperOwner()) && isValidUserCreate(userId);
-      allow update: if isSignedIn() && (request.auth.uid == userId || isSuperOwner()) && isValidUserUpdate();
+      allow update: if isSignedIn() && (request.auth.uid == userId || isSuperOwner()) && isValidUserUpdate(userId);
       allow delete: if isSuperOwner();
     }
 
-    // Wishlist: Authenticated user or super owner only. Guest mode uses localStorage.
+    // Wishlist: Authenticated owner or super owner only, with full create & update validation.
     match /wishlist/{docId} {
-      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isSuperOwner());
-      allow create: if isSignedIn() && (request.resource.data.userId == request.auth.uid || isSuperOwner());
-      allow update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isSuperOwner());
+      allow read: if isSignedIn() && (isSuperOwner() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && (isSuperOwner() || (request.resource.data.userId == request.auth.uid && isValidWishlist()));
+      allow update: if isSignedIn() && (isSuperOwner() || (resource.data.userId == request.auth.uid && isValidWishlist() && areImmutableFieldsUnchanged(['userId', 'productId', 'addedAt'])));
+      allow delete: if isSignedIn() && (isSuperOwner() || resource.data.userId == request.auth.uid);
     }
 
-    // Customized AI Orders: Owner create/read, super owner full control
+    // Customized AI Orders: Authenticated owner create/read with validated schema; super owner full control.
     match /customized_orders/{orderId} {
-      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isSuperOwner());
-      allow create: if isSignedIn() && (request.resource.data.userId == request.auth.uid || isSuperOwner());
+      allow read: if isSignedIn() && (isSuperOwner() || resource.data.userId == request.auth.uid);
+      allow create: if isSuperOwner() || (isSignedIn() && isValidCustomizedOrderCreate());
       allow update, delete: if isSuperOwner();
     }
 
@@ -371,7 +779,7 @@ service cloud.firestore {
       allow read, write: if isSuperOwner();
     }
 
-    // Catch-all: Super owner only for unlisted collections / admin tasks
+    // Catch-all: Default deny for all non-super-owners on unlisted collections (e.g. analytics)
     match /{path=**} {
       allow read, write: if isSuperOwner();
     }

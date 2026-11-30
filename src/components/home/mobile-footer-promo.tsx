@@ -19,9 +19,9 @@ export function MobileFooterPromo({ cms }: MobileFooterPromoProps) {
   if (!isVisible) return null;
 
   return (
-    <section className="md:hidden px-4 pb-20 pt-8 bg-white space-y-12">
+    <section className="md:hidden px-4 pb-6 pt-5 bg-white space-y-5">
       {/* Brand Logo Header */}
-      <div className="flex flex-col items-center gap-2 mb-12">
+      <div className="flex flex-col items-center gap-2">
         <div className="flex items-center gap-2.5">
           <div className="relative">
             <div className="w-10 h-10 bg-[#0ea5e9] rounded-xl flex items-center justify-center text-white shadow-lg shadow-sky-500/20">
