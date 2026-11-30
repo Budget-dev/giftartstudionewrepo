@@ -14,10 +14,8 @@ import {
   KeyRound, 
   Edit, 
   Trash2, 
-  AlertCircle, 
   Eye, 
   Sparkles, 
-  Tag, 
   Mail, 
   Phone, 
   MapPin, 
@@ -25,7 +23,11 @@ import {
   Instagram, 
   ShieldCheck, 
   Loader2,
-  DollarSign
+  Plus,
+  Copy,
+  RefreshCw,
+  UserPlus,
+  AtSign
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,6 +44,7 @@ import {
 import { useFirestore, useCollection } from '@/firebase';
 import { 
   collection, 
+  addDoc,
   updateDoc, 
   deleteDoc, 
   doc, 
@@ -52,6 +55,18 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Artist, Artwork } from '@/lib/types';
+
+function normalizeArtistUsername(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, '.')
+    .replace(/[^a-z0-9._-]/g, '');
+}
+
+function generateArtistPassword() {
+  return `Art@${Math.floor(1000 + Math.random() * 9000)}`;
+}
 
 export default function AdminArtGalleryPage() {
   const db = useFirestore();
@@ -65,8 +80,21 @@ export default function AdminArtGalleryPage() {
   // Modals
   const [selectedArtist, setSelectedArtist] = useState<Artist | null>(null);
   const [artistPasswordModal, setArtistPasswordModal] = useState(false);
+  const [customUsername, setCustomUsername] = useState('');
   const [customPassword, setCustomPassword] = useState('');
   const [isProcessingArtist, setIsProcessingArtist] = useState(false);
+
+  const [isCreateArtistModal, setIsCreateArtistModal] = useState(false);
+  const [newArtistName, setNewArtistName] = useState('');
+  const [newArtistUsername, setNewArtistUsername] = useState('');
+  const [usernameEditedManually, setUsernameEditedManually] = useState(false);
+  const [newArtistEmail, setNewArtistEmail] = useState('');
+  const [newArtistPhone, setNewArtistPhone] = useState('');
+  const [newArtistCity, setNewArtistCity] = useState('');
+  const [newArtistSpecialty, setNewArtistSpecialty] = useState('');
+  const [newArtistBio, setNewArtistBio] = useState('');
+  const [newArtistPassword, setNewArtistPassword] = useState(() => generateArtistPassword());
+  const [isCreatingArtist, setIsCreatingArtist] = useState(false);
 
   const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
   const [artworkApproveModal, setArtworkApproveModal] = useState(false);
@@ -92,6 +120,7 @@ export default function AdminArtGalleryPage() {
     return rawArtists.map((doc: any) => ({
       id: doc.id,
       name: doc.name || 'Anonymous Artist',
+      username: doc.username || '',
       email: doc.email || '',
       phone: doc.phone || '',
       city: doc.city || '',
@@ -152,6 +181,7 @@ export default function AdminArtGalleryPage() {
       const matchesSearch = 
         !searchQuery.trim() ||
         a.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (a.username && a.username.toLowerCase().includes(searchQuery.toLowerCase())) ||
         a.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (a.city && a.city.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (a.specialty && a.specialty.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -190,25 +220,182 @@ export default function AdminArtGalleryPage() {
     };
   }, [artists, artworks]);
 
+  const getArtistPortalUrl = () => {
+    if (typeof window !== 'undefined') {
+      return `${window.location.origin}/art-gallery/artist-portal`;
+    }
+    return '/art-gallery/artist-portal';
+  };
+
+  const handleCopyPortalLink = async () => {
+    const portalUrl = getArtistPortalUrl();
+    try {
+      await navigator.clipboard.writeText(portalUrl);
+      toast({
+        title: "Artist Portal Link Copied!",
+        description: portalUrl
+      });
+    } catch {
+      toast({ title: "Artist Portal Link", description: portalUrl });
+    }
+  };
+
+  const handleCopyArtistInvite = async (artist: Artist) => {
+    const portalUrl = getArtistPortalUrl();
+    const loginId = artist.username || artist.email;
+    const msg = [
+      `GiftArtStudio Artist Portal Access`,
+      `Portal Link: ${portalUrl}`,
+      `Username: ${loginId}`,
+      `Password: ${artist.password || 'Not set'}`,
+    ].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(msg);
+      toast({
+        title: `Invite Copied for ${artist.name}!`,
+        description: "Send this link and credentials directly to the artist."
+      });
+    } catch {
+      toast({
+        title: "Artist Credentials",
+        description: `Link: ${portalUrl} | User: ${loginId} | Pass: ${artist.password}`
+      });
+    }
+  };
+
   // Artist Actions
+  const handleOpenCreateArtist = () => {
+    setNewArtistName('');
+    setNewArtistUsername('');
+    setUsernameEditedManually(false);
+    setNewArtistEmail('');
+    setNewArtistPhone('');
+    setNewArtistCity('');
+    setNewArtistSpecialty('');
+    setNewArtistBio('');
+    setNewArtistPassword(generateArtistPassword());
+    setIsCreateArtistModal(true);
+  };
+
+  const handleCreateArtistCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!db) return;
+
+    const cleanName = newArtistName.trim();
+    const cleanUsername = normalizeArtistUsername(newArtistUsername);
+    const cleanPassword = newArtistPassword.trim();
+    const cleanEmail = newArtistEmail.toLowerCase().trim() || `${cleanUsername || 'artist'}@artist.giftartstudio.com`;
+
+    if (!cleanName || !cleanUsername || !cleanPassword) {
+      toast({
+        variant: "destructive",
+        title: "Required Fields Missing",
+        description: "Please provide Artist Name, Username, and Password."
+      });
+      return;
+    }
+
+    if (artists.some((a) => (a.username || '').toLowerCase() === cleanUsername)) {
+      toast({
+        variant: "destructive",
+        title: "Username Already Exists",
+        description: `Username "${cleanUsername}" is already assigned to another artist.`
+      });
+      return;
+    }
+
+    setIsCreatingArtist(true);
+    try {
+      const artistPayload = {
+        name: cleanName,
+        username: cleanUsername,
+        email: cleanEmail,
+        phone: newArtistPhone.trim(),
+        city: newArtistCity.trim(),
+        specialty: newArtistSpecialty.trim() || 'Visual Artist',
+        bio: newArtistBio.trim() || `${cleanName} showcases original artworks through the GiftArtStudio curation collective.`,
+        password: cleanPassword,
+        status: 'approved' as const,
+        approved: true,
+        verified: true,
+        totalArtworks: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+
+      const ref = await addDoc(collection(db, 'artists'), artistPayload);
+      const createdArtist: Artist = {
+        id: ref.id,
+        ...artistPayload
+      };
+
+      await handleCopyArtistInvite(createdArtist);
+      toast({
+        title: "Artist Credentials Created & Copied!",
+        description: `${cleanName} can now log in at /art-gallery/artist-portal using username "${cleanUsername}".`
+      });
+      setIsCreateArtistModal(false);
+    } catch (err: any) {
+      toast({
+        variant: "destructive",
+        title: "Failed to create artist",
+        description: err.message
+      });
+    } finally {
+      setIsCreatingArtist(false);
+    }
+  };
+
   const handleOpenApproveArtist = (artist: Artist) => {
     setSelectedArtist(artist);
-    setCustomPassword(artist.password || `Art@${Math.floor(1000 + Math.random() * 9000)}`);
+    const fallbackHandle = artist.username || normalizeArtistUsername(artist.email?.split('@')[0] || artist.name);
+    setCustomUsername(fallbackHandle);
+    setCustomPassword(artist.password || generateArtistPassword());
     setArtistPasswordModal(true);
   };
 
   const handleConfirmApproveArtist = async () => {
     if (!db || !selectedArtist) return;
+    const cleanUsername = normalizeArtistUsername(customUsername);
+    const cleanPassword = customPassword.trim();
+    if (!cleanUsername || !cleanPassword) {
+      toast({
+        variant: "destructive",
+        title: "Credentials Required",
+        description: "Please provide both a Username and Password for the artist."
+      });
+      return;
+    }
+
+    if (artists.some((a) => a.id !== selectedArtist.id && (a.username || '').toLowerCase() === cleanUsername)) {
+      toast({
+        variant: "destructive",
+        title: "Username Already Assigned",
+        description: `"${cleanUsername}" is used by another artist. Choose a different username.`
+      });
+      return;
+    }
+
     setIsProcessingArtist(true);
     try {
       await updateDoc(doc(db, 'artists', selectedArtist.id), {
         status: 'approved',
-        password: customPassword.trim(),
+        approved: true,
+        verified: true,
+        username: cleanUsername,
+        password: cleanPassword,
         updatedAt: serverTimestamp()
       });
+      await handleCopyArtistInvite({
+        ...selectedArtist,
+        username: cleanUsername,
+        password: cleanPassword,
+        status: 'approved'
+      });
       toast({
-        title: "Artist Approved & Access Granted!",
-        description: `${selectedArtist.name} can now log into the Artist Studio with their email and password.`
+        title: "Artist Approved & Credentials Copied!",
+        description: `${selectedArtist.name} can now log in with username "${cleanUsername}".`
       });
       setArtistPasswordModal(false);
       setSelectedArtist(null);
@@ -281,6 +468,8 @@ export default function AdminArtGalleryPage() {
     try {
       await updateDoc(doc(db, 'artworks', selectedArtwork.id), {
         status: 'published',
+        approved: true,
+        isPublished: true,
         price: priceNum,
         updatedAt: serverTimestamp()
       });
@@ -361,7 +550,24 @@ export default function AdminArtGalleryPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            onClick={handleOpenCreateArtist}
+            className="rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs h-11 px-4 shadow-md shadow-purple-500/20"
+          >
+            <UserPlus className="w-4 h-4 mr-1.5" /> Create Artist Login
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleCopyPortalLink}
+            className="rounded-2xl border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold h-11 px-4"
+          >
+            <Copy className="w-3.5 h-3.5 mr-1.5 text-purple-600" /> Copy Artist Portal Link
+          </Button>
+
           <Button
             asChild
             variant="outline"
@@ -600,15 +806,32 @@ export default function AdminArtGalleryPage() {
                     </div>
 
                     {/* Credentials Preview */}
-                    <div className="bg-purple-50/70 border border-purple-100 rounded-xl p-3 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <KeyRound className="w-4 h-4 text-purple-600" />
-                        <span className="text-purple-900 font-bold">Portal Password:</span>
-                        <code className="bg-white px-2 py-0.5 rounded text-purple-700 font-mono text-xs font-bold border border-purple-200">
-                          {artist.password || "Not set yet"}
-                        </code>
+                    <div className="bg-purple-50/70 border border-purple-100 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex items-center gap-1.5">
+                          <AtSign className="w-3.5 h-3.5 text-purple-600" />
+                          <span className="text-purple-900 font-bold">Username:</span>
+                          <code className="bg-white px-2 py-0.5 rounded text-purple-700 font-mono text-xs font-bold border border-purple-200">
+                            {artist.username || "Not set"}
+                          </code>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <KeyRound className="w-3.5 h-3.5 text-purple-600" />
+                          <span className="text-purple-900 font-bold">Password:</span>
+                          <code className="bg-white px-2 py-0.5 rounded text-purple-700 font-mono text-xs font-bold border border-purple-200">
+                            {artist.password || "Not set"}
+                          </code>
+                        </div>
                       </div>
-                      <span className="text-[10px] text-purple-600 font-semibold">Artist Studio Login</span>
+                      {artist.status === 'approved' && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyArtistInvite(artist)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-purple-100 text-purple-700 border border-purple-200 font-bold text-[10px] transition-colors cursor-pointer"
+                        >
+                          <Copy className="w-3 h-3" /> Copy Link &amp; Login
+                        </button>
+                      )}
                     </div>
 
                     {/* Sample Artwork Photos */}
@@ -866,16 +1089,16 @@ export default function AdminArtGalleryPage() {
         </div>
       )}
 
-      {/* MODAL 1: Approve Artist & Set Access Password */}
+      {/* MODAL 1: Approve Artist & Assign Username + Password */}
       <Dialog open={artistPasswordModal} onOpenChange={setArtistPasswordModal}>
         <DialogContent className="max-w-md rounded-3xl p-6 sm:p-8">
           <DialogHeader>
             <DialogTitle className="text-xl font-headline font-black text-slate-900 tracking-tight flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-emerald-600" />
-              Approve Artist &amp; Grant Access
+              Approve Artist &amp; Set Credentials
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Confirm approval for <strong>{selectedArtist?.name}</strong>. Provide their login password so they can access the Artist Studio portal.
+              Create or update login credentials for <strong>{selectedArtist?.name}</strong> and send them the Artist Portal link.
             </DialogDescription>
           </DialogHeader>
 
@@ -897,8 +1120,34 @@ export default function AdminArtGalleryPage() {
 
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-slate-700">
-                Portal Login Password *
+                Artist Username *
               </Label>
+              <div className="relative">
+                <AtSign className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500" />
+                <Input
+                  type="text"
+                  required
+                  value={customUsername}
+                  onChange={(e) => setCustomUsername(normalizeArtistUsername(e.target.value))}
+                  placeholder="e.g. ananya.art"
+                  className="rounded-xl h-11 pl-10 border-slate-200 text-xs font-bold font-mono focus-visible:ring-purple-500"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-bold text-slate-700">
+                  Portal Login Password *
+                </Label>
+                <button
+                  type="button"
+                  onClick={() => setCustomPassword(generateArtistPassword())}
+                  className="text-[11px] font-bold text-purple-600 hover:underline inline-flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3 h-3" /> Generate
+                </button>
+              </div>
               <div className="relative">
                 <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500" />
                 <Input
@@ -911,7 +1160,7 @@ export default function AdminArtGalleryPage() {
                 />
               </div>
               <p className="text-[10px] text-slate-400">
-                The artist will use their registered email and this password to log in at <code>/art-gallery/artist-portal</code>.
+                Saving approves the artist and copies their portal link (<code>/art-gallery/artist-portal</code>), username, and password to your clipboard.
               </p>
             </div>
           </div>
@@ -927,14 +1176,171 @@ export default function AdminArtGalleryPage() {
             </Button>
             <Button
               type="button"
-              disabled={isProcessingArtist || !customPassword.trim()}
+              disabled={isProcessingArtist || !customUsername.trim() || !customPassword.trim()}
               onClick={handleConfirmApproveArtist}
               className="rounded-xl h-11 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20"
             >
               {isProcessingArtist ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <CheckCircle2 className="w-4 h-4 mr-1.5" />}
-              Confirm Approval &amp; Save
+              Approve &amp; Copy Link
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL 1B: Admin Direct Create Artist Username & Password */}
+      <Dialog open={isCreateArtistModal} onOpenChange={setIsCreateArtistModal}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-8">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-headline font-black text-slate-900 tracking-tight flex items-center gap-2">
+              <UserPlus className="w-5 h-5 text-purple-600" />
+              Create Artist Account &amp; Credentials
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Directly create a username and password for an artist. Saving automatically copies the private Artist Portal login link and credentials for you to send them.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleCreateArtistCredentials} className="space-y-4 pt-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-slate-700">Artist Name *</Label>
+                <Input
+                  type="text"
+                  required
+                  value={newArtistName}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setNewArtistName(val);
+                    if (!usernameEditedManually) {
+                      setNewArtistUsername(normalizeArtistUsername(val));
+                    }
+                  }}
+                  placeholder="e.g. Rohan Wakkar"
+                  className="rounded-xl h-11 border-slate-200 text-xs font-medium focus-visible:ring-purple-500"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-slate-700">Artist Email</Label>
+                <Input
+                  type="email"
+                  value={newArtistEmail}
+                  onChange={(e) => setNewArtistEmail(e.target.value)}
+                  placeholder="artist@example.com"
+                  className="rounded-xl h-11 border-slate-200 text-xs font-medium focus-visible:ring-purple-500"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-purple-50/70 p-3.5 rounded-2xl border border-purple-100">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-purple-950">Login Username *</Label>
+                <div className="relative">
+                  <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-purple-500" />
+                  <Input
+                    type="text"
+                    required
+                    value={newArtistUsername}
+                    onChange={(e) => {
+                      setUsernameEditedManually(true);
+                      setNewArtistUsername(normalizeArtistUsername(e.target.value));
+                    }}
+                    placeholder="e.g. rohan.art"
+                    className="rounded-xl h-10 pl-8 border-purple-200 bg-white text-xs font-bold font-mono focus-visible:ring-purple-500"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-bold text-purple-950">Login Password *</Label>
+                  <button
+                    type="button"
+                    onClick={() => setNewArtistPassword(generateArtistPassword())}
+                    className="text-[10px] font-bold text-purple-600 hover:underline inline-flex items-center gap-1"
+                  >
+                    <RefreshCw className="w-2.5 h-2.5" /> New
+                  </button>
+                </div>
+                <div className="relative">
+                  <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-purple-500" />
+                  <Input
+                    type="text"
+                    required
+                    value={newArtistPassword}
+                    onChange={(e) => setNewArtistPassword(e.target.value)}
+                    placeholder="Password"
+                    className="rounded-xl h-10 pl-8 border-purple-200 bg-white text-xs font-bold font-mono focus-visible:ring-purple-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-slate-700">Phone / WhatsApp</Label>
+                <Input
+                  type="tel"
+                  value={newArtistPhone}
+                  onChange={(e) => setNewArtistPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="rounded-xl h-10 border-slate-200 text-xs font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-slate-700">City</Label>
+                <Input
+                  type="text"
+                  value={newArtistCity}
+                  onChange={(e) => setNewArtistCity(e.target.value)}
+                  placeholder="Mumbai"
+                  className="rounded-xl h-10 border-slate-200 text-xs font-medium"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-bold text-slate-700">Specialty / Medium</Label>
+              <Input
+                type="text"
+                value={newArtistSpecialty}
+                onChange={(e) => setNewArtistSpecialty(e.target.value)}
+                placeholder="e.g. Oil on Canvas, Resin Art"
+                className="rounded-xl h-10 border-slate-200 text-xs font-medium"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-bold text-slate-700">Short Bio (Optional)</Label>
+              <textarea
+                rows={2}
+                value={newArtistBio}
+                onChange={(e) => setNewArtistBio(e.target.value)}
+                placeholder="Brief introduction displayed alongside the artist's approved paintings."
+                className="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
+              />
+            </div>
+
+            <DialogFooter className="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsCreateArtistModal(false)}
+                className="rounded-xl h-11 text-xs font-bold border-slate-200 text-slate-600"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isCreatingArtist || !newArtistName.trim() || !newArtistUsername.trim() || !newArtistPassword.trim()}
+                className="rounded-xl h-11 px-6 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs shadow-md shadow-purple-500/20"
+              >
+                {isCreatingArtist ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <Plus className="w-4 h-4 mr-1.5" />}
+                Create &amp; Copy Portal Link
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 

@@ -7,20 +7,11 @@ import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { 
   Palette, 
-  Sparkles, 
   Search, 
-  Filter, 
   Eye, 
   ShoppingCart, 
   ShieldCheck, 
-  ArrowRight, 
-  ExternalLink, 
-  Heart, 
-  MapPin, 
-  Brush, 
-  Layers,
-  ChevronRight,
-  Check
+  Brush
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -228,20 +219,6 @@ export default function ArtGalleryPage() {
           <p className="text-sm sm:text-base md:text-lg text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed">
             Every piece in our gallery is an authentic original created by verified artists, strictly curated and priced by the GiftArtStudio team with safe pan-India shipping.
           </p>
-
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-            <Button asChild className="rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-black text-xs uppercase tracking-wider h-12 px-7 shadow-lg shadow-purple-500/25 active:scale-95 transition-all">
-              <Link href="/art-gallery/register">
-                Sell Your Art Here (Join as Artist) <ArrowRight className="w-4 h-4 ml-1.5" />
-              </Link>
-            </Button>
-
-            <Button asChild variant="outline" className="rounded-2xl border-purple-200 text-purple-800 hover:bg-purple-50 font-bold text-xs uppercase tracking-wider h-12 px-6">
-              <Link href="/art-gallery/artist-portal">
-                Artist Login Portal
-              </Link>
-            </Button>
-          </div>
         </div>
 
         {/* Ambient Glows */}
@@ -322,7 +299,7 @@ export default function ArtGalleryPage() {
                 >
                   <div>
                     {/* Artwork Image Container */}
-                    <Link href={`/art-gallery/${aw.id}`} className="block relative aspect-[4/3] w-full bg-slate-100 overflow-hidden cursor-pointer">
+                    <Link href={`/art-gallery/view?id=${encodeURIComponent(aw.id)}`} className="block relative aspect-[4/3] w-full bg-slate-100 overflow-hidden cursor-pointer">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img 
                         src={aw.imageUrl} 
@@ -350,7 +327,7 @@ export default function ArtGalleryPage() {
                     <CardContent className="p-6 space-y-4">
                       {/* Title & Dimensions */}
                       <div>
-                        <Link href={`/art-gallery/${aw.id}`}>
+                        <Link href={`/art-gallery/view?id=${encodeURIComponent(aw.id)}`}>
                           <h3 className="text-lg font-headline font-black text-slate-900 hover:text-purple-600 transition-colors line-clamp-1">
                             {aw.title}
                           </h3>
@@ -399,7 +376,7 @@ export default function ArtGalleryPage() {
                       variant="outline"
                       className="flex-1 rounded-xl border-slate-200 hover:bg-purple-50 text-slate-800 font-bold text-xs h-11"
                     >
-                      <Link href={`/art-gallery/${aw.id}`}>
+                      <Link href={`/art-gallery/view?id=${encodeURIComponent(aw.id)}`}>
                         <Eye className="w-3.5 h-3.5 mr-1.5 text-purple-600" /> View Story &amp; Details
                       </Link>
                     </Button>
@@ -422,35 +399,6 @@ export default function ArtGalleryPage() {
               ))}
             </div>
           )}
-        </div>
-
-        {/* Artist Invitation Banner */}
-        <div className="mt-20 bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 rounded-[2.5rem] p-8 sm:p-14 text-white relative overflow-hidden shadow-2xl">
-          <div className="relative z-10 max-w-2xl space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-purple-200 text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>For Independent Artists Across India</span>
-            </div>
-            <h2 className="text-2xl sm:text-4xl font-headline font-black tracking-tight leading-tight">
-              Are you an artist? Showcase and sell your original art with us.
-            </h2>
-            <p className="text-xs sm:text-sm text-purple-200 leading-relaxed font-normal">
-              Register as an artist, get verified by our curation team, and receive a dedicated artist studio where you can upload and showcase your original works to our national customer base.
-            </p>
-            <div className="pt-2 flex flex-wrap items-center gap-3">
-              <Button asChild className="rounded-xl bg-white text-purple-950 hover:bg-purple-50 font-black text-xs uppercase tracking-wider h-11 px-6 shadow-md">
-                <Link href="/art-gallery/register">
-                  Register as Artist <ArrowRight className="w-4 h-4 ml-1.5" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" className="rounded-xl border-white/30 text-white hover:bg-white/10 font-bold text-xs h-11 px-5">
-                <Link href="/art-gallery/artist-portal">
-                  Artist Studio Login
-                </Link>
-              </Button>
-            </div>
-          </div>
-          <div className="absolute right-0 bottom-0 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl pointer-events-none" />
         </div>
       </section>
 

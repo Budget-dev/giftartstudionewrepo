@@ -29,6 +29,7 @@ rules_version = '2';
 // Document ID: artistId (auto-generated or Auth UID)
 // Fields:
 //   - name: string (required, 1-100 chars) - Artist full name / studio name
+//   - username: string or null (optional, admin-assigned, immutable by non-admin, <= 100 chars) - Artist portal login username
 //   - email: string (required, 3-150 chars, valid email) - Artist contact email
 //   - phone: string (optional, <= 30 chars) - Contact phone
 //   - city: string (optional, <= 100 chars) - City & state
@@ -58,8 +59,8 @@ rules_version = '2';
 //   - yearCreated: string (optional, <= 20 chars)
 //   - image / imageUrl: string (optional, <= 700000 chars) - Artwork image URL/data URI
 //   - additionalImages: list (optional, <= 10 items)
-//   - artistId: string (required if userId absent, immutable, <= 128 chars) - Submitting artist Auth UID
-//   - userId: string (required if artistId absent, immutable, <= 128 chars) - Submitting artist Auth UID
+//   - artistId: string (required on non-admin create, immutable, 1-128 chars) - Submitting artist document ID in artists/{artistId}
+//   - userId: string (optional, immutable, 1-128 chars) - Auth UID if linked
 //   - artistName, artistEmail, artistBio, artistAvatar, artistPortfolio, artistCity (optional, bounded)
 //   - suggestedPrice: number (optional, 0..10000000) - Artist proposed price
 //   - price: number (optional, immutable by non-admin on update, 0..10000000)
@@ -245,6 +246,27 @@ service cloud.firestore {
       return !(key in mapData) ||
              mapData[key] == null ||
              (mapData[key] is string && mapData[key].size() <= maxLen);
+    }
+
+    function isValidListItemString(listData, idx, maxLen) {
+      return listData.size() <= idx ||
+             (listData[idx] is string && listData[idx].size() <= maxLen);
+    }
+
+    function isValidOptionalStringList10(field, maxItemLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is list &&
+              request.resource.data[field].size() <= 10 &&
+              isValidListItemString(request.resource.data[field], 0, maxItemLen) &&
+              isValidListItemString(request.resource.data[field], 1, maxItemLen) &&
+              isValidListItemString(request.resource.data[field], 2, maxItemLen) &&
+              isValidListItemString(request.resource.data[field], 3, maxItemLen) &&
+              isValidListItemString(request.resource.data[field], 4, maxItemLen) &&
+              isValidListItemString(request.resource.data[field], 5, maxItemLen) &&
+              isValidListItemString(request.resource.data[field], 6, maxItemLen) &&
+              isValidListItemString(request.resource.data[field], 7, maxItemLen) &&
+              isValidListItemString(request.resource.data[field], 8, maxItemLen) &&
+              isValidListItemString(request.resource.data[field], 9, maxItemLen));
     }
 
     function isValidShippingAddress(addr) {
@@ -436,7 +458,7 @@ service cloud.firestore {
     function isValidArtistData() {
       return hasRequiredFields(['name', 'email']) &&
              hasOnlyAllowedFields([
-               'name', 'email', 'phone', 'city', 'specialty', 'bio',
+               'name', 'username', 'email', 'phone', 'city', 'specialty', 'bio',
                'portfolio', 'portfolioUrl', 'instagramUrl', 'avatar',
                'avatarUrl', 'sampleImages', 'password', 'status',
                'approved', 'verified', 'rejectionReason', 'totalArtworks',
@@ -445,6 +467,7 @@ service cloud.firestore {
              request.resource.data.name is string &&
              request.resource.data.name.size() > 0 &&
              request.resource.data.name.size() <= 100 &&
+             isValidOptionalNullableString('username', 100) &&
              isValidEmail(request.resource.data.email) &&
              isValidOptionalNullableString('phone', 30) &&
              isValidOptionalNullableString('city', 100) &&
@@ -455,14 +478,7 @@ service cloud.firestore {
              isValidOptionalNullableString('instagramUrl', 500) &&
              isValidOptionalNullableString('avatar', 700000) &&
              isValidOptionalNullableString('avatarUrl', 700000) &&
-             (
-               !('sampleImages' in request.resource.data) ||
-               (request.resource.data.sampleImages is list &&
-                request.resource.data.sampleImages.size() <= 10 &&
-                (request.resource.data.sampleImages.size() == 0 ||
-                 (request.resource.data.sampleImages[0] is string &&
-                  request.resource.data.sampleImages[0].size() <= 700000)))
-             ) &&
+             isValidOptionalStringList10('sampleImages', 700000) &&
              isValidOptionalNullableString('password', 128) &&
              (
                !('status' in request.resource.data) ||
@@ -482,6 +498,11 @@ service cloud.firestore {
       return isValidArtistData() &&
              isValidOptionalRecentTimestamp('createdAt') &&
              isValidOptionalRecentTimestamp('updatedAt') &&
+             (
+               !('username' in request.resource.data) ||
+               request.resource.data.username == null ||
+               request.resource.data.username == ''
+             ) &&
              (
                !('status' in request.resource.data) ||
                request.resource.data.status in ['pending', 'pending_approval', 'pending_review', 'submitted']
@@ -505,7 +526,7 @@ service cloud.firestore {
              isValidArtistData() &&
              isValidOptionalRecentTimestamp('updatedAt') &&
              areImmutableFieldsUnchanged([
-               'userId', 'status', 'approved', 'verified',
+               'userId', 'username', 'status', 'approved', 'verified',
                'rejectionReason', 'totalArtworks', 'createdAt'
              ]);
     }
@@ -531,14 +552,7 @@ service cloud.firestore {
              isValidOptionalNullableString('yearCreated', 20) &&
              isValidOptionalNullableString('image', 700000) &&
              isValidOptionalNullableString('imageUrl', 700000) &&
-             (
-               !('additionalImages' in request.resource.data) ||
-               (request.resource.data.additionalImages is list &&
-                request.resource.data.additionalImages.size() <= 10 &&
-                (request.resource.data.additionalImages.size() == 0 ||
-                 (request.resource.data.additionalImages[0] is string &&
-                  request.resource.data.additionalImages[0].size() <= 700000)))
-             ) &&
+             isValidOptionalStringList10('additionalImages', 700000) &&
              isValidOptionalString('artistId', 1, 128) &&
              isValidOptionalString('userId', 1, 128) &&
              isValidOptionalNullableString('artistName', 150) &&
@@ -564,8 +578,7 @@ service cloud.firestore {
     }
 
     function isValidArtworkCreate() {
-      return isSignedIn() &&
-             isValidArtworkData() &&
+      return isValidArtworkData() &&
              isValidOptionalRecentTimestamp('createdAt') &&
              isValidOptionalRecentTimestamp('updatedAt') &&
              request.resource.data.status == 'pending_review' &&
@@ -576,9 +589,29 @@ service cloud.firestore {
              !('finalPrice' in request.resource.data) &&
              !('sellingPrice' in request.resource.data) &&
              !('rejectionReason' in request.resource.data) &&
-             (('artistId' in request.resource.data) || ('userId' in request.resource.data)) &&
-             (!('artistId' in request.resource.data) || request.resource.data.artistId == request.auth.uid) &&
-             (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid);
+             ('artistId' in request.resource.data) &&
+             request.resource.data.artistId is string &&
+             request.resource.data.artistId.size() > 0 &&
+             request.resource.data.artistId.matches('^[^/]+$') &&
+             request.resource.data.artistId != '.' &&
+             request.resource.data.artistId != '..' &&
+             exists(/databases/$(database)/documents/artists/$(request.resource.data.artistId)) &&
+             ('status' in get(/databases/$(database)/documents/artists/$(request.resource.data.artistId)).data) &&
+             get(/databases/$(database)/documents/artists/$(request.resource.data.artistId)).data.status == 'approved' &&
+             (
+               !('userId' in request.resource.data) ||
+               (
+                 isSignedIn() &&
+                 request.resource.data.userId == request.auth.uid &&
+                 (
+                   request.resource.data.artistId == request.auth.uid ||
+                   (
+                     ('userId' in get(/databases/$(database)/documents/artists/$(request.resource.data.artistId)).data) &&
+                     get(/databases/$(database)/documents/artists/$(request.resource.data.artistId)).data.userId == request.auth.uid
+                   )
+                 )
+               )
+             );
     }
 
     function isArtworkOwner() {
@@ -679,8 +712,8 @@ service cloud.firestore {
     }
 
     // Artists: Public read for gallery display & portal lookup.
-    // Public registration allowed only with pending status, valid fields, and no userId spoofing.
-    // Owner can update profile details only (immutable status/approved/verified/userId); super owner manages approvals.
+    // Public registration allowed only with pending status, valid fields, and no username/userId spoofing.
+    // Owner can update profile details only (immutable username/status/approved/verified/userId); super owner manages approvals.
     match /artists/{artistId} {
       allow read: if true;
       allow create: if isSuperOwner() || isValidArtistCreate();
@@ -689,7 +722,7 @@ service cloud.firestore {
     }
 
     // Artworks: Public read for gallery visitors.
-    // Authenticated artists can submit works strictly in 'pending_review' without spoofing artistId/userId or escalation fields.
+    // Submissions must reference an approved artist document in artists/{artistId} and stay strictly in 'pending_review' without escalation fields.
     // Owners can edit non-moderation artwork metadata; super owner approves, prices, and publishes.
     match /artworks/{artworkId} {
       allow read: if true;

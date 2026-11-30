@@ -137,10 +137,18 @@ export function MobileFooter({ cms }: MobileFooterProps) {
             </AccordionTrigger>
             <AccordionContent className="pb-6 pt-0">
               <ul className="grid grid-cols-1 gap-3">
-                {["About Us", "Contact Us", "FAQ", "Privacy Policy", "Terms & Conditions"].map((link) => (
-                  <li key={link}>
-                    <Link href={`/${link.toLowerCase().replace(/ /g, '-')}`} className="text-xs font-bold text-slate-400 flex items-center justify-between">
-                      {link} <ChevronRight className="h-3 w-3 opacity-20" />
+                {[
+                  { label: "About Us", href: "/about" },
+                  { label: "Art Gallery", href: "/art-gallery" },
+                  { label: "Register as an Artist", href: "/art-gallery/register" },
+                  { label: "Contact Us", href: "/contact" },
+                  { label: "FAQ", href: "/faqs" },
+                  { label: "Privacy Policy", href: "/privacy-policy" },
+                  { label: "Terms & Conditions", href: "/terms-conditions" },
+                ].map((link) => (
+                  <li key={link.label}>
+                    <Link href={link.href} className="text-xs font-bold text-slate-400 flex items-center justify-between hover:text-white transition-colors">
+                      {link.label} <ChevronRight className="h-3 w-3 opacity-20" />
                     </Link>
                   </li>
                 ))}
@@ -154,10 +162,15 @@ export function MobileFooter({ cms }: MobileFooterProps) {
             </AccordionTrigger>
             <AccordionContent className="pb-6 pt-0">
               <ul className="grid grid-cols-1 gap-3">
-                {["Track Order", "Shipping Policy", "Refund Policy", "Help Center"].map((link) => (
-                  <li key={link}>
-                    <Link href={`/${link.toLowerCase().replace(/ /g, '-')}`} className="text-xs font-bold text-slate-400 flex items-center justify-between">
-                      {link} <ChevronRight className="h-3 w-3 opacity-20" />
+                {[
+                  { label: "Track Order", href: "/track-order" },
+                  { label: "Shipping Policy", href: "/shipping-policy" },
+                  { label: "Refund Policy", href: "/returns-refunds" },
+                  { label: "Help Center", href: "/contact" },
+                ].map((link) => (
+                  <li key={link.label}>
+                    <Link href={link.href} className="text-xs font-bold text-slate-400 flex items-center justify-between hover:text-white transition-colors">
+                      {link.label} <ChevronRight className="h-3 w-3 opacity-20" />
                     </Link>
                   </li>
                 ))}
@@ -165,6 +178,16 @@ export function MobileFooter({ cms }: MobileFooterProps) {
             </AccordionContent>
           </AccordionItem>
         </Accordion>
+      </div>
+
+      {/* Artist Registration CTA */}
+      <div className="pt-2 text-center">
+        <Link
+          href="/art-gallery/register"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-bold text-purple-200 transition-colors"
+        >
+          Sell Original Art? Register as an Artist <ChevronRight className="h-3.5 w-3.5" />
+        </Link>
       </div>
 
       {/* Copyright */}

@@ -5,22 +5,13 @@ import Link from 'next/link';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { 
-  Palette, 
-  Sparkles, 
   ArrowRight, 
   CheckCircle2, 
-  UploadCloud, 
-  Lock, 
-  Mail, 
-  Phone, 
-  User, 
-  MapPin, 
-  Globe, 
-  Instagram, 
   ShieldCheck, 
   Loader2,
   Brush,
-  Heart
+  User,
+  Globe
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,17 +40,16 @@ export default function ArtistRegistrationPage() {
   const [sampleUrl1, setSampleUrl1] = useState('');
   const [sampleUrl2, setSampleUrl2] = useState('');
   const [sampleUrl3, setSampleUrl3] = useState('');
-  const [password, setPassword] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!db) return;
 
-    if (!name.trim() || !email.trim() || !phone.trim() || !password.trim()) {
+    if (!name.trim() || !email.trim() || !phone.trim() || !bio.trim()) {
       toast({
         variant: "destructive",
         title: "Missing Information",
-        description: "Please fill in all required fields (Name, Email, Phone, Password)."
+        description: "Please fill in all required fields (Name, Email, Phone, Bio)."
       });
       return;
     }
@@ -81,7 +71,6 @@ export default function ArtistRegistrationPage() {
         instagramUrl: instagramUrl.trim(),
         avatarUrl: avatarUrl.trim(),
         sampleImages,
-        password: password.trim(),
         status: 'pending_approval',
         totalArtworks: 0,
         createdAt: serverTimestamp(),
@@ -135,20 +124,15 @@ export default function ArtistRegistrationPage() {
               </p>
               <ul className="list-disc list-inside space-y-1 text-slate-600 pl-1">
                 <li>Our curation admin will inspect your portfolio and bio in the admin panel.</li>
-                <li>Once approved, you can log into the <strong>Artist Studio Portal</strong> using your email (<strong>{email}</strong>) and password.</li>
-                <li>You can then upload your artworks and suggest prices for admin listing!</li>
+                <li>Once approved, the Admin team will create your unique <strong>Username &amp; Password</strong> and send you your private <strong>Artist Portal link</strong>.</li>
+                <li>After logging in with your credentials, any paintings you submit will be reviewed and published by Admin to the Art Gallery.</li>
               </ul>
             </div>
 
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Button asChild className="rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs h-12 px-6 w-full sm:w-auto">
-                <Link href="/art-gallery/artist-portal">
-                  Go to Artist Login Portal <ArrowRight className="w-4 h-4 ml-1.5" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" className="rounded-xl border-slate-200 text-slate-700 font-bold text-xs h-12 px-6 w-full sm:w-auto">
                 <Link href="/art-gallery">
-                  Browse Art Gallery
+                  Browse Art Gallery <ArrowRight className="w-4 h-4 ml-1.5" />
                 </Link>
               </Button>
             </div>
@@ -330,25 +314,13 @@ export default function ArtistRegistrationPage() {
                 </div>
               </div>
 
-              {/* Login Credentials */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 text-purple-900 font-black text-sm uppercase tracking-wider pb-1 border-b border-purple-100">
-                  <Lock className="w-4 h-4 text-purple-600" />
-                  <span>3. Desired Artist Studio Portal Password</span>
-                </div>
-
-                <div className="space-y-1.5 max-w-md">
-                  <Label className="text-xs font-bold text-slate-700">Create Password *</Label>
-                  <Input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Choose a secure password for your artist login"
-                    className="rounded-xl h-11 border-slate-200 text-xs font-bold focus-visible:ring-purple-500"
-                  />
-                  <p className="text-[10px] text-slate-400">
-                    Once the admin approves your application, you will log in with your email and this password to manage your artworks.
+              {/* Admin Credentials Notice */}
+              <div className="bg-purple-50/70 border border-purple-100 rounded-2xl p-4 sm:p-5 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-purple-600 shrink-0 mt-0.5" />
+                <div className="space-y-1 text-xs text-slate-600">
+                  <p className="font-bold text-purple-950">Admin Review &amp; Portal Credentials</p>
+                  <p className="leading-relaxed">
+                    Once our curation team reviews your portfolio, Admin will generate your Artist <strong>Username &amp; Password</strong> and send your private Studio Portal login link directly via Email / WhatsApp.
                   </p>
                 </div>
               </div>
@@ -356,10 +328,7 @@ export default function ArtistRegistrationPage() {
               {/* Submit CTA */}
               <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <p className="text-xs text-slate-500">
-                  Already registered?{' '}
-                  <Link href="/art-gallery/artist-portal" className="font-bold text-purple-600 hover:underline">
-                    Log in to Artist Portal
-                  </Link>
+                  Login link and credentials are shared exclusively by our admin team upon approval.
                 </p>
 
                 <Button

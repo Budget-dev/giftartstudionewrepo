@@ -174,6 +174,7 @@ export interface Banner {
 export interface Artist {
   id: string;
   name: string;
+  username?: string;
   email: string;
   phone: string;
   city?: string;

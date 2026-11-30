@@ -43,11 +43,13 @@ import {
   query, 
   where, 
   getDocs, 
-  serverTimestamp, 
-  orderBy 
+  getDoc,
+  doc,
+  serverTimestamp
 } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { compressImageFile } from '@/lib/image-optimizer';
 import { Artist, Artwork } from '@/lib/types';
 
 export default function ArtistPortalPage() {
@@ -56,7 +58,7 @@ export default function ArtistPortalPage() {
 
   // Auth States
   const [currentArtist, setCurrentArtist] = useState<Artist | null>(null);
-  const [loginEmail, setLoginEmail] = useState('');
+  const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -64,6 +66,7 @@ export default function ArtistPortalPage() {
   // Upload Artwork Modal States
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isSubmittingArtwork, setIsSubmittingArtwork] = useState(false);
+  const [isCompressingImage, setIsCompressingImage] = useState(false);
 
   // New Artwork Form
   const [artTitle, setArtTitle] = useState('');
@@ -75,26 +78,56 @@ export default function ArtistPortalPage() {
   const [artAdditionalImage, setArtAdditionalImage] = useState('');
   const [artSuggestedPrice, setArtSuggestedPrice] = useState('');
 
-  // Check saved session on mount
+  // Check saved session on mount & refresh live status from Firestore
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('gas_artist_session');
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          setCurrentArtist(parsed);
-        } catch (e) {}
-      }
-    }
-  }, []);
+    if (typeof window === 'undefined') return;
+    const saved = localStorage.getItem('gas_artist_session');
+    if (!saved) return;
 
-  // Fetch artist's artworks
+    try {
+      const parsed: Artist = JSON.parse(saved);
+      setCurrentArtist(parsed);
+
+      if (db && parsed?.id) {
+        getDoc(doc(db, 'artists', parsed.id))
+          .then((snap) => {
+            if (!snap.exists()) {
+              localStorage.removeItem('gas_artist_session');
+              setCurrentArtist(null);
+              return;
+            }
+            const data = snap.data();
+            const refreshed: Artist = {
+              id: snap.id,
+              name: data.name,
+              username: data.username || '',
+              email: data.email,
+              phone: data.phone,
+              city: data.city,
+              specialty: data.specialty,
+              bio: data.bio,
+              avatarUrl: data.avatarUrl,
+              portfolioUrl: data.portfolioUrl,
+              instagramUrl: data.instagramUrl,
+              password: data.password,
+              status: data.status || 'pending_approval',
+              rejectionReason: data.rejectionReason,
+              createdAt: data.createdAt
+            };
+            setCurrentArtist(refreshed);
+            localStorage.setItem('gas_artist_session', JSON.stringify(refreshed));
+          })
+          .catch(() => {});
+      }
+    } catch {}
+  }, [db]);
+
+  // Fetch artist's artworks (avoid composite index requirement by sorting client-side)
   const myArtworksQuery = useMemo(() => {
     if (!db || !currentArtist?.id) return null;
     return query(
       collection(db, 'artworks'),
-      where('artistId', '==', currentArtist.id),
-      orderBy('createdAt', 'desc')
+      where('artistId', '==', currentArtist.id)
     );
   }, [db, currentArtist?.id]);
 
@@ -102,7 +135,7 @@ export default function ArtistPortalPage() {
 
   const myArtworks: Artwork[] = useMemo(() => {
     if (!rawMyArtworks) return [];
-    return rawMyArtworks.map((doc: any) => ({
+    const mapped: Artwork[] = rawMyArtworks.map((doc: any) => ({
       id: doc.id,
       artistId: doc.artistId,
       artistName: doc.artistName,
@@ -125,6 +158,12 @@ export default function ArtistPortalPage() {
       soldOut: Boolean(doc.soldOut),
       createdAt: doc.createdAt
     }));
+    mapped.sort((a: any, b: any) => {
+      const aSec = a.createdAt?.seconds || 0;
+      const bSec = b.createdAt?.seconds || 0;
+      return bSec - aSec;
+    });
+    return mapped;
   }, [rawMyArtworks]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -134,13 +173,22 @@ export default function ArtistPortalPage() {
     setAuthError(null);
 
     try {
-      const cleanEmail = loginEmail.toLowerCase().trim();
+      const cleanInput = loginUsername.toLowerCase().trim();
+      if (!cleanInput || !loginPassword.trim()) {
+        setAuthError("Please enter both your admin-assigned username and password.");
+        setIsLoggingIn(false);
+        return;
+      }
+
       const artistsRef = collection(db, 'artists');
-      const q = query(artistsRef, where('email', '==', cleanEmail));
-      const snap = await getDocs(q);
+      let snap = await getDocs(query(artistsRef, where('username', '==', cleanInput)));
 
       if (snap.empty) {
-        setAuthError("No artist account found with this email. Please apply first!");
+        snap = await getDocs(query(artistsRef, where('email', '==', cleanInput)));
+      }
+
+      if (snap.empty) {
+        setAuthError("Invalid username or password. Please use the credentials shared by the admin.");
         setIsLoggingIn(false);
         return;
       }
@@ -150,6 +198,7 @@ export default function ArtistPortalPage() {
       const artistObj: Artist = {
         id: docSnap.id,
         name: data.name,
+        username: data.username || '',
         email: data.email,
         phone: data.phone,
         city: data.city,
@@ -164,16 +213,23 @@ export default function ArtistPortalPage() {
         createdAt: data.createdAt
       };
 
-      // Check password
-      if (data.password && data.password.trim() !== loginPassword.trim()) {
-        setAuthError("Incorrect password. Please verify your credentials.");
+      // Check approval status first if admin hasn't activated credentials yet
+      if (artistObj.status === 'pending_approval' && !data.password) {
+        setAuthError("Your registration is still under admin review. Your username & password will be sent once approved.");
+        setIsLoggingIn(false);
+        return;
+      }
+
+      // Check password strictly
+      if (!data.password || data.password.trim() !== loginPassword.trim()) {
+        setAuthError("Incorrect password. Please verify the credentials sent by the admin.");
         setIsLoggingIn(false);
         return;
       }
 
       // Check approval status
       if (artistObj.status === 'pending_approval') {
-        setCurrentArtist(artistObj); // shows pending screen
+        setCurrentArtist(artistObj);
         toast({
           title: "Application Under Review",
           description: "Your artist application is currently awaiting admin verification."
@@ -183,7 +239,7 @@ export default function ArtistPortalPage() {
       }
 
       if (artistObj.status === 'rejected') {
-        setCurrentArtist(artistObj); // shows rejected screen
+        setCurrentArtist(artistObj);
         setIsLoggingIn(false);
         return;
       }
@@ -247,6 +303,8 @@ export default function ArtistPortalPage() {
         suggestedPrice: suggestedPriceNum,
         price: suggestedPriceNum, // initial placeholder until Admin approves final price
         status: 'pending_review', // strictly pending until Admin publishes
+        approved: false,
+        isPublished: false,
         soldOut: false,
         featured: false,
         createdAt: serverTimestamp(),
@@ -294,7 +352,7 @@ export default function ArtistPortalPage() {
                 Artist Studio Login
               </h1>
               <p className="text-xs text-slate-500 font-medium">
-                Log into your artist workspace to submit original artworks, track curation reviews, and manage your portfolio.
+                Sign in with the username and password issued by the GiftArtStudio admin to submit paintings for curation.
               </p>
             </div>
 
@@ -307,15 +365,15 @@ export default function ArtistPortalPage() {
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-700">Registered Email</Label>
+                <Label className="text-xs font-bold text-slate-700">Username (or Email)</Label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <Input
-                    type="email"
+                    type="text"
                     required
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="artist@example.com"
+                    value={loginUsername}
+                    onChange={(e) => setLoginUsername(e.target.value)}
+                    placeholder="e.g. ananya.art"
                     className="rounded-xl h-11 pl-10 border-slate-200 text-xs font-medium focus-visible:ring-purple-500"
                   />
                 </div>
@@ -330,7 +388,7 @@ export default function ArtistPortalPage() {
                     required
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="Your artist account password"
+                    placeholder="Admin-assigned password"
                     className="rounded-xl h-11 pl-10 border-slate-200 text-xs font-bold focus-visible:ring-purple-500"
                   />
                 </div>
@@ -345,15 +403,10 @@ export default function ArtistPortalPage() {
               </Button>
             </form>
 
-            <div className="pt-4 border-t border-slate-100 text-center space-y-2">
-              <p className="text-xs text-slate-500">
-                Not registered as an artist yet?
+            <div className="pt-4 border-t border-slate-100 text-center">
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                Artist login credentials are created and shared exclusively by the GiftArtStudio Admin.
               </p>
-              <Button asChild variant="outline" className="w-full rounded-xl border-purple-200 text-purple-700 hover:bg-purple-50 text-xs font-bold h-10">
-                <Link href="/art-gallery/register">
-                  Apply as an Artist <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-                </Link>
-              </Button>
             </div>
           </div>
         ) : currentArtist.status === 'pending_approval' ? (
@@ -534,9 +587,15 @@ export default function ArtistPortalPage() {
                         )}
                       </div>
 
+                      {aw.status === 'rejected' && aw.rejectionReason && (
+                        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-100 text-[11px] text-rose-700">
+                          <strong>Admin Feedback:</strong> {aw.rejectionReason}
+                        </div>
+                      )}
+
                       {aw.status === 'published' && (
                         <Button asChild variant="outline" size="sm" className="w-full rounded-xl border-purple-200 text-purple-700 text-xs font-bold">
-                          <Link href={`/art-gallery/${aw.id}`} target="_blank">
+                          <Link href={`/art-gallery/view?id=${encodeURIComponent(aw.id)}`} target="_blank">
                             <Eye className="w-3.5 h-3.5 mr-1.5" /> View on Live Gallery <ExternalLink className="w-3 h-3 ml-1" />
                           </Link>
                         </Button>
@@ -615,16 +674,39 @@ export default function ArtistPortalPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                <span>High-Resolution Artwork Image URL *</span>
-                <span className="text-[10px] text-purple-600 font-semibold">Direct image link</span>
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-bold text-slate-700">
+                  Artwork Painting Image *
+                </Label>
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-purple-600 hover:text-purple-700 cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{isCompressingImage ? 'Compressing...' : 'Upload Photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setIsCompressingImage(true);
+                      try {
+                        const dataUri = await compressImageFile(file, 1000, 0.72);
+                        setArtImageUrl(dataUri);
+                      } catch {
+                        toast({ variant: 'destructive', title: 'Image Upload Failed', description: 'Please try a smaller image or paste an image URL.' });
+                      } finally {
+                        setIsCompressingImage(false);
+                      }
+                    }}
+                  />
+                </label>
+              </div>
               <Input
-                type="url"
+                type="text"
                 required
                 value={artImageUrl}
                 onChange={(e) => setArtImageUrl(e.target.value)}
-                placeholder="https://... direct image URL"
+                placeholder="Paste image URL or click Upload Photo above"
                 className="rounded-xl h-11 border-slate-200 text-xs font-medium focus-visible:ring-purple-500"
               />
             </div>
