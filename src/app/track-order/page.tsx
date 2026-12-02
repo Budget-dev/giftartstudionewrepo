@@ -22,7 +22,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -39,6 +39,7 @@ const TRACKING_STEPS = [
 function TrackOrderContent() {
   const searchParams = useSearchParams();
   const db = useFirestore();
+  const { user } = useUser();
 
   const [searchInput, setSearchInput] = useState(searchParams.get('id') || '');
   const [loading, setLoading] = useState(false);
@@ -79,48 +80,83 @@ function TrackOrderContent() {
 
     try {
       // 1. Try direct doc lookup by ID
-      const directRef = doc(db, 'orders', clean);
-      const directSnap = await getDoc(directRef);
-      if (directSnap.exists()) {
-        setOrder({ id: directSnap.id, ...directSnap.data() });
-        setLoading(false);
-        return;
-      }
-
-      // 2. Try query by phone number
-      const qPhone = query(collection(db, 'orders'), where('phone', '==', clean));
-      const snapPhone = await getDocs(qPhone);
-      if (!snapPhone.empty) {
-        const first = snapPhone.docs[0];
-        setOrder({ id: first.id, ...first.data() });
-        setLoading(false);
-        return;
-      }
-
-      // 3. Try query by razorpayPaymentId or razorpayOrderId
-      const qPay = query(collection(db, 'orders'), where('razorpayPaymentId', '==', clean));
-      const snapPay = await getDocs(qPay);
-      if (!snapPay.empty) {
-        const first = snapPay.docs[0];
-        setOrder({ id: first.id, ...first.data() });
-        setLoading(false);
-        return;
-      }
-
-      // 4. Try case-insensitive or partial phone matching without +91
-      const normalizedPhone = clean.replace(/^\+91/, '').replace(/\s+/g, '');
-      if (normalizedPhone.length >= 10) {
-        const qNorm = query(collection(db, 'orders'), where('phone', '==', normalizedPhone));
-        const snapNorm = await getDocs(qNorm);
-        if (!snapNorm.empty) {
-          const first = snapNorm.docs[0];
-          setOrder({ id: first.id, ...first.data() });
+      try {
+        const directRef = doc(db, 'orders', clean);
+        const directSnap = await getDoc(directRef);
+        if (directSnap.exists()) {
+          setOrder({ id: directSnap.id, ...directSnap.data() });
           setLoading(false);
           return;
         }
+      } catch {
+        // Ignore invalid/short ID doc lookup
       }
 
-      setErrorMsg(`No order found matching "${term}". Please check the Order ID or phone number used during checkout.`);
+      // 2. Check recent orders cached on this device (works for guests without needing list permissions)
+      try {
+        const stored = localStorage.getItem('giftmart_recent_orders');
+        if (stored) {
+          const ids: string[] = JSON.parse(stored);
+          if (Array.isArray(ids) && ids.length > 0) {
+            const normalizedInput = clean.replace(/^\+91/, '').replace(/\s+/g, '').toLowerCase();
+            const recentDocs = await Promise.all(
+              ids.slice(0, 15).map((id) =>
+                getDoc(doc(db, 'orders', id))
+                  .then((s) => (s.exists() ? { id: s.id, ...s.data() } : null))
+                  .catch(() => null)
+              )
+            );
+            const matched = recentDocs.find((o: any) => {
+              if (!o) return false;
+              const shortId = o.id.slice(-8).toLowerCase();
+              const oPhone = (o.phone || '').replace(/^\+91/, '').replace(/\s+/g, '').toLowerCase();
+              const oPay = (o.razorpayPaymentId || o.transactionId || '').toLowerCase();
+              return (
+                o.id.toLowerCase() === normalizedInput ||
+                shortId === normalizedInput ||
+                (oPhone && oPhone === normalizedInput) ||
+                (oPay && oPay === normalizedInput)
+              );
+            });
+            if (matched) {
+              setOrder(matched);
+              setLoading(false);
+              return;
+            }
+          }
+        }
+      } catch {
+        // Ignore localStorage parse errors
+      }
+
+      // 3. If signed in, query user's own orders by phone / payment ID (compliant with Firestore rules)
+      if (user) {
+        const normalizedPhone = clean.replace(/^\+91/, '').replace(/\s+/g, '');
+        const candidateQueries = [
+          query(collection(db, 'orders'), where('userId', '==', user.uid), where('phone', '==', clean)),
+          query(collection(db, 'orders'), where('userId', '==', user.uid), where('razorpayPaymentId', '==', clean)),
+        ];
+        if (normalizedPhone.length >= 10 && normalizedPhone !== clean) {
+          candidateQueries.push(
+            query(collection(db, 'orders'), where('userId', '==', user.uid), where('phone', '==', normalizedPhone))
+          );
+        }
+        const results = await Promise.allSettled(candidateQueries.map((q) => getDocs(q)));
+        for (const res of results) {
+          if (res.status === 'fulfilled' && !res.value.empty) {
+            const first = res.value.docs[0];
+            setOrder({ id: first.id, ...first.data() });
+            setLoading(false);
+            return;
+          }
+        }
+      }
+
+      setErrorMsg(
+        user
+          ? `No order found matching "${term}". Please check the full Order ID or phone number.`
+          : `No order found matching "${term}". Please enter your full Order ID (from your confirmation) or sign in to search by phone.`
+      );
     } catch (err: any) {
       console.error('Track order lookup error:', err);
       setErrorMsg('Failed to query order details. Please verify your internet connection or contact support.');

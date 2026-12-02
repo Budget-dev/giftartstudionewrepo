@@ -72,6 +72,12 @@ export default function CheckoutPage() {
     amount: number;
     paymentType: string;
   } | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<{
+    orderId: string;
+    paymentId: string;
+    amount: number;
+    paymentType: 'full' | 'cod_advance';
+  } | null>(null);
 
   const paymentFailureOccurredRef = useRef<boolean>(false);
 
@@ -432,34 +438,7 @@ export default function CheckoutPage() {
 
       const orderRef = await addDoc(collection(db, 'orders'), orderDoc);
 
-      // Ledger entry in payments collection for verified gateway payments
-      if (orderInfo.paidAmount > 0 && !orderInfo.transactionId.startsWith('COD_')) {
-        try {
-          const paymentDoc = {
-            orderId: orderRef.id,
-            razorpayPaymentId: orderInfo.transactionId,
-            amount: orderInfo.paidAmount,
-            currency: 'INR',
-            paymentType: orderInfo.paymentType,
-            paymentMethod: 'Razorpay',
-            status: 'Captured',
-            userId: resolvedUserId,
-            customerName: formData.fullName,
-            customerEmail: formData.email || '',
-            customerPhone: formData.phone,
-            totalOrderAmount: total,
-            remainingCodBalance: orderInfo.balanceAmount,
-            createdAt: serverTimestamp(),
-          };
-          await addDoc(collection(db, 'payments'), paymentDoc);
-        } catch (payErr) {
-          console.warn("Payment ledger note:", payErr);
-        }
-      }
-
-      await recordCouponUsage();
-
-      // Save order id in local storage for guest / recent orders
+      // Save order id in local storage immediately for guest / recent orders
       try {
         const existing = JSON.parse(localStorage.getItem('giftmart_recent_orders') || '[]');
         const updated = Array.from(new Set([orderRef.id, ...existing])).slice(0, 20);
@@ -468,14 +447,48 @@ export default function CheckoutPage() {
         console.warn("Recent order storage note:", e);
       }
 
+      // Immediately show the Order Confirmed Success Popup (no waiting on secondary ledger/coupon writes)
       clearCart();
-
-      toast({
-        title: "Order Placed Successfully!",
-        description: `Order #${orderRef.id.slice(-8).toUpperCase()} has been confirmed.`
+      setIsProcessing(false);
+      setConfirmedOrder({
+        orderId: orderRef.id,
+        paymentId: orderInfo.transactionId,
+        amount: orderInfo.paidAmount,
+        paymentType: orderInfo.paymentType,
       });
 
-      router.push(`/checkout/success?id=${orderRef.id}&payment=${orderInfo.paymentType}&paid=${orderInfo.paidAmount}&remaining=${orderInfo.balanceAmount}&paymentId=${encodeURIComponent(orderInfo.transactionId)}`);
+      toast({
+        title: "Order Confirmed!",
+        description: `Order #${orderRef.id.slice(-8).toUpperCase()} is confirmed.`
+      });
+
+      // Run secondary ledger & coupon writes in background without blocking the UI
+      const backgroundTasks: Promise<unknown>[] = [recordCouponUsage()];
+      if (orderInfo.paidAmount > 0 && !orderInfo.transactionId.startsWith('COD_')) {
+        const paymentDoc = {
+          orderId: orderRef.id,
+          razorpayPaymentId: orderInfo.transactionId,
+          amount: orderInfo.paidAmount,
+          currency: 'INR',
+          paymentType: orderInfo.paymentType,
+          paymentMethod: 'Razorpay',
+          status: 'Captured',
+          userId: resolvedUserId,
+          customerName: formData.fullName,
+          customerEmail: formData.email || '',
+          customerPhone: formData.phone,
+          totalOrderAmount: total,
+          remainingCodBalance: orderInfo.balanceAmount,
+          createdAt: serverTimestamp(),
+        };
+        backgroundTasks.push(addDoc(collection(db, 'payments'), paymentDoc));
+      }
+      Promise.allSettled(backgroundTasks).catch(() => {});
+
+      const targetUrl = resolvedUserId !== 'guest' ? '/account/orders' : `/track-order?id=${orderRef.id}`;
+      setTimeout(() => {
+        router.push(targetUrl);
+      }, 1600);
     } catch (err: any) {
       console.error("Order save error:", err);
       toast({
@@ -485,6 +498,7 @@ export default function CheckoutPage() {
       });
       setIsProcessing(false);
       setPaymentSuccessData(null);
+      setConfirmedOrder(null);
     }
   };
 
@@ -937,8 +951,8 @@ export default function CheckoutPage() {
               <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/80 space-y-6">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                   <div>
-                    <h2 className="text-xl font-bold text-slate-900">Select Payment Method</h2>
-                    <p className="text-xs text-slate-500 mt-0.5">Delivering to {formData.city}, {formData.pincode}</p>
+                    <h2 className="text-xl font-bold text-slate-900">Review &amp; Pay</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">Verify your delivery details &amp; choose a payment option</p>
                   </div>
                   <Button
                     type="button"
@@ -950,25 +964,52 @@ export default function CheckoutPage() {
                   </Button>
                 </div>
 
+                {/* Professional Delivery & Order Review Card */}
+                <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-purple-50/40 border border-slate-200/80 p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 mt-0.5">
+                        <MapPin className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-slate-900 truncate">
+                          {formData.fullName} <span className="font-semibold text-slate-500">• {formData.phone}</span>
+                        </p>
+                        <p className="text-[11px] text-slate-600 leading-snug mt-0.5 line-clamp-2">
+                          {formData.addressLine1}{formData.addressLine2 ? `, ${formData.addressLine2}` : ''}, {formData.city}, {formData.state} - {formData.pincode}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-700 shrink-0">
+                      {cart.reduce((acc, i) => acc + i.quantity, 0)} {cart.reduce((acc, i) => acc + i.quantity, 0) === 1 ? 'item' : 'items'}
+                    </span>
+                  </div>
+
+                  <div className="pt-2.5 border-t border-slate-200/70 flex items-center justify-between text-xs">
+                    <span className="text-slate-500 font-medium">Order Total (Free Delivery)</span>
+                    <span className="font-black text-slate-900 text-sm">₹{total.toLocaleString()}</span>
+                  </div>
+                </div>
+
                 {/* Top Payment Notice / Decline Retry Box */}
                 {renderPaymentAlert()}
 
-                {/* 3 Clear, Responsive Payment Options */}
+                {/* 2 Clear, Responsive Payment Options */}
                 <div className="space-y-3.5">
 
                   {/* Option 1: Full Online Payment via Razorpay */}
                   <div
                     onClick={() => setPaymentMethod('full')}
                     className={cn(
-                      "p-4 rounded-2xl border-2 cursor-pointer transition-all flex items-start gap-3.5",
+                      "p-4 sm:p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-start gap-3.5",
                       paymentMethod === 'full'
-                        ? "border-purple-600 bg-purple-50/40 ring-1 ring-purple-600/30"
+                        ? "border-purple-600 bg-purple-50/50 ring-2 ring-purple-600/15 shadow-sm"
                         : "border-slate-200 hover:border-slate-300 bg-white"
                     )}
                   >
                     <div className={cn(
-                      "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5",
-                      paymentMethod === 'full' ? "bg-purple-600 text-white" : "bg-slate-100 text-slate-500"
+                      "w-11 h-11 rounded-xl flex items-center justify-center shrink-0 mt-0.5",
+                      paymentMethod === 'full' ? "bg-purple-600 text-white shadow-sm" : "bg-slate-100 text-slate-500"
                     )}>
                       <CreditCard className="h-5 w-5" />
                     </div>
@@ -981,9 +1022,16 @@ export default function CheckoutPage() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 mt-1">
-                        Pay ₹{total.toLocaleString()} via Razorpay using UPI (GPay, PhonePe, Paytm), Cards, or NetBanking.
+                        Instant confirmation via UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, or NetBanking.
                       </p>
-                      <div className="mt-2 text-xs font-semibold text-emerald-700">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        {['UPI', 'Cards', 'NetBanking', 'Wallets'].map((badge) => (
+                          <span key={badge} className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-600">
+                            {badge}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="mt-2.5 text-xs font-semibold text-emerald-700">
                         Pay Now: ₹{total.toLocaleString()} • Balance on Delivery: ₹0
                       </div>
                     </div>
@@ -1156,27 +1204,80 @@ export default function CheckoutPage() {
 
       </div>
 
-      {/* Fullscreen Overlay when payment succeeded and order is being generated */}
-      {paymentSuccessData && (
-        <div className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner">
-              <CheckCircle2 className="h-10 w-10 animate-bounce" />
-            </div>
-            <div>
-              <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-black uppercase tracking-wider rounded-full border border-emerald-200">
-                Payment Verified
-              </span>
-              <h3 className="text-xl font-black text-slate-900 mt-2">Payment Received Successfully!</h3>
-              <p className="text-xs text-slate-500 font-mono mt-1">
-                Razorpay ID: <span className="font-bold text-purple-700">{paymentSuccessData.paymentId}</span>
-              </p>
-            </div>
+      {/* Fullscreen Overlay: Payment Verifying -> Order Confirmed Success Popup -> Redirect to Orders */}
+      {(paymentSuccessData || confirmedOrder) && (
+        <div className="fixed inset-0 z-[100] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-5 animate-in zoom-in-95 duration-200 border border-purple-100">
+            {confirmedOrder ? (
+              <>
+                <div className="relative w-18 h-18 mx-auto flex items-center justify-center">
+                  <div className="w-16 h-16 bg-emerald-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-emerald-500/30">
+                    <CheckCircle2 className="h-9 w-9" />
+                  </div>
+                  <Sparkles className="h-5 w-5 text-amber-400 absolute -top-1 -right-1 animate-pulse" />
+                </div>
+                <div className="space-y-1.5">
+                  <span className="inline-block px-3 py-1 bg-emerald-50 text-emerald-700 text-[11px] font-black uppercase tracking-wider rounded-full border border-emerald-200">
+                    Order Confirmed
+                  </span>
+                  <h3 className="text-2xl font-black text-slate-900">Thank You for Your Order!</h3>
+                  <p className="text-xs text-slate-500">
+                    Your handcrafted gift order has been placed and confirmed.
+                  </p>
+                </div>
 
-            <div className="p-4 bg-purple-50 rounded-2xl border border-purple-100 flex items-center justify-center gap-3 text-xs font-semibold text-purple-800">
-              <Loader2 className="h-5 w-5 animate-spin text-purple-600 shrink-0" />
-              <span className="text-left">Generating your order and saving confirmation... Please do not close this window.</span>
-            </div>
+                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100 text-left space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-slate-500 font-medium">Order ID</span>
+                    <span className="font-mono font-black text-slate-900">#{confirmedOrder.orderId.slice(-8).toUpperCase()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500 font-medium">Payment ID</span>
+                    <span className="font-mono font-bold text-purple-700 truncate max-w-[180px]">{confirmedOrder.paymentId}</span>
+                  </div>
+                  <div className="flex justify-between pt-2 border-t border-slate-200/70">
+                    <span className="text-slate-500 font-medium">Amount Paid</span>
+                    <span className="font-black text-emerald-700">₹{confirmedOrder.amount.toLocaleString()}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 pt-1">
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      const dest = (auth?.currentUser || user) ? '/account/orders' : `/track-order?id=${confirmedOrder.orderId}`;
+                      router.push(dest);
+                    }}
+                    className="w-full h-12 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-lg shadow-purple-600/25"
+                  >
+                    {(auth?.currentUser || user) ? 'Go to My Orders →' : 'Track My Order →'}
+                  </Button>
+                  <p className="text-[11px] text-slate-400 font-medium flex items-center justify-center gap-1.5">
+                    <Loader2 className="h-3 w-3 animate-spin text-purple-500" />
+                    Redirecting to your orders automatically...
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner">
+                  <CheckCircle2 className="h-9 w-9" />
+                </div>
+                <div>
+                  <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-black uppercase tracking-wider rounded-full border border-emerald-200">
+                    Payment Verified
+                  </span>
+                  <h3 className="text-xl font-black text-slate-900 mt-2">Confirming Your Order...</h3>
+                  <p className="text-xs text-slate-500 font-mono mt-1">
+                    Razorpay ID: <span className="font-bold text-purple-700">{paymentSuccessData?.paymentId}</span>
+                  </p>
+                </div>
+                <div className="p-3.5 bg-purple-50 rounded-2xl border border-purple-100 flex items-center justify-center gap-2.5 text-xs font-semibold text-purple-800">
+                  <Loader2 className="h-4 w-4 animate-spin text-purple-600 shrink-0" />
+                  <span>Saving confirmation...</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -38,17 +38,27 @@ export default function MyOrdersPage() {
 
   const { data: userOrders, loading: userOrdersLoading } = useCollection<any>(ordersQuery);
 
-  // Direct fresh fetch on mount so newly placed orders always appear immediately
+  // Direct fresh fetch on mount (by userId, plus email/phone fallback) so newly placed orders always appear immediately
   useEffect(() => {
     if (!db || !user) return;
-    getDocs(query(collection(db, 'orders'), where('userId', '==', user.uid)))
-      .then((snap) => {
-        const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setFreshUserOrders(docs);
-      })
-      .catch((err) => {
-        console.warn('Direct orders fetch note:', err);
+    const queries = [
+      getDocs(query(collection(db, 'orders'), where('userId', '==', user.uid))),
+    ];
+    if (user.email) {
+      queries.push(getDocs(query(collection(db, 'orders'), where('email', '==', user.email))));
+    }
+    if (user.phoneNumber) {
+      queries.push(getDocs(query(collection(db, 'orders'), where('phone', '==', user.phoneNumber))));
+    }
+    Promise.allSettled(queries).then((results) => {
+      const merged = new Map<string, any>();
+      results.forEach((res) => {
+        if (res.status === 'fulfilled') {
+          res.value.docs.forEach((d) => merged.set(d.id, { id: d.id, ...d.data() }));
+        }
       });
+      setFreshUserOrders(Array.from(merged.values()));
+    });
   }, [db, user]);
 
   // Also fetch any orders stored in localStorage (per-item catch so one stale ID never drops others)

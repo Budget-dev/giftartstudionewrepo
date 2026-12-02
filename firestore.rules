@@ -988,17 +988,28 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow get: if isSuperOwner() ||
                     resource == null ||
-                    (isSignedIn() && resource.data.userId == request.auth.uid) ||
+                    (isSignedIn() && (
+                      (('userId' in resource.data) && resource.data.userId == request.auth.uid) ||
+                      (('email' in request.auth.token) && request.auth.token.email != null && ('email' in resource.data) && resource.data.email == request.auth.token.email) ||
+                      (('phone_number' in request.auth.token) && request.auth.token.phone_number != null && ('phone' in resource.data) && resource.data.phone == request.auth.token.phone_number)
+                    )) ||
                     (isActiveShippingStaff() && (
                       !('assignedStaffUid' in resource.data) ||
                       resource.data.assignedStaffUid == null ||
                       resource.data.assignedStaffUid == '' ||
                       resource.data.assignedStaffUid == request.auth.uid
                     )) ||
-                    (orderId == resource.id && (resource.data.userId == 'guest' || orderId.size() >= 15));
+                    (orderId == resource.id && (
+                      (('userId' in resource.data) && resource.data.userId == 'guest') ||
+                      orderId.size() >= 15
+                    ));
       allow list: if isSuperOwner() ||
-                     (isSignedIn() && resource.data.userId == request.auth.uid) ||
-                     isActiveShippingStaff();
+                     isActiveShippingStaff() ||
+                     (isSignedIn() && (
+                       resource.data.userId == request.auth.uid ||
+                       (('email' in request.auth.token) && request.auth.token.email != null && resource.data.email == request.auth.token.email) ||
+                       (('phone_number' in request.auth.token) && request.auth.token.phone_number != null && resource.data.phone == request.auth.token.phone_number)
+                     ));
       allow create: if isSuperOwner() || isValidOrderCreate();
       allow update: if isSuperOwner() || isValidShippingOrderUpdate();
       allow delete: if isSuperOwner();

@@ -3,23 +3,15 @@
 import { useState, useEffect, memo, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { 
-  Menu, 
-  Gift, 
+import {
+  Menu,
+  Gift,
   X,
   Sparkles,
   CircleUser,
   ShoppingBag,
   Home,
-  LayoutGrid,
-  Star,
   Heart,
-  PackageSearch,
-  User,
-  Info,
-  Mail,
-  ChevronDown,
-  Plus,
   LogOut,
   Settings,
   Search,
@@ -28,12 +20,13 @@ import {
   Shapes,
   Loader2,
   ArrowRight,
-  Wand2,
   ChevronRight,
-  Minus,
   MessageSquare,
   Palette,
-  Briefcase
+  Briefcase,
+  Truck,
+  ChevronDown,
+  Info
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
@@ -156,24 +149,30 @@ const NAV_STRUCTURE = [
 const MobileNavItem = ({ item, pathname }: { item: any, pathname: string }) => {
   const [isOpen, setIsOpen] = useState(false);
   const Icon = item.icon;
+  const isActive = item.href && pathname === item.href;
 
   if (item.type === 'link') {
     return (
       <SheetClose asChild>
-        <Link 
-          href={item.href} 
+        <Link
+          href={item.href}
           className={cn(
-            "flex items-center justify-between px-6 py-4 rounded-2xl transition-all duration-300",
-            pathname === item.href ? "bg-[#FFF0F7] text-[#FF69B4]" : "text-slate-600 hover:bg-slate-50"
+            "flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-200",
+            isActive
+              ? "bg-purple-50 text-purple-700 font-extrabold"
+              : "text-slate-700 hover:bg-slate-50 font-semibold"
           )}
         >
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-sm">
-              <Icon className={cn("h-6 w-6", pathname === item.href ? "text-[#FF69B4]" : "text-slate-400")} strokeWidth={1.5} />
+          <div className="flex items-center gap-3">
+            <div className={cn(
+              "w-8 h-8 rounded-lg flex items-center justify-center transition-colors",
+              isActive ? "bg-purple-600 text-white shadow-sm" : "bg-slate-100 text-slate-500"
+            )}>
+              <Icon className="h-4 w-4" strokeWidth={2} />
             </div>
-            <span className="text-sm font-bold tracking-tight">{item.label}</span>
+            <span className="text-[13px] tracking-tight">{item.label}</span>
           </div>
-          <ChevronRight className="h-4 w-4 text-slate-300" />
+          <ChevronRight className={cn("h-4 w-4", isActive ? "text-purple-500" : "text-slate-300")} />
         </Link>
       </SheetClose>
     );
@@ -182,25 +181,30 @@ const MobileNavItem = ({ item, pathname }: { item: any, pathname: string }) => {
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="w-full">
       <CollapsibleTrigger className={cn(
-        "flex items-center justify-between w-full px-6 py-4 rounded-2xl transition-all duration-300",
-        isOpen ? "bg-slate-50 text-[#0ea5e9]" : "text-slate-600 hover:bg-slate-50"
+        "flex items-center justify-between w-full px-3 py-2.5 rounded-xl transition-all duration-200",
+        isOpen ? "bg-purple-50/70 text-purple-700 font-extrabold" : "text-slate-700 hover:bg-slate-50 font-semibold"
       )}>
-        <div className="flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-sm">
-            <Icon className={cn("h-6 w-6", isOpen ? "text-[#0ea5e9]" : "text-slate-400")} strokeWidth={1.5} />
+        <div className="flex items-center gap-3">
+          <div className={cn(
+            "w-8 h-8 rounded-lg flex items-center justify-center transition-colors",
+            isOpen ? "bg-purple-600 text-white shadow-sm" : "bg-slate-100 text-slate-500"
+          )}>
+            <Icon className="h-4 w-4" strokeWidth={2} />
           </div>
-          <span className="text-sm font-bold tracking-tight">{item.label}</span>
+          <span className="text-[13px] tracking-tight">{item.label}</span>
         </div>
-        {isOpen ? <Minus className="h-4 w-4 text-slate-300" /> : <Plus className="h-4 w-4 text-slate-300" />}
+        <ChevronDown className={cn("h-4 w-4 text-slate-400 transition-transform duration-200", isOpen && "rotate-180 text-purple-600")} />
       </CollapsibleTrigger>
-      <CollapsibleContent className="px-6 py-2 space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+      <CollapsibleContent className="pl-11 pr-2 py-1 space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-200">
         {item.items.map((subItem: any) => (
           <SheetClose asChild key={subItem.href}>
-            <Link 
+            <Link
               href={subItem.href}
               className={cn(
-                "block pl-14 pr-4 py-3 rounded-xl text-xs font-bold transition-all",
-                pathname === subItem.href ? "text-[#0ea5e9] bg-sky-50" : "text-slate-400 hover:text-[#0ea5e9]"
+                "block px-3 py-2 rounded-lg text-xs font-semibold transition-all border-l-2",
+                pathname === subItem.href
+                  ? "text-purple-700 bg-purple-50 border-purple-600 font-bold"
+                  : "text-slate-500 border-slate-200 hover:text-purple-700 hover:border-purple-300 hover:bg-slate-50"
               )}
             >
               {subItem.label}
@@ -262,8 +266,8 @@ export function Navbar() {
   };
 
   const navItemClass = (href: string) => cn(
-    "text-[10.5px] font-extrabold tracking-[0.08em] uppercase transition-all flex items-center gap-1.5 whitespace-nowrap py-2",
-    pathname === href ? "text-[#1E1B4B]" : "text-[#2E1065] hover:text-[#4C1D95]"
+    "text-[11px] font-extrabold tracking-[0.07em] uppercase transition-all flex items-center gap-1 whitespace-nowrap py-1.5 px-2 rounded-lg hover:bg-white/45",
+    pathname === href ? "text-[#1E1B4B] bg-white/50" : "text-[#2E1065] hover:text-[#4C1D95]"
   );
 
   return (
@@ -275,79 +279,141 @@ export function Navbar() {
           <TopBar color="#e9c9f2" borderColor="#ffffff" className="w-full h-full" />
         </div>
 
-        <div className="w-full flex items-center justify-between h-[56px] md:h-[90px] px-3 sm:px-4 lg:pl-[76px] lg:pr-6 relative z-10 gap-2 md:gap-3 pb-1 md:pb-2.5">
+        <div className="max-w-[1440px] mx-auto w-full flex items-center justify-between h-[56px] md:h-[88px] px-3 sm:px-5 lg:px-8 xl:px-10 relative z-10 gap-3 md:gap-4 pb-1 md:pb-2.5">
           
           <div className="lg:hidden shrink-0">
             <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
               <SheetTrigger asChild>
-                <button className="p-1.5 -ml-1 text-slate-700 hover:text-sky-600 transition-colors focus:outline-none" aria-label="Open menu">
+                <button className="p-1.5 -ml-1 text-[#2E1065] hover:text-purple-700 transition-colors focus:outline-none" aria-label="Open menu">
                   <Menu className="h-6 w-6" />
                 </button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[85vw] sm:w-[380px] p-0 border-none bg-white overflow-y-auto scrollbar-hide [&>button]:hidden">
+              <SheetContent side="left" className="w-[84vw] max-w-[340px] p-0 border-none bg-white overflow-y-auto scrollbar-hide [&>button]:hidden">
                 <SheetHeader className="sr-only">
                   <SheetTitle>Navigation Menu</SheetTitle>
                 </SheetHeader>
                 
-                <div className="flex flex-col h-full min-h-screen">
-                  <div className="flex items-center justify-between px-6 pt-8 pb-4">
-                    <Link href="/" className="flex items-center">
-                      <img
-                        src="/giftartstudio-wordmark.png"
-                        alt="GiftArtStudio - Make It Personal!"
-                        className="h-10 w-auto object-contain"
-                      />
-                    </Link>
-                    <SheetClose className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-800 hover:bg-rose-50 hover:text-rose-500 transition-colors border border-slate-200 shadow-sm">
-                      <X className="h-5 w-5" strokeWidth={2.5} />
+                <div className="flex flex-col min-h-full bg-white">
+                  {/* Boutique Header */}
+                  <div className="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-[#f3e8ff] via-[#fae8ff] to-white border-b border-purple-100/80">
+                    <SheetClose asChild>
+                      <Link href="/" className="flex items-center">
+                        <img
+                          src="/giftartstudio-wordmark.png"
+                          alt="GiftArtStudio - Make It Personal!"
+                          className="h-8 w-auto object-contain"
+                        />
+                      </Link>
+                    </SheetClose>
+                    <SheetClose
+                      aria-label="Close menu"
+                      className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition-colors border border-purple-100 shadow-sm"
+                    >
+                      <X className="h-4 w-4" strokeWidth={2.5} />
                     </SheetClose>
                   </div>
 
-                  <div className="flex-1 px-4 py-6 space-y-1">
-                    {NAV_STRUCTURE.map((item, idx) => (
-                      <MobileNavItem key={idx} item={item} pathname={pathname} />
-                    ))}
-                    <div className="h-px bg-slate-100 mx-6 my-6" />
+                  {/* Quick Account & Order Access */}
+                  <div className="px-4 pt-4 pb-2 space-y-2.5">
                     {user ? (
-                      <div className="px-4 space-y-2">
-                         <Link href="/account" className="flex items-center gap-4 px-4 py-4 bg-sky-50 rounded-2xl border border-sky-100">
-                            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-sky-600 font-black shadow-sm">
-                              {user.displayName?.[0] || user.email?.[0]?.toUpperCase()}
+                      <div className="rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50/70 border border-purple-100 p-3.5 space-y-3">
+                        <SheetClose asChild>
+                          <Link href="/account" className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center font-black text-sm shadow-sm shrink-0">
+                              {user.displayName?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase() || 'G'}
                             </div>
-                            <div>
-                               <p className="text-sm font-black text-slate-800 leading-tight">{user.displayName || 'Account'}</p>
-                               <p className="text-[10px] font-bold text-sky-500 uppercase tracking-widest">View Profile</p>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-black text-slate-900 truncate">{user.displayName || 'My Account'}</p>
+                              <p className="text-[11px] font-semibold text-purple-600 truncate">{user.email || user.phoneNumber || 'View Profile & Settings'}</p>
                             </div>
-                         </Link>
-                         <button 
-                          onClick={() => signOut(auth)}
-                          className="w-full flex items-center gap-4 px-6 py-4 text-rose-500 font-bold text-sm hover:bg-rose-50 rounded-2xl transition-colors"
-                         >
-                            <LogOut className="h-5 w-5" /> Sign Out
-                         </button>
+                            <ChevronRight className="h-4 w-4 text-purple-400 shrink-0" />
+                          </Link>
+                        </SheetClose>
+                        <div className="grid grid-cols-2 gap-2">
+                          <SheetClose asChild>
+                            <Link href="/account/orders" className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white border border-purple-100 text-[11px] font-bold text-purple-700 shadow-2xs">
+                              <ShoppingBag className="h-3.5 w-3.5" /> My Orders
+                            </Link>
+                          </SheetClose>
+                          <SheetClose asChild>
+                            <Link href="/track-order" className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white border border-purple-100 text-[11px] font-bold text-slate-700 shadow-2xs">
+                              <Truck className="h-3.5 w-3.5 text-purple-600" /> Track Order
+                            </Link>
+                          </SheetClose>
+                        </div>
                       </div>
                     ) : (
-                      <div className="px-6">
-                        <Button asChild className="w-full h-14 rounded-2xl bg-[#B57CFF] hover:bg-[#a163fa] font-black uppercase text-xs tracking-widest shadow-lg shadow-purple-500/20">
-                          <Link href="/login">Sign In / Join Studio</Link>
-                        </Button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <SheetClose asChild>
+                          <Link href="/login" className="flex items-center justify-center gap-1.5 h-10 rounded-xl bg-purple-600 text-white font-bold text-xs shadow-sm">
+                            <CircleUser className="h-4 w-4" /> Sign In
+                          </Link>
+                        </SheetClose>
+                        <SheetClose asChild>
+                          <Link href="/track-order" className="flex items-center justify-center gap-1.5 h-10 rounded-xl bg-purple-50 border border-purple-100 text-purple-700 font-bold text-xs">
+                            <Truck className="h-4 w-4" /> Track Order
+                          </Link>
+                        </SheetClose>
                       </div>
                     )}
 
-                    <div className="px-6 pt-4 pb-12">
+                    {/* Festive Quick Pill */}
+                    <SheetClose asChild>
+                      <Link
+                        href="/shop/new/festive"
+                        className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#5f259f] to-[#db2777] text-white shadow-sm"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4 text-amber-300" />
+                          <span className="text-xs font-extrabold tracking-wide uppercase">Christmas &amp; Festive Gifts</span>
+                        </div>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </SheetClose>
+                  </div>
+
+                  {/* Categories & Pages */}
+                  <div className="flex-1 px-3 py-2 space-y-0.5">
+                    <p className="px-3 pt-1 pb-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">
+                      Browse Collections
+                    </p>
+                    {NAV_STRUCTURE.map((item, idx) => (
+                      <MobileNavItem key={idx} item={item} pathname={pathname} />
+                    ))}
+                  </div>
+
+                  {/* Footer Actions */}
+                  <div className="px-4 py-4 mt-2 border-t border-slate-100 bg-slate-50/70 space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
                       <SheetClose asChild>
-                        <Button variant="outline" className="w-full h-14 rounded-2xl border-2 border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 font-black uppercase text-xs tracking-widest gap-2">
-                          <X className="h-4 w-4" /> Close Menu
-                        </Button>
+                        <Link href="/wishlist" className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-700">
+                          <Heart className="h-3.5 w-3.5 text-pink-500" /> Wishlist
+                        </Link>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Link href="/shop/new/best-sellers" className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-700">
+                          <Gift className="h-3.5 w-3.5 text-purple-600" /> Best Sellers
+                        </Link>
                       </SheetClose>
                     </div>
+                    {user && (
+                      <button
+                        onClick={() => {
+                          setIsSidebarOpen(false);
+                          signOut(auth);
+                        }}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 text-rose-600 font-bold text-xs bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors"
+                      >
+                        <LogOut className="h-3.5 w-3.5" /> Sign Out
+                      </button>
+                    )}
                   </div>
                 </div>
               </SheetContent>
             </Sheet>
           </div>
           
-          <Link href="/" className="group flex items-center relative shrink-0 lg:order-1 lg:mr-auto">
+          <Link href="/" className="group flex items-center relative shrink-0 lg:order-1">
             <img
               src="/giftartstudio-wordmark.png"
               alt="GiftArtStudio - Make It Personal!"
@@ -355,12 +421,12 @@ export function Navbar() {
             />
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-3 xl:gap-5 lg:order-2">
+          <nav className="hidden lg:flex items-center justify-center gap-3.5 lg:gap-4 xl:gap-6 2xl:gap-7 flex-1 px-2 lg:order-2">
             {NAV_STRUCTURE.map((group) => (
               group.type === 'dropdown' ? (
                 <DropdownMenu key={group.label}>
-                  <DropdownMenuTrigger className="flex items-center gap-1 text-[10.5px] font-extrabold tracking-[0.08em] uppercase text-[#2E1065] hover:text-[#4C1D95] outline-none transition-colors py-2 whitespace-nowrap">
-                    {group.label} <ChevronDown className="h-3 w-3 opacity-40 group-hover:opacity-100 transition-opacity" />
+                  <DropdownMenuTrigger className="flex items-center gap-1 text-[11px] font-extrabold tracking-[0.07em] uppercase text-[#2E1065] hover:text-[#4C1D95] hover:bg-white/45 outline-none transition-all py-1.5 px-2 rounded-lg whitespace-nowrap">
+                    {group.label} <ChevronDown className="h-3 w-3 opacity-50" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" sideOffset={15} className="z-[10000] min-w-[220px] p-3 rounded-2xl border-slate-100 shadow-2xl bg-white">
                     {group.items?.map((item) => (
