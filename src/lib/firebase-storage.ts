@@ -272,8 +272,14 @@ export async function uploadFileToFirebaseStorage(
     return await uploadBlobWithProgress(storage, path, payloadBlob, contentType, onProgress);
   } catch (err: any) {
     console.warn('Firebase Storage direct upload failed, checking fallback:', err?.message || err);
-    if (file.type.startsWith('image/') && payloadBlob.size <= 650 * 1024) {
-      return blobToDataUri(payloadBlob);
+    if (file.type.startsWith('image/')) {
+      // Re-compress aggressively for Firestore fallback so multiple images stay well under Firestore's 1 MiB document limit
+      const fallback = payloadBlob.size > 140 * 1024
+        ? (await compressImageToBlob(file, 720, 0.62)).blob
+        : payloadBlob;
+      if (fallback.size <= 350 * 1024) {
+        return blobToDataUri(fallback);
+      }
     }
     throw err;
   }
