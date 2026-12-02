@@ -132,6 +132,7 @@ interface BannerSlideStackProps {
   imageClassName?: string;
   overlayClassName?: string;
   enableOverlay?: boolean;
+  forceFullBleed?: boolean;
   onSlideLoaded?: (key: string) => void;
 }
 
@@ -150,6 +151,7 @@ export function BannerSlideStack({
   imageClassName = 'object-cover object-center',
   overlayClassName,
   enableOverlay = true,
+  forceFullBleed = false,
   onSlideLoaded,
 }: BannerSlideStackProps) {
   const [loadedKeys, setLoadedKeys] = useState<Record<string, boolean>>({});
@@ -230,8 +232,9 @@ export function BannerSlideStack({
             : slide.desktopTransform
         );
 
-        const fitClass =
-          activeStyle?.objectFit === 'contain'
+        const fitClass = forceFullBleed
+          ? imageClassName
+          : activeStyle?.objectFit === 'contain'
             ? 'object-contain'
             : activeStyle?.objectFit === 'fill'
               ? 'object-fill'
@@ -246,13 +249,15 @@ export function BannerSlideStack({
         const zClass = isCurrent ? 'z-10' : isSettledUnderlay ? 'z-[8]' : 'z-0 pointer-events-none';
         const opacityClass = showTargetNow || isSettledUnderlay ? 'opacity-100' : 'opacity-0';
 
-        const slideStyle: React.CSSProperties = {
-          backgroundColor: activeStyle?.bgColor || '#f0f9ff',
-          ...(activeStyle?.paddingTop ? { paddingTop: `${activeStyle.paddingTop}px` } : {}),
-          ...(activeStyle?.paddingBottom ? { paddingBottom: `${activeStyle.paddingBottom}px` } : {}),
-          ...(activeStyle?.paddingX ? { paddingLeft: `${activeStyle.paddingX}px` } : {}),
-          ...(activeStyle?.paddingX ? { paddingRight: `${activeStyle.paddingX}px` } : {}),
-        };
+        const slideStyle: React.CSSProperties = forceFullBleed
+          ? { backgroundColor: 'transparent' }
+          : {
+              backgroundColor: activeStyle?.bgColor || '#f0f9ff',
+              ...(activeStyle?.paddingTop ? { paddingTop: `${activeStyle.paddingTop}px` } : {}),
+              ...(activeStyle?.paddingBottom ? { paddingBottom: `${activeStyle.paddingBottom}px` } : {}),
+              ...(activeStyle?.paddingX ? { paddingLeft: `${activeStyle.paddingX}px` } : {}),
+              ...(activeStyle?.paddingX ? { paddingRight: `${activeStyle.paddingX}px` } : {}),
+            };
 
         return (
           <div

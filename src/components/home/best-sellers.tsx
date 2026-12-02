@@ -123,6 +123,7 @@ export function BestSellers({ cms }: { cms?: any }) {
             isMobile={false}
             desktopWidth={1280}
             quality={70}
+            forceFullBleed
             imageClassName="object-cover object-top"
           />
 
