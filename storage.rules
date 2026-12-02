@@ -1,0 +1,69 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperOwner() {
+      return isSignedIn() &&
+             ('email' in request.auth.token) &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'rohanswakkargiftartstudio@gmail.com';
+    }
+
+    // Storefront media is publicly readable
+    match /{allPaths=**} {
+      allow read: if true;
+    }
+
+    // Admin full write access for products, banners, categories, reels, settings, popups, etc.
+    match /products/{allPaths=**} {
+      allow write: if isSuperOwner();
+    }
+
+    match /banners/{allPaths=**} {
+      allow write: if isSuperOwner();
+    }
+
+    match /categories/{allPaths=**} {
+      allow write: if isSuperOwner();
+    }
+
+    match /reels/{allPaths=**} {
+      allow write: if isSuperOwner();
+    }
+
+    match /edited-images/{allPaths=**} {
+      allow write: if isSuperOwner();
+    }
+
+    match /popups/{allPaths=**} {
+      allow write: if isSuperOwner();
+    }
+
+    match /settings/{allPaths=**} {
+      allow write: if isSuperOwner();
+    }
+
+    // Artist artwork submissions (images up to 10MB)
+    match /artworks/{allPaths=**} {
+      allow write: if isSuperOwner() ||
+                      (request.resource != null &&
+                       request.resource.size < 10 * 1024 * 1024 &&
+                       request.resource.contentType.matches('image/.*'));
+    }
+
+    // Customer photo customization uploads (signed-in users, images up to 10MB)
+    match /custom-orders/{userId}/{allPaths=**} {
+      allow write: if isSuperOwner() ||
+                      (isSignedIn() &&
+                       request.auth.uid == userId &&
+                       request.resource != null &&
+                       request.resource.size < 10 * 1024 * 1024 &&
+                       request.resource.contentType.matches('image/.*'));
+    }
+  }
+}

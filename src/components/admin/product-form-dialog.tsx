@@ -40,12 +40,13 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useStorage } from '@/firebase';
 import { collection, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cacheProduct } from '@/lib/product-cache';
 import { cn } from '@/lib/utils';
-import { compressImageFile, getImageTransformStyle } from '@/lib/image-optimizer';
+import { getImageTransformStyle } from '@/lib/image-optimizer';
+import { uploadFileToFirebaseStorage } from '@/lib/firebase-storage';
 import type { ImageTransform } from '@/lib/types';
 import { ImageTransformEditor } from './image-transform-editor';
 
@@ -160,10 +161,13 @@ export function ProductEditor({
     if (!isOpen && onCancel) onCancel();
   };
   const db = useFirestore();
+  const storage = useStorage();
   const { toast } = useToast();
 
   const [activeTab, setActiveTab] = useState<'basics' | 'images' | 'variants' | 'details'>('basics');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingGallery, setIsUploadingGallery] = useState(false);
+  const [quickImageUrl, setQuickImageUrl] = useState('');
 
   // Form Fields
   const [name, setName] = useState('');
@@ -430,25 +434,41 @@ export function ProductEditor({
   const handleFileUploadForGallery = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
+    setIsUploadingGallery(true);
     try {
       const uploaded: string[] = [];
       for (const file of Array.from(files)) {
-        const compressed = await compressImageFile(file, 900, 0.84);
-        uploaded.push(compressed);
+        const uploadedUrl = await uploadFileToFirebaseStorage(storage, file, 'products/gallery', {
+          maxDimension: 1000,
+          quality: 0.84,
+        });
+        uploaded.push(uploadedUrl);
       }
       setImageUrls((prev) => {
         const clean = prev.filter((u) => u.trim().length > 0);
         return [...clean, ...uploaded];
       });
       toast({
-        title: `${uploaded.length} Photo(s) Uploaded`,
+        title: `${uploaded.length} Photo(s) Uploaded to Firebase`,
         description: 'Click "Zoom / Crop (1:1)" on any photo to fit it edge-to-edge cleanly.'
       });
     } catch (err: any) {
       toast({ variant: 'destructive', title: 'Upload Error', description: err.message });
     } finally {
+      setIsUploadingGallery(false);
       e.target.value = '';
     }
+  };
+
+  const handleAddQuickImageUrl = () => {
+    const clean = quickImageUrl.trim();
+    if (!clean) return;
+    setImageUrls((prev) => {
+      const filtered = prev.filter((u) => u.trim().length > 0);
+      return [...filtered, clean];
+    });
+    setQuickImageUrl('');
+    toast({ title: 'Image URL Added', description: 'You can add more URLs or upload directly to Firebase Storage.' });
   };
 
   const handleFileUploadForColor = async (colorIndex: number, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -457,10 +477,13 @@ export function ProductEditor({
 
     try {
       for (const file of Array.from(files)) {
-        const compressed = await compressImageFile(file, 900, 0.84);
-        handleAddColorImage(colorIndex, compressed);
+        const uploadedUrl = await uploadFileToFirebaseStorage(storage, file, 'products/colors', {
+          maxDimension: 1000,
+          quality: 0.84,
+        });
+        handleAddColorImage(colorIndex, uploadedUrl);
       }
-      toast({ title: 'Photo(s) Added', description: `Uploaded to "${colors[colorIndex]?.name}" variant.` });
+      toast({ title: 'Photo(s) Uploaded to Firebase', description: `Uploaded to "${colors[colorIndex]?.name}" variant.` });
     } catch (err: any) {
       toast({ variant: 'destructive', title: 'Upload Error', description: err.message });
     } finally {
@@ -588,9 +611,12 @@ export function ProductEditor({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const compressed = await compressImageFile(file, 900, 0.84);
-      handleUpdateDesign(designIndex, { image: compressed });
-      toast({ title: 'Design Photo Uploaded', description: `Photo attached to "${designs[designIndex]?.name || 'Design'}".` });
+      const uploadedUrl = await uploadFileToFirebaseStorage(storage, file, 'products/designs', {
+        maxDimension: 1000,
+        quality: 0.84,
+      });
+      handleUpdateDesign(designIndex, { image: uploadedUrl });
+      toast({ title: 'Design Photo Uploaded to Firebase', description: `Photo attached to "${designs[designIndex]?.name || 'Design'}".` });
     } catch (err: any) {
       toast({ variant: 'destructive', title: 'Upload Error', description: err.message });
     } finally {
@@ -1125,13 +1151,17 @@ export function ProductEditor({
                     <Maximize2 className="w-3 h-3" />
                     <span>Fill All 100% Width</span>
                   </button>
-                  <label className="cursor-pointer px-3 py-1.5 rounded-xl border border-purple-300 bg-purple-600 text-white font-bold text-[11px] flex items-center gap-1 hover:bg-purple-700 transition-all shadow-xs">
+                  <label className={cn(
+                    "cursor-pointer px-3 py-1.5 rounded-xl border border-purple-300 bg-purple-600 text-white font-bold text-[11px] flex items-center gap-1 hover:bg-purple-700 transition-all shadow-xs",
+                    isUploadingGallery && "opacity-70 pointer-events-none"
+                  )}>
                     <Upload className="w-3 h-3" />
-                    <span>Upload Photos</span>
+                    <span>{isUploadingGallery ? 'Uploading to Firebase...' : 'Direct Upload (Firebase)'}</span>
                     <input
                       type="file"
                       accept="image/*"
                       multiple
+                      disabled={isUploadingGallery}
                       className="hidden"
                       onChange={handleFileUploadForGallery}
                     />
@@ -1145,6 +1175,63 @@ export function ProductEditor({
                     <span>{showBulkPaste ? 'Hide Bulk Paste' : 'Quick Bulk Paste'}</span>
                   </button>
                 </div>
+              </div>
+
+              {/* 2-Option Image Input Panel: Add by URL OR Direct Upload to Firebase Storage */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/80 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-700">Option 1: Add Image by URL</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="url"
+                      value={quickImageUrl}
+                      onChange={(e) => setQuickImageUrl(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddQuickImageUrl();
+                        }
+                      }}
+                      placeholder="https://example.com/product-image.webp"
+                      className="h-9 rounded-xl bg-white text-xs font-medium border-slate-200"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddQuickImageUrl}
+                      className="px-3.5 h-9 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 shrink-0 transition-all"
+                    >
+                      Add URL
+                    </button>
+                  </div>
+                </div>
+
+                <label className={cn(
+                  "p-3.5 rounded-2xl border-2 border-dashed border-purple-300 bg-purple-50/50 hover:bg-purple-50 transition-all cursor-pointer flex items-center justify-between gap-3",
+                  isUploadingGallery && "opacity-70 pointer-events-none"
+                )}>
+                  <div className="space-y-0.5">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-purple-800 block">
+                      Option 2: Direct Upload to Firebase Storage
+                    </span>
+                    <span className="text-[11px] text-purple-600 font-medium block">
+                      {isUploadingGallery ? 'Optimizing & uploading to Firebase...' : 'Click to pick 1 or more photos (auto WebP)'}
+                    </span>
+                  </div>
+                  <span className="px-3.5 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold shrink-0 inline-flex items-center gap-1.5 shadow-sm">
+                    <Upload className="w-3.5 h-3.5" />
+                    {isUploadingGallery ? 'Uploading...' : 'Upload File'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={isUploadingGallery}
+                    className="hidden"
+                    onChange={handleFileUploadForGallery}
+                  />
+                </label>
               </div>
 
               {/* Quick Bulk Paste Box */}

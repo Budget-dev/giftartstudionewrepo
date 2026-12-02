@@ -5,12 +5,14 @@ import React, { createContext, useContext } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore } from 'firebase/firestore';
 import { Auth } from 'firebase/auth';
+import { FirebaseStorage } from 'firebase/storage';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 interface FirebaseContextType {
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
   auth: Auth | null;
+  storage: FirebaseStorage | null;
 }
 
 const FirebaseContext = createContext<FirebaseContextType | undefined>(undefined);
@@ -20,14 +22,16 @@ export function FirebaseProvider({
   firebaseApp,
   firestore,
   auth,
+  storage,
 }: {
   children: React.ReactNode;
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
   auth: Auth | null;
+  storage: FirebaseStorage | null;
 }) {
   return (
-    <FirebaseContext.Provider value={{ firebaseApp, firestore, auth }}>
+    <FirebaseContext.Provider value={{ firebaseApp, firestore, auth, storage }}>
       <FirebaseErrorListener />
       {children}
     </FirebaseContext.Provider>
@@ -53,4 +57,9 @@ export function useAuth() {
 export function useFirebaseApp() {
   const { firebaseApp } = useFirebase();
   return firebaseApp;
+}
+
+export function useStorage() {
+  const { storage } = useFirebase();
+  return storage;
 }

@@ -35,7 +35,7 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useStorage } from '@/firebase';
 import {
   collection,
   addDoc,
@@ -49,7 +49,8 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Banner, BannerLayoutStyle, BannerOverlayConfig, ImageTransform } from '@/lib/types';
-import { compressImageFile, getImageTransformStyle, getOptimizedImageUrl } from '@/lib/image-optimizer';
+import { getImageTransformStyle, getOptimizedImageUrl } from '@/lib/image-optimizer';
+import { uploadFileToFirebaseStorage } from '@/lib/firebase-storage';
 import { HeroTornPaper } from '@/components/ui/hero-torn-paper';
 import {
   BannerOverlay,
@@ -152,7 +153,9 @@ const PLACEMENT_META: Record<BannerPlacement, {
 
 export default function AdminBannersPage() {
   const db = useFirestore();
+  const storage = useStorage();
   const { toast } = useToast();
+  const [uploadingTarget, setUploadingTarget] = useState<'desktop' | 'mobile' | null>(null);
 
   const [activePlacementTab, setActivePlacementTab] = useState<BannerPlacement>('hero');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -261,19 +264,25 @@ export default function AdminBannersPage() {
   const handleDeviceUpload = async (target: 'desktop' | 'mobile', e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadingTarget(target);
     try {
-      const compressed = await compressImageFile(file, target === 'mobile' ? 1000 : 1600, 0.84);
+      const folder = target === 'mobile' ? 'banners/mobile' : 'banners/desktop';
+      const uploadedUrl = await uploadFileToFirebaseStorage(storage, file, folder, {
+        maxDimension: target === 'mobile' ? 1000 : 1600,
+        quality: 0.84,
+      });
       if (target === 'desktop') {
-        setImageUrl(compressed);
+        setImageUrl(uploadedUrl);
         setDesktopTransform({ zoom: 1, x: 0, y: 0 });
       } else {
-        setMobileImageUrl(compressed);
+        setMobileImageUrl(uploadedUrl);
         setMobileTransform({ zoom: 1, x: 0, y: 0 });
       }
-      toast({ title: 'Image Uploaded', description: 'Now you can use Zoom, Crop & Reposition tools to adjust the fit.' });
+      toast({ title: 'Uploaded to Firebase Storage', description: 'Now you can use Zoom, Crop & Reposition tools to adjust the fit.' });
     } catch (err: any) {
       toast({ variant: 'destructive', title: 'Upload Failed', description: err.message });
     } finally {
+      setUploadingTarget(null);
       e.target.value = '';
     }
   };

@@ -44,10 +44,15 @@ export function CorporateBanner() {
              ))}
           </div>
 
-          <div className="pt-6">
-            <Button asChild size="lg" className="rounded-full bg-white hover:bg-slate-100 text-slate-900 px-12 py-8 h-auto font-black uppercase tracking-widest gap-3 shadow-xl group/btn transition-all">
+          <div className="pt-6 flex flex-wrap gap-4 justify-center lg:justify-start">
+            <Button asChild size="lg" className="rounded-full bg-white hover:bg-slate-100 text-slate-900 px-10 py-8 h-auto font-black uppercase tracking-widest gap-3 shadow-xl group/btn transition-all">
+              <Link href="/corporate-gifts">
+                Explore Corporate Gifts <ChevronRight className="h-5 w-5 group-hover/btn:translate-x-1 transition-transform" />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="rounded-full border-white/25 bg-white/5 hover:bg-white/15 text-white px-8 py-8 h-auto font-black uppercase tracking-widest">
               <Link href="/contact?subject=corporate">
-                Get Bulk Quote <ChevronRight className="h-5 w-5 group-hover/btn:translate-x-1 transition-transform" />
+                Get Bulk Quote
               </Link>
             </Button>
           </div>

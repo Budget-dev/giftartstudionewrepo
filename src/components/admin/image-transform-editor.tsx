@@ -28,7 +28,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { HeroTornPaper } from '@/components/ui/hero-torn-paper';
-import { compressImageFile } from '@/lib/image-optimizer';
+import { useStorage } from '@/firebase';
+import { uploadFileToFirebaseStorage } from '@/lib/firebase-storage';
 import type { ImageTransform } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -57,6 +58,7 @@ export function ImageTransformEditor({
   description = 'Drag the image directly inside the frame, zoom in/out, or upload a new photo so it fits edge-to-edge cleanly.',
   onSave,
 }: ImageTransformEditorProps) {
+  const storage = useStorage();
   const [url, setUrl] = useState(initialUrl || '');
   const [transform, setTransform] = useState<ImageTransform>(
     initialTransform ? { ...initialTransform } : { ...DEFAULT_TRANSFORM }
@@ -89,8 +91,11 @@ export function ImageTransformEditor({
     setIsUploading(true);
     try {
       const maxDim = aspectRatio === '1/1' ? 1000 : 1600;
-      const compressed = await compressImageFile(file, maxDim, 0.84);
-      setUrl(compressed);
+      const uploadedUrl = await uploadFileToFirebaseStorage(storage, file, 'edited-images', {
+        maxDimension: maxDim,
+        quality: 0.84,
+      });
+      setUrl(uploadedUrl);
       setTransform({ zoom: 1, x: 0, y: 0 });
     } catch {
       // ignore invalid file

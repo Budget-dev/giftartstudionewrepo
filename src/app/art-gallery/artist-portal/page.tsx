@@ -36,7 +36,7 @@ import {
   DialogDescription, 
   DialogFooter 
 } from '@/components/ui/dialog';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useStorage } from '@/firebase';
 import { 
   collection, 
   addDoc, 
@@ -49,11 +49,12 @@ import {
 } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { compressImageFile } from '@/lib/image-optimizer';
+import { uploadFileToFirebaseStorage } from '@/lib/firebase-storage';
 import { Artist, Artwork } from '@/lib/types';
 
 export default function ArtistPortalPage() {
   const db = useFirestore();
+  const storage = useStorage();
   const { toast } = useToast();
 
   // Auth States
@@ -690,10 +691,14 @@ export default function ArtistPortalPage() {
                       if (!file) return;
                       setIsCompressingImage(true);
                       try {
-                        const dataUri = await compressImageFile(file, 1000, 0.72);
-                        setArtImageUrl(dataUri);
-                      } catch {
-                        toast({ variant: 'destructive', title: 'Image Upload Failed', description: 'Please try a smaller image or paste an image URL.' });
+                        const uploadedUrl = await uploadFileToFirebaseStorage(storage, file, 'artworks', {
+                          maxDimension: 1200,
+                          quality: 0.82,
+                        });
+                        setArtImageUrl(uploadedUrl);
+                        toast({ title: 'Uploaded to Firebase Storage', description: 'Artwork image ready for submission.' });
+                      } catch (err: any) {
+                        toast({ variant: 'destructive', title: 'Image Upload Failed', description: err?.message || 'Please try a smaller image or paste an image URL.' });
                       } finally {
                         setIsCompressingImage(false);
                       }

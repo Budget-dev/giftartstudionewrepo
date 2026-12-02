@@ -69,8 +69,8 @@ function Footerdemo() {
               <a href="/collections" className="block transition-colors hover:text-sky-600">
                 Collections
               </a>
-              <a href="/customization" className="block transition-colors hover:text-sky-600">
-                Personalization
+              <a href="/corporate-gifts" className="block transition-colors hover:text-sky-600">
+                Corporate Gifts
               </a>
               <a href="/art-gallery" className="block transition-colors hover:text-sky-600">
                 Art Gallery

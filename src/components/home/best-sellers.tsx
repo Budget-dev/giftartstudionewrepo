@@ -114,7 +114,7 @@ export function BestSellers({ cms }: { cms?: any }) {
         <div
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
-          className="relative w-full aspect-[1440/1000] overflow-hidden bg-slate-50 group/colbanner"
+          className="relative w-full h-[460px] lg:h-[520px] overflow-hidden bg-slate-50 group/colbanner"
         >
           <BannerSlideStack
             slides={collectionBanners}
@@ -125,6 +125,13 @@ export function BestSellers({ cms }: { cms?: any }) {
             quality={70}
             imageClassName="object-cover object-top"
           />
+
+          {/* Overlay Header */}
+          <div className="absolute top-[8%] left-0 right-0 z-20 flex flex-col items-center pointer-events-none">
+            <h2 className="font-headline font-black text-white text-3xl md:text-4xl lg:text-5xl drop-shadow-sm tracking-tight">
+              {currentBanner.title || "Best Sellers"}
+            </h2>
+          </div>
 
           {collectionBanners.length > 1 && (
             <BannerNavArrows
@@ -137,24 +144,9 @@ export function BestSellers({ cms }: { cms?: any }) {
           )}
         </div>
 
-        {/* Overlay Header */}
-        <div className="absolute top-[4%] left-0 right-0 z-20 flex flex-col items-center pointer-events-none">
-          <div className="bg-white rounded-3xl shadow-xl shadow-[#0ea5e9]/5 px-8 py-3.5 flex items-center justify-center border border-slate-100/50 pointer-events-auto">
-            <img
-              src="/giftartstudio-wordmark.png"
-              alt="GiftArtStudio - Make It Personal!"
-              className="h-9 w-auto object-contain"
-            />
-          </div>
-
-          <h2 className="mt-4 font-headline font-black text-white text-3xl md:text-4xl lg:text-5xl drop-shadow-sm tracking-tight">
-            {currentBanner.title || "Best Sellers"}
-          </h2>
-        </div>
-
-        {/* Fixed 1:1 Square Edge-to-Edge Product Cards */}
-        <div className="absolute bottom-[5%] left-0 right-0 z-10 px-6">
-          <div className="container mx-auto">
+        {/* Overlapping 1:1 Square Edge-to-Edge Product Cards (pushed up onto banner like Celebration Gifts Collection) */}
+        <div className="container mx-auto px-6 max-w-7xl relative">
+          <div className="relative -mt-28 lg:-mt-40 z-20">
             {loading ? (
               <div className="grid grid-cols-3 gap-6 lg:gap-12 max-w-6xl mx-auto w-full">
                 {[0, 1, 2].map((idx) => (

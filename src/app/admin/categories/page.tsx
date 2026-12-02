@@ -27,16 +27,18 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { useFirestore, useDoc } from '@/firebase';
+import { useFirestore, useDoc, useStorage } from '@/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { DEFAULT_CATEGORIES_CARDS, CategoryCardItem } from '@/components/home/category-grid';
 import { ImageTransformEditor } from '@/components/admin/image-transform-editor';
-import { compressImageFile, getImageTransformStyle, getOptimizedImageUrl } from '@/lib/image-optimizer';
+import { getImageTransformStyle, getOptimizedImageUrl } from '@/lib/image-optimizer';
+import { uploadFileToFirebaseStorage } from '@/lib/firebase-storage';
 import type { ImageTransform } from '@/lib/types';
 
 export default function AdminCategoriesPage() {
   const db = useFirestore();
+  const storage = useStorage();
   const { toast } = useToast();
 
   const categoriesDocRef = useMemo(() => {
@@ -112,10 +114,13 @@ export default function AdminCategoriesPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const compressed = await compressImageFile(file, 900, 0.84);
-      setCatImageUrl(compressed);
+      const uploadedUrl = await uploadFileToFirebaseStorage(storage, file, 'categories', {
+        maxDimension: 900,
+        quality: 0.84,
+      });
+      setCatImageUrl(uploadedUrl);
       setCatTransform({ zoom: 1, x: 0, y: 0 });
-      toast({ title: 'Image Uploaded', description: 'Use "Adjust / Zoom / Crop (1:1)" to fine-tune the square fill.' });
+      toast({ title: 'Uploaded to Firebase Storage', description: 'Use "Adjust / Zoom / Crop (1:1)" to fine-tune the square fill.' });
     } catch (err: any) {
       toast({ variant: 'destructive', title: 'Upload Error', description: err.message });
     } finally {

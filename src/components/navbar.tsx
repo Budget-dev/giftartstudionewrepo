@@ -32,7 +32,8 @@ import {
   ChevronRight,
   Minus,
   MessageSquare,
-  Palette
+  Palette,
+  Briefcase
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
@@ -133,6 +134,12 @@ const NAV_STRUCTURE = [
     ]
   },
   {
+    label: 'CORPORATE GIFTS',
+    icon: Briefcase,
+    type: 'link',
+    href: '/corporate-gifts'
+  },
+  {
     label: 'ABOUT US',
     icon: Info,
     type: 'link',
@@ -143,12 +150,6 @@ const NAV_STRUCTURE = [
     icon: Palette,
     type: 'link',
     href: '/art-gallery'
-  },
-  {
-    label: 'CUSTOMIZE',
-    icon: Wand2,
-    type: 'link',
-    href: '/customization'
   },
 ];
 
@@ -261,7 +262,7 @@ export function Navbar() {
   };
 
   const navItemClass = (href: string) => cn(
-    "text-[11px] font-extrabold tracking-[0.1em] uppercase transition-all flex items-center gap-1.5 whitespace-nowrap py-2",
+    "text-[10.5px] font-extrabold tracking-[0.08em] uppercase transition-all flex items-center gap-1.5 whitespace-nowrap py-2",
     pathname === href ? "text-[#1E1B4B]" : "text-[#2E1065] hover:text-[#4C1D95]"
   );
 
@@ -274,7 +275,7 @@ export function Navbar() {
           <TopBar color="#e9c9f2" borderColor="#ffffff" className="w-full h-full" />
         </div>
 
-        <div className="container mx-auto flex items-center justify-between h-[56px] md:h-[90px] px-3 md:px-6 relative z-10 gap-2 md:gap-4 pb-1 md:pb-2.5">
+        <div className="w-full flex items-center justify-between h-[56px] md:h-[90px] px-3 sm:px-4 lg:pl-[76px] lg:pr-6 relative z-10 gap-2 md:gap-3 pb-1 md:pb-2.5">
           
           <div className="lg:hidden shrink-0">
             <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
@@ -354,11 +355,11 @@ export function Navbar() {
             />
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-4 xl:gap-6 lg:order-2">
+          <nav className="hidden lg:flex items-center gap-3 xl:gap-5 lg:order-2">
             {NAV_STRUCTURE.map((group) => (
               group.type === 'dropdown' ? (
                 <DropdownMenu key={group.label}>
-                  <DropdownMenuTrigger className="flex items-center gap-1 text-[11px] font-extrabold tracking-[0.1em] uppercase text-[#2E1065] hover:text-[#4C1D95] outline-none transition-colors py-2">
+                  <DropdownMenuTrigger className="flex items-center gap-1 text-[10.5px] font-extrabold tracking-[0.08em] uppercase text-[#2E1065] hover:text-[#4C1D95] outline-none transition-colors py-2 whitespace-nowrap">
                     {group.label} <ChevronDown className="h-3 w-3 opacity-40 group-hover:opacity-100 transition-opacity" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" sideOffset={15} className="z-[10000] min-w-[220px] p-3 rounded-2xl border-slate-100 shadow-2xl bg-white">

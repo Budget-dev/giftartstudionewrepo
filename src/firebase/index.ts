@@ -5,16 +5,18 @@ import {
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
-  persistentMultipleTabManager,
+  persistentSingleTabManager,
   Firestore
 } from 'firebase/firestore';
 import { getAuth, Auth } from 'firebase/auth';
+import { getStorage, FirebaseStorage } from 'firebase/storage';
 import { firebaseConfig } from './config';
 
 interface FirebaseServices {
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
   auth: Auth | null;
+  storage: FirebaseStorage | null;
 }
 
 let cachedServices: FirebaseServices | null = null;
@@ -25,6 +27,7 @@ export function initializeFirebase(): FirebaseServices {
       firebaseApp: null,
       firestore: null,
       auth: null,
+      storage: null,
     };
   }
 
@@ -39,7 +42,7 @@ export function initializeFirebase(): FirebaseServices {
     try {
       firestore = initializeFirestore(firebaseApp, {
         localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager()
+          tabManager: persistentSingleTabManager({ forceOwnership: true })
         })
       });
     } catch (e) {
@@ -47,8 +50,9 @@ export function initializeFirebase(): FirebaseServices {
     }
 
     const auth = getAuth(firebaseApp);
+    const storage = getStorage(firebaseApp);
 
-    cachedServices = { firebaseApp, firestore, auth };
+    cachedServices = { firebaseApp, firestore, auth, storage };
     return cachedServices;
   } catch (error) {
     console.error('Firebase initialization failed:', error);
@@ -56,6 +60,7 @@ export function initializeFirebase(): FirebaseServices {
       firebaseApp: null,
       firestore: null,
       auth: null,
+      storage: null,
     };
   }
 }

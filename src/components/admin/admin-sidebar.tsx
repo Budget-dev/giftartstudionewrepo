@@ -30,7 +30,9 @@ import {
   Truck,
   FileText,
   BarChart3,
-  Users
+  Users,
+  HardDrive,
+  Briefcase
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth, useFirestore, useCollection } from '@/firebase';
@@ -66,6 +68,21 @@ const CATALOG_GROUPS = [
       { label: 'Laptop Bags', sub: 'laptop-bags' },
       { label: 'Travel Cases', sub: 'travel-cases' },
       { label: 'Corporate Gifts', sub: 'corporate-gifts' },
+    ]
+  },
+  {
+    label: 'CORPORATE GIFTS',
+    icon: Briefcase,
+    hrefPrefix: '/admin/products/corporate-gifts',
+    items: [
+      { label: 'Executive Sets', sub: 'executive-sets' },
+      { label: 'Diaries & Pens', sub: 'diaries-pens' },
+      { label: 'Drinkware', sub: 'drinkware' },
+      { label: 'Desk Organizers', sub: 'desk-organizers' },
+      { label: 'Tech Accessories', sub: 'tech-accessories' },
+      { label: 'Gift Boxes', sub: 'gift-boxes' },
+      { label: 'Hampers', sub: 'hampers' },
+      { label: 'General', sub: 'general' },
     ]
   },
   {
@@ -135,6 +152,7 @@ const CORE_ITEMS = [
   { label: 'Coupons', href: '/admin/coupons', icon: Ticket },
   { label: 'RTO Management', href: '/admin/rto', icon: Undo2 },
   { label: 'SEO Settings', href: '/admin/seo', icon: Search },
+  { label: 'Firebase Storage', href: '/admin/storage', icon: HardDrive },
   { label: 'Admin Manual', href: '/admin/manual', icon: BookOpen },
 ];
 

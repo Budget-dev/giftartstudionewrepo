@@ -30,15 +30,17 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { useFirestore, useDoc } from '@/firebase';
+import { useFirestore, useDoc, useStorage } from '@/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { DEFAULT_MAGICAL_REELS, MagicalReelItem } from '@/components/home/magical-media';
-import { compressImageFile, getOptimizedImageUrl } from '@/lib/image-optimizer';
+import { getOptimizedImageUrl } from '@/lib/image-optimizer';
+import { uploadFileToFirebaseStorage } from '@/lib/firebase-storage';
 import { cn } from '@/lib/utils';
 
 export default function AdminReelsPage() {
   const db = useFirestore();
+  const storage = useStorage();
   const { toast } = useToast();
 
   const reelsDocRef = useMemo(() => {
@@ -117,9 +119,12 @@ export default function AdminReelsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const compressed = await compressImageFile(file, 720, 0.82);
-      setThumbnailUrl(compressed);
-      toast({ title: 'Thumbnail Uploaded' });
+      const uploadedUrl = await uploadFileToFirebaseStorage(storage, file, 'reels/thumbnails', {
+        maxDimension: 720,
+        quality: 0.82,
+      });
+      setThumbnailUrl(uploadedUrl);
+      toast({ title: 'Thumbnail Uploaded to Firebase Storage' });
     } catch (err: any) {
       toast({ variant: 'destructive', title: 'Upload Error', description: err.message });
     } finally {
@@ -127,28 +132,30 @@ export default function AdminReelsPage() {
     }
   };
 
-  const handleUploadVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUploadVideo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 700 * 1024) {
+    if (file.size > 30 * 1024 * 1024) {
       toast({
         variant: 'destructive',
-        title: 'Video File Too Large for Direct Save',
-        description: 'For smooth fast playback, upload MP4 to Sirv/Cloudinary/YouTube/Drive and paste the direct MP4 URL, or pick a short clip under 700KB.'
+        title: 'Video Too Large',
+        description: 'Please pick a reel video under 30MB for fast mobile playback.'
       });
       e.target.value = '';
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const res = ev.target?.result as string;
-      if (res) {
-        setVideoUrl(res);
-        toast({ title: 'Video Clip Attached' });
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+    try {
+      toast({ title: 'Uploading Video...', description: 'Uploading directly to Firebase Storage.' });
+      const uploadedUrl = await uploadFileToFirebaseStorage(storage, file, 'reels/videos', {
+        compress: false,
+      });
+      setVideoUrl(uploadedUrl);
+      toast({ title: 'Video Uploaded to Firebase Storage' });
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Video Upload Failed', description: err.message });
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleSaveReel = async (e: React.FormEvent) => {
