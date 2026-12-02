@@ -220,7 +220,7 @@ export function Navbar() {
   const [searchTerm, setSearchTerm] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const { cartCount } = useCart();
+  const { cartCount, openCart } = useCart();
   const { user } = useUser();
   const auth = useAuth();
   const db = useFirestore();
@@ -394,14 +394,19 @@ export function Navbar() {
               <span className="absolute top-1 right-1 w-4 h-4 bg-[#FF69B4] text-white text-[8px] font-black rounded-full flex items-center justify-center border border-white">2</span>
             </button>
 
-            <Link href="/cart" className="relative flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all" aria-label="Cart">
+            <button
+              type="button"
+              onClick={openCart}
+              className="relative flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all cursor-pointer"
+              aria-label="Open Cart"
+            >
               <ShoppingBag className="h-5 w-5 md:h-6 md:w-6" />
               {cartCount > 0 && (
                 <span className="absolute top-0.5 right-0.5 bg-[#FF69B4] text-white text-[8px] font-black w-4 h-4 md:w-4.5 md:h-4.5 rounded-full flex items-center justify-center border border-white shadow-sm">
                   {cartCount}
                 </span>
               )}
-            </Link>
+            </button>
 
             <div className="shrink-0">
               {user ? (

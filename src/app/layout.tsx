@@ -11,6 +11,7 @@ import { DynamicSEO } from '@/components/dynamic-seo';
 import { EngagementSystem } from '@/components/engagement-system';
 import { LivePurchaseNotifications } from '@/components/live-purchase-notifications';
 import GrandOpeningOverlay from '@/components/GrandOpeningOverlay';
+import { CartDrawer } from '@/components/cart-drawer';
 import { AnalyticsTracker } from '@/components/analytics-tracker';
 
 export const metadata: Metadata = {
@@ -43,6 +44,7 @@ export default function RootLayout({
           <AnalyticsTracker />
           <CartProvider>
             {children}
+            <CartDrawer />
             <GrandOpeningOverlay />
             <EngagementSystem />
             <LivePurchaseNotifications />

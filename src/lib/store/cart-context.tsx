@@ -14,12 +14,20 @@ interface CartContextType {
   subtotal: number;
   gstTotal: number;
   total: number;
+  isCartOpen: boolean;
+  setIsCartOpen: (open: boolean) => void;
+  openCart: () => void;
+  closeCart: () => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  const openCart = () => setIsCartOpen(true);
+  const closeCart = () => setIsCartOpen(false);
 
   // Load cart from localStorage on mount
   useEffect(() => {
@@ -98,6 +106,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         gstRate: effectiveGstRate
       }];
     });
+    setIsCartOpen(true);
   };
 
   const removeFromCart = (identifier: string) => {
@@ -132,7 +141,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const total = subtotal + gstTotal;
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, subtotal, gstTotal, total }}>
+    <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, subtotal, gstTotal, total, isCartOpen, setIsCartOpen, openCart, closeCart }}>
       {children}
     </CartContext.Provider>
   );

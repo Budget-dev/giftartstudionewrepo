@@ -108,11 +108,11 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
   return (
     <section className="md:hidden py-4 bg-[#F0F9FF] overflow-hidden">
       <div className="relative w-full">
-        {/* Full-Width Desktop Christmas / Collection Banner (No Pink Outer Card) */}
+        {/* Full-Width Desktop Christmas / Collection Banner (Keep both Santa faces 100% visible on mobile) */}
         <div
           onTouchStart={bannerTouchHandlers.onTouchStart}
           onTouchEnd={bannerTouchHandlers.onTouchEnd}
-          className="relative w-full h-[215px] sm:h-[250px] overflow-hidden bg-slate-900 touch-pan-y"
+          className="relative w-full h-[180px] sm:h-[220px] overflow-hidden bg-[radial-gradient(ellipse_at_center,#9e151a_0%,#6b080c_100%)] touch-pan-y"
         >
           <BannerSlideStack
             slides={collectionBanners}
@@ -122,18 +122,18 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
             desktopWidth={800}
             quality={75}
             forceFullBleed
-            imageClassName="object-cover object-top"
+            imageClassName="object-contain object-top"
           />
 
-          <div className="absolute top-[10%] left-0 right-0 z-20 flex flex-col items-center pointer-events-none px-4 text-center">
-            <h2 className="font-headline font-black text-white text-xl sm:text-2xl drop-shadow-md tracking-tight">
+          <div className="absolute top-[7%] left-0 right-0 z-20 flex flex-col items-center pointer-events-none px-4 text-center">
+            <h2 className="font-headline font-black text-white text-base sm:text-xl drop-shadow-md tracking-tight">
               {currentBanner?.title || cms?.title || "Best Sellers Of Every Season"}
             </h2>
           </div>
         </div>
 
-        {/* Half-Overlapping Auto-Sliding Product Cards */}
-        <div className="relative -mt-14 z-20 px-3">
+        {/* Half-Overlapping Auto-Sliding Product Cards (overlap bottom edge without covering Santa faces) */}
+        <div className="relative -mt-8 z-20 px-3">
           {loading ? (
             <div className="grid grid-cols-3 gap-2 animate-pulse">
               {[0, 1, 2].map((idx) => (
