@@ -58,7 +58,7 @@ export default function CheckoutPage() {
   const [gpsLocationName, setGpsLocationName] = useState<string | null>(null);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'full' | 'cod_advance' | 'cod_pure'>('full');
+  const [paymentMethod, setPaymentMethod] = useState<'full' | 'cod_advance'>('full');
   const [showMobileSummary, setShowMobileSummary] = useState(false);
   const [paymentError, setPaymentError] = useState<{
     failed: boolean;
@@ -356,7 +356,7 @@ export default function CheckoutPage() {
   // Unified Order Placement Function to Firestore
   const completeAndSaveOrder = async (orderInfo: {
     transactionId: string;
-    paymentType: 'full' | 'cod_advance' | 'cod_pure';
+    paymentType: 'full' | 'cod_advance';
     paidAmount: number;
     balanceAmount: number;
     status: string;
@@ -488,27 +488,14 @@ export default function CheckoutPage() {
     }
   };
 
-  // Place Order Action (Direct Razorpay Client Standard Checkout or Instant COD)
+  // Place Order Action (Direct Razorpay Client Standard Checkout)
   const handlePlaceOrder = async () => {
     if (!db) return;
     paymentFailureOccurredRef.current = false;
     setPaymentError(null);
     setIsProcessing(true);
 
-    // Case 1: Pure Cash on Delivery (Zero Online Payment Required)
-    if (paymentMethod === 'cod_pure') {
-      await completeAndSaveOrder({
-        transactionId: `COD_${Date.now()}`,
-        paymentType: 'cod_pure',
-        paidAmount: 0,
-        balanceAmount: total,
-        status: 'Confirmed',
-        paymentMethodName: 'Cash on Delivery (Pay on Delivery)'
-      });
-      return;
-    }
-
-    // Case 2 & 3: Online Payment via Razorpay (Full Payment or ₹100 Advance)
+    // Online Payment via Razorpay (Full Payment or ₹100 Advance)
     const isFullPayment = paymentMethod === 'full';
     const amountToCharge = isFullPayment ? total : codAdvanceAmount;
 
@@ -688,25 +675,6 @@ export default function CheckoutPage() {
           >
             <RotateCcw className="h-3.5 w-3.5" /> Try Paying Again
           </Button>
-
-          {paymentMethod !== 'cod_pure' && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setPaymentMethod('cod_pure');
-                setPaymentError(null);
-                toast({
-                  title: "Switched to Cash on Delivery",
-                  description: `Pay ₹${total.toLocaleString()} in cash when order arrives. Zero online payment required.`
-                });
-              }}
-              className="rounded-xl border-slate-300 hover:bg-white text-slate-800 font-bold text-xs gap-1.5"
-            >
-              <PackageCheck className="h-3.5 w-3.5 text-purple-600" /> Switch to Pure COD (Pay on Delivery)
-            </Button>
-          )}
         </div>
       </div>
     );
@@ -1068,46 +1036,6 @@ export default function CheckoutPage() {
                     </div>
                   </div>
 
-                  {/* Option 3: Pure Cash on Delivery (Pay 100% on Delivery) */}
-                  <div
-                    onClick={() => setPaymentMethod('cod_pure')}
-                    className={cn(
-                      "p-4 rounded-2xl border-2 cursor-pointer transition-all flex items-start gap-3.5",
-                      paymentMethod === 'cod_pure'
-                        ? "border-purple-600 bg-purple-50/40 ring-1 ring-purple-600/30"
-                        : "border-slate-200 hover:border-slate-300 bg-white"
-                    )}
-                  >
-                    <div className={cn(
-                      "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5",
-                      paymentMethod === 'cod_pure' ? "bg-purple-600 text-white" : "bg-slate-100 text-slate-500"
-                    )}>
-                      <PackageCheck className="h-5 w-5" />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="font-bold text-sm text-slate-900">Cash on Delivery (Pay on Delivery)</span>
-                        <span className="px-2 py-0.5 bg-slate-100 text-slate-700 text-[10px] font-bold rounded-full">
-                          No Online Payment
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Order confirmed immediately. Pay the full amount of ₹{total.toLocaleString()} in cash to the delivery partner.
-                      </p>
-                      <div className="mt-2 text-xs font-semibold text-slate-700">
-                        Pay Now: ₹0 • Balance on Delivery: ₹{total.toLocaleString()}
-                      </div>
-                    </div>
-
-                    <div className={cn(
-                      "w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-1",
-                      paymentMethod === 'cod_pure' ? "border-purple-600 bg-purple-600 text-white" : "border-slate-300"
-                    )}>
-                      {paymentMethod === 'cod_pure' && <Check className="h-3 w-3 stroke-[3]" />}
-                    </div>
-                  </div>
-
                 </div>
 
                 {/* In-Page Payment Notice / Decline Retry Box */}
@@ -1136,16 +1064,12 @@ export default function CheckoutPage() {
                       <span className="font-extrabold text-sm sm:text-base">
                         {paymentMethod === 'full'
                           ? `Pay ₹${total.toLocaleString()} via Razorpay`
-                          : paymentMethod === 'cod_advance'
-                            ? `Pay ₹${codAdvanceAmount} Advance & Confirm COD`
-                            : `Confirm COD Order (₹${total.toLocaleString()})`}
+                          : `Pay ₹${codAdvanceAmount} Advance & Confirm COD`}
                       </span>
                       <span className="text-[11px] opacity-85 font-medium mt-0.5">
                         {paymentMethod === 'full'
                           ? 'Instant 100% Prepaid Dispatch'
-                          : paymentMethod === 'cod_advance'
-                            ? `Remaining ₹${codRemainingAmount.toLocaleString()} Due on Delivery`
-                            : 'Zero Online Payment • Pay Cash at Doorstep'}
+                          : `Remaining ₹${codRemainingAmount.toLocaleString()} Due on Delivery`}
                       </span>
                     </div>
                   )}
@@ -1265,16 +1189,12 @@ export default function CheckoutPage() {
               ? 'Order Total'
               : paymentMethod === 'full'
                 ? 'Pay Full Online'
-                : paymentMethod === 'cod_advance'
-                  ? 'Advance Now'
-                  : 'Pay on Delivery'}
+                : 'Advance Now'}
           </p>
           <p className="text-lg font-black text-slate-900 leading-tight mt-0.5">
             ₹{(step === 'payment' && paymentMethod === 'cod_advance'
               ? codAdvanceAmount
-              : step === 'payment' && paymentMethod === 'cod_pure'
-                ? 0
-                : total
+              : total
             ).toLocaleString()}
           </p>
         </div>
@@ -1305,9 +1225,7 @@ export default function CheckoutPage() {
                 <span>
                   {paymentMethod === 'full'
                     ? `Pay ₹${total.toLocaleString()}`
-                    : paymentMethod === 'cod_advance'
-                      ? `Pay ₹${codAdvanceAmount} Now`
-                      : 'Confirm Order'}
+                    : `Pay ₹${codAdvanceAmount} Now`}
                 </span>
                 <ChevronRight className="h-4 w-4" />
               </>

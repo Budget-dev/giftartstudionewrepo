@@ -16,10 +16,9 @@ interface MobileBestSellersProps {
 
 const DEFAULT_COLLECTION_BANNERS = [
   {
-    id: 'default-boys-girls-mobile',
+    id: 'default-collection-desktop-fallback',
     imageUrl: "https://res.cloudinary.com/drjrbb4yn/image/upload/v1782027359/kids-image_pn17nh.png",
-    mobileImageUrl: "https://res.cloudinary.com/drjrbb4yn/image/upload/v1782027359/kids-image_pn17nh.png",
-    title: "Best Sellers",
+    title: "Best Sellers Of Every Season",
   }
 ];
 
@@ -52,19 +51,13 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
   const { data: products, loading } = useCollection<any>(bestSellersQuery, 'home_best_sellers_mobile');
   const { data: rawBanners } = useCollection<any>(bannersQuery, 'home_collection_banners');
 
+  // Use the exact desktop collection banner (e.g. Christmas Santa banner) on mobile too
   const collectionBanners = useMemo(() => {
     if (rawBanners && rawBanners.length > 0) {
-      const mobileOnly = rawBanners
-        .filter(
-          (b) =>
-            b.placement === 'collection' &&
-            b.active !== false &&
-            b.mobileImageUrl &&
-            b.mobileImageUrl.trim().length > 0 &&
-            b.mobileImageUrl.trim() !== (b.imageUrl || '').trim()
-        )
+      const active = rawBanners
+        .filter((b) => b.placement === 'collection' && b.active !== false && (b.imageUrl || b.mobileImageUrl))
         .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
-      if (mobileOnly.length > 0) return mobileOnly;
+      if (active.length > 0) return active;
     }
     return DEFAULT_COLLECTION_BANNERS;
   }, [rawBanners]);
@@ -95,7 +88,7 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
 
     const autoScroll = setInterval(() => {
       emblaApi.scrollNext();
-    }, 5000);
+    }, 4500);
 
     return () => clearInterval(autoScroll);
   }, [emblaApi, onSelect]);
@@ -113,52 +106,47 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
   const currentBanner = collectionBanners[bannerIdx % collectionBanners.length] || collectionBanners[0];
 
   return (
-    <section className="md:hidden px-4 py-4">
-      <div className="bg-[#FFF0F7] rounded-[24px] p-4 shadow-sm overflow-hidden flex flex-col gap-3.5">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-lg font-black text-[#FF6B95] tracking-tight uppercase">
-            {currentBanner?.title || cms?.title || "Best Sellers"}
-          </h2>
-          <Link href="/shop/new/best-sellers" className="text-[10px] font-black text-[#FF6B95] uppercase tracking-widest opacity-80">
-            View All
-          </Link>
+    <section className="md:hidden py-4 bg-[#F0F9FF] overflow-hidden">
+      <div className="relative w-full">
+        {/* Full-Width Desktop Christmas / Collection Banner (No Pink Outer Card) */}
+        <div
+          onTouchStart={bannerTouchHandlers.onTouchStart}
+          onTouchEnd={bannerTouchHandlers.onTouchEnd}
+          className="relative w-full h-[215px] sm:h-[250px] overflow-hidden bg-slate-900 touch-pan-y"
+        >
+          <BannerSlideStack
+            slides={collectionBanners}
+            currentIndex={bannerIdx}
+            prevIndex={prevBannerIdx}
+            isMobile={false}
+            desktopWidth={800}
+            quality={75}
+            forceFullBleed
+            imageClassName="object-cover object-top"
+          />
+
+          <div className="absolute top-[10%] left-0 right-0 z-20 flex flex-col items-center pointer-events-none px-4 text-center">
+            <h2 className="font-headline font-black text-white text-xl sm:text-2xl drop-shadow-md tracking-tight">
+              {currentBanner?.title || cms?.title || "Best Sellers Of Every Season"}
+            </h2>
+          </div>
         </div>
 
-        {loading ? (
-          <div className="relative pb-[92px] animate-pulse">
-            <div className="relative w-full aspect-[16/10] rounded-[20px] bg-gradient-to-br from-pink-200 to-amber-100" />
-            <div className="absolute bottom-0 left-0 right-0 z-20 px-2 grid grid-cols-3 gap-2">
+        {/* Half-Overlapping Auto-Sliding Product Cards */}
+        <div className="relative -mt-14 z-20 px-3">
+          {loading ? (
+            <div className="grid grid-cols-3 gap-2 animate-pulse">
               {[0, 1, 2].map((idx) => (
-                <div key={idx} className="bg-white rounded-[14px] overflow-hidden shadow-md space-y-2">
-                  <div className="aspect-square w-full bg-pink-50" />
+                <div key={idx} className="bg-white rounded-2xl overflow-hidden shadow-md space-y-2">
+                  <div className="aspect-square w-full bg-slate-100" />
                   <div className="p-2 space-y-1">
-                    <div className="h-2.5 w-3/4 bg-pink-100 rounded-full" />
+                    <div className="h-2.5 w-3/4 bg-slate-200 rounded-full" />
                   </div>
                 </div>
               ))}
             </div>
-          </div>
-        ) : products && products.length > 0 ? (
-          <div className="relative pb-[92px]">
-            {/* Auto-Rotating Compact 16:10 Boys & Girls Mobile Banner (Zero-gap Crossfade + Swipe) */}
-            <div
-              onTouchStart={bannerTouchHandlers.onTouchStart}
-              onTouchEnd={bannerTouchHandlers.onTouchEnd}
-              className="relative w-full aspect-[16/10] rounded-[20px] overflow-hidden shadow-inner bg-pink-100 touch-pan-y"
-            >
-              <BannerSlideStack
-                slides={collectionBanners}
-                currentIndex={bannerIdx}
-                prevIndex={prevBannerIdx}
-                isMobile={true}
-                mobileWidth={640}
-                quality={68}
-                overlayClassName="pb-14"
-              />
-            </div>
-
-            {/* Overlapping Fixed 1:1 Edge-to-Edge Product Cards */}
-            <div className="absolute bottom-0 left-0 right-0 z-20 px-1" ref={emblaRef}>
+          ) : products && products.length > 0 ? (
+            <div className="overflow-hidden" ref={emblaRef}>
               <div className="flex">
                 {slides.map((group, groupIdx) => (
                   <div key={groupIdx} className="flex-[0_0_100%] min-w-0 grid grid-cols-3 gap-2">
@@ -172,8 +160,8 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
                         onTouchStart={() => cacheProduct(p)}
                         className="block"
                       >
-                        <div className="bg-white rounded-[14px] overflow-hidden shadow-[0_12px_35px_rgba(0,0,0,0.1)] flex flex-col h-full">
-                          <div className="relative aspect-square w-full overflow-hidden">
+                        <div className="bg-white rounded-2xl overflow-hidden shadow-[0_10px_28px_rgba(15,23,42,0.12)] border border-white flex flex-col h-full">
+                          <div className="relative aspect-square w-full overflow-hidden bg-slate-50">
                             <img
                               src={getOptimizedImageUrl(p.image, 360, 80)}
                               alt={p.name}
@@ -182,12 +170,12 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
                               className="w-full h-full object-cover"
                             />
                           </div>
-                          <div className="p-2 space-y-1">
-                            <h3 className="text-[9px] font-bold text-slate-800 leading-tight line-clamp-2 uppercase">
+                          <div className="p-2 space-y-0.5 text-center">
+                            <h3 className="text-[10px] font-bold text-slate-800 leading-tight line-clamp-2 min-h-[24px]">
                               {p.name}
                             </h3>
-                            <p className="text-[11px] font-black text-[#FF6B95]">
-                              ₹{p.price.toLocaleString()}
+                            <p className="text-[11px] font-black text-rose-600">
+                              ₹{Number(p.price || 0).toLocaleString()}
                             </p>
                           </div>
                         </div>
@@ -197,30 +185,33 @@ export function MobileBestSellers({ cms }: MobileBestSellersProps) {
                 ))}
               </div>
             </div>
-          </div>
-        ) : (
-          <div className="text-center py-10 italic text-pink-300 text-xs font-bold uppercase tracking-widest">
-            Best sellers arriving...
-          </div>
-        )}
-
-        {!loading && scrollSnaps.length > 0 && (
-          <div className="flex justify-center pt-2">
-            <div className="flex gap-1.5">
-              {scrollSnaps.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => emblaApi?.scrollTo(i)}
-                  className={cn(
-                    "h-1 rounded-full transition-all duration-300",
-                    selectedIndex === i ? "w-8 bg-[#FF6B95]" : "w-1.5 bg-pink-200"
-                  )}
-                  aria-label={`Go to slide group ${i + 1}`}
-                />
-              ))}
+          ) : (
+            <div className="text-center py-8 bg-white rounded-2xl shadow-sm text-slate-400 text-xs font-bold uppercase tracking-widest">
+              Best sellers arriving...
             </div>
+          )}
+        </div>
+
+        {/* Dots + View All */}
+        <div className="flex items-center justify-between px-4 pt-3">
+          <div className="flex gap-1.5">
+            {scrollSnaps.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => emblaApi?.scrollTo(i)}
+                className={cn(
+                  "h-1.5 rounded-full transition-all duration-300",
+                  selectedIndex === i ? "w-6 bg-rose-500" : "w-1.5 bg-slate-300"
+                )}
+                aria-label={`Go to slide group ${i + 1}`}
+              />
+            ))}
           </div>
-        )}
+          <Link href="/shop/new/best-sellers" className="text-[11px] font-black text-purple-700 uppercase tracking-wider">
+            View All →
+          </Link>
+        </div>
       </div>
     </section>
   );

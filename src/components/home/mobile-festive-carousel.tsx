@@ -19,7 +19,7 @@ const DEFAULT_SEASONAL_BANNERS = [
     id: 'default-seasonal-mobile',
     imageUrl: "https://res.cloudinary.com/dwgnnr10/image/upload/v1785341862/festive-section-image-_zy2mxi.png",
     mobileImageUrl: "https://res.cloudinary.com/dwgnnr10/image/upload/v1785341862/festive-section-image-_zy2mxi.png",
-    title: "Seasonal Gifts Collection",
+    title: "Celebration Gifts Collection",
   }
 ];
 
@@ -53,19 +53,13 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
   const { data: products, loading } = useCollection<any>(festiveQuery, 'home_festive_mobile');
   const { data: rawBanners } = useCollection<any>(bannersQuery, 'home_seasonal_banners');
 
+  // Use real seasonal banners (including sis & bro festive banner) on mobile too
   const seasonalBanners = useMemo(() => {
     if (rawBanners && rawBanners.length > 0) {
-      const mobileOnly = rawBanners
-        .filter(
-          (b) =>
-            b.placement === 'seasonal' &&
-            b.active !== false &&
-            b.mobileImageUrl &&
-            b.mobileImageUrl.trim().length > 0 &&
-            b.mobileImageUrl.trim() !== (b.imageUrl || '').trim()
-        )
+      const active = rawBanners
+        .filter((b) => b.placement === 'seasonal' && b.active !== false && (b.imageUrl || b.mobileImageUrl))
         .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
-      if (mobileOnly.length > 0) return mobileOnly;
+      if (active.length > 0) return active;
     }
     return DEFAULT_SEASONAL_BANNERS;
   }, [rawBanners]);
@@ -96,7 +90,7 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
 
     const autoScroll = setInterval(() => {
       emblaApi.scrollNext();
-    }, 5000);
+    }, 4500);
 
     return () => clearInterval(autoScroll);
   }, [emblaApi, onSelect]);
@@ -104,50 +98,52 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
   const currentBanner = seasonalBanners[bannerIdx % seasonalBanners.length] || seasonalBanners[0];
 
   return (
-    <section className="md:hidden py-5 bg-white overflow-hidden">
-      <div className="container mx-auto px-4 space-y-4">
-        {/* Auto-Rotating Compact 16:10 Mobile Seasonal Banner (Zero-gap Crossfade + Swipe) */}
+    <section className="md:hidden py-6 bg-[#FEFCE8] overflow-hidden">
+      {/* Celebration Gifts Collection Header (Matching Desktop) */}
+      <div className="px-4 pb-3 flex items-end justify-between">
+        <div>
+          <h2 className="text-[20px] font-black text-[#EA580C] leading-tight tracking-tight">
+            {currentBanner?.title || cms?.title || "Celebration Gifts Collection"}
+          </h2>
+        </div>
+        <Link href="/shop/new/festive" className="text-[11px] font-black text-[#7E22CE] uppercase tracking-wider shrink-0 ml-2">
+          View All →
+        </Link>
+      </div>
+
+      {/* Full-Width Seasonal Banner (Sis & Bro / Festive) + Half-Overlapped Auto-Sliding Product Cards */}
+      <div className="relative w-full">
         <div
           onTouchStart={bannerTouchHandlers.onTouchStart}
           onTouchEnd={bannerTouchHandlers.onTouchEnd}
-          className="relative w-full aspect-[16/10] rounded-[20px] overflow-hidden shadow-md bg-amber-50 touch-pan-y"
+          className="relative w-full h-[220px] sm:h-[250px] overflow-hidden bg-amber-50 touch-pan-y"
         >
           <BannerSlideStack
             slides={seasonalBanners}
             currentIndex={bannerIdx}
             prevIndex={prevBannerIdx}
-            isMobile={true}
-            mobileWidth={640}
-            quality={68}
+            isMobile={false}
+            desktopWidth={800}
+            quality={75}
+            forceFullBleed
+            imageClassName="object-cover object-top"
           />
         </div>
 
-        {/* Heading Area */}
-        <div className="flex items-end justify-between px-1">
-          <div className="space-y-0">
-            <h2 className="text-[20px] font-black text-[#F57C00] leading-[1.15] tracking-tight">
-              {currentBanner.title || cms?.title || "Seasonal & Festive Collection"}
-            </h2>
-          </div>
-          <Link href="/shop/new/festive" className="text-xs font-bold text-[#7E22CE] mb-0.5 shrink-0 ml-2 uppercase tracking-wider">
-            View All
-          </Link>
-        </div>
-
-        {/* Product Carousel - Fixed 1:1 Edge-to-Edge */}
-        {loading ? (
-          <div className="grid grid-cols-3 gap-2 py-2">
-            {[0, 1, 2].map((idx) => (
-              <div key={idx} className="bg-white rounded-[16px] overflow-hidden border border-amber-50 shadow-sm animate-pulse space-y-2">
-                <div className="aspect-square w-full bg-amber-50" />
-                <div className="p-2 space-y-1">
-                  <div className="h-3 w-3/4 bg-amber-100 rounded-full" />
+        {/* Half-Overlapping Auto-Sliding Product Cards */}
+        <div className="relative -mt-14 z-20 px-3">
+          {loading ? (
+            <div className="grid grid-cols-3 gap-2">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="bg-white rounded-2xl overflow-hidden border border-amber-50 shadow-md animate-pulse space-y-2">
+                  <div className="aspect-square w-full bg-amber-50" />
+                  <div className="p-2 space-y-1">
+                    <div className="h-3 w-3/4 bg-amber-100 rounded-full" />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : products && products.length > 0 ? (
-          <>
+              ))}
+            </div>
+          ) : products && products.length > 0 ? (
             <div className="overflow-hidden" ref={emblaRef}>
               <div className="flex gap-2">
                 {products.map((p: any) => (
@@ -160,8 +156,8 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
                       onTouchStart={() => cacheProduct(p)}
                       className="block h-full"
                     >
-                      <div className="bg-white rounded-[16px] overflow-hidden shadow-[0_15px_40px_rgba(0,0,0,0.06)] h-full flex flex-col">
-                        <div className="relative aspect-square w-full overflow-hidden">
+                      <div className="bg-white rounded-2xl overflow-hidden shadow-[0_12px_30px_rgba(234,88,12,0.14)] border border-white h-full flex flex-col">
+                        <div className="relative aspect-square w-full overflow-hidden bg-amber-50/40">
                           <img
                             src={getOptimizedImageUrl(p.image, 400, 82)}
                             alt={p.name}
@@ -170,12 +166,12 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
                             className="w-full h-full object-cover"
                           />
                         </div>
-                        <div className="p-2.5 space-y-1 flex-1 flex flex-col justify-between">
-                          <h3 className="text-[10px] font-bold text-slate-800 leading-tight line-clamp-2">
+                        <div className="p-2 space-y-0.5 flex-1 flex flex-col justify-between text-center">
+                          <h3 className="text-[10px] font-bold text-slate-800 leading-tight line-clamp-2 min-h-[24px]">
                             {p.name}
                           </h3>
-                          <p className="text-[12px] font-black text-[#0ea5e9]">
-                            ₹{p.price.toLocaleString()}
+                          <p className="text-[11px] font-black text-[#EA580C]">
+                            ₹{Number(p.price || 0).toLocaleString()}
                           </p>
                         </div>
                       </div>
@@ -184,24 +180,27 @@ export function MobileFestiveCarousel({ cms }: MobileFestiveCarouselProps) {
                 ))}
               </div>
             </div>
-
-            <div className="flex justify-center gap-2 pt-2">
-              {scrollSnaps.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => emblaApi?.scrollTo(i)}
-                  className={cn(
-                    "h-2 rounded-full transition-all duration-300",
-                    selectedIndex === i ? "w-6 bg-[#0ea5e9]" : "w-2 bg-[#D8B4FE]"
-                  )}
-                  aria-label={`Go to slide ${i + 1}`}
-                />
-              ))}
+          ) : (
+            <div className="py-10 text-center bg-white rounded-2xl shadow-sm text-amber-400 text-xs font-bold uppercase tracking-widest">
+              Celebration picks arriving...
             </div>
-          </>
-        ) : (
-          <div className="py-16 text-center italic text-amber-300 text-xs font-bold uppercase tracking-widest">
-            Festive picks arriving...
+          )}
+        </div>
+
+        {scrollSnaps.length > 0 && (
+          <div className="flex justify-center gap-1.5 pt-3">
+            {scrollSnaps.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => emblaApi?.scrollTo(i)}
+                className={cn(
+                  "h-1.5 rounded-full transition-all duration-300",
+                  selectedIndex === i ? "w-6 bg-[#EA580C]" : "w-1.5 bg-amber-300"
+                )}
+                aria-label={`Go to slide ${i + 1}`}
+              />
+            ))}
           </div>
         )}
       </div>
