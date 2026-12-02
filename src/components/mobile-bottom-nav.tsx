@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, LayoutGrid, ShoppingBag, User, Heart } from 'lucide-react';
+import { Home, LayoutGrid, ShoppingCart, User, Heart } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useCart } from '@/lib/store/cart-context';
 import { useUser } from '@/firebase';
@@ -22,46 +23,96 @@ export function MobileBottomNav() {
   if (isHiddenRoute) return null;
 
   const navItems = [
-    { label: 'Home', href: '/', icon: Home },
     { label: 'Categories', href: '/collections', icon: LayoutGrid },
+    { label: 'Home', href: '/', icon: Home },
     { label: 'Wishlist', href: '/wishlist', icon: Heart },
-    { label: 'Cart', href: '/cart', icon: ShoppingBag, count: cartCount },
+    { label: 'Cart', href: '/cart', icon: ShoppingCart, count: cartCount },
     { label: 'Account', href: user ? '/account' : '/login', icon: User },
   ];
 
   return (
-    <div className="lg:hidden fixed bottom-0 left-0 right-0 z-[100] bg-white border-t border-slate-100 shadow-[0_-8px_30px_rgba(0,0,0,0.06)] h-[72px]">
-      <div className="flex justify-around items-center h-full max-w-md mx-auto px-2">
+    <nav
+      aria-label="Mobile Bottom Navigation"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-[100] pointer-events-none px-3 pb-3 pt-5"
+    >
+      <div className="pointer-events-auto max-w-md mx-auto bg-white rounded-full shadow-[0_12px_34px_rgba(124,58,237,0.16),0_3px_10px_rgba(15,23,42,0.06)] border border-purple-100/70 h-[66px] px-2 flex items-center justify-around relative">
         {navItems.map((item) => {
-          const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+          const isActive =
+            item.href === '/'
+              ? pathname === '/'
+              : item.label === 'Categories'
+                ? pathname.startsWith('/collections') || pathname.startsWith('/category') || pathname.startsWith('/shop')
+                : pathname.startsWith(item.href);
+
+          const Icon = item.icon;
 
           return (
             <Link
               key={item.label}
               href={item.href}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 transition-all duration-300",
-                isActive ? "text-[#B57CFF]" : "text-slate-400"
-              )}
+              className="relative flex-1 flex flex-col items-center justify-end h-full pb-2 select-none focus:outline-none"
             >
-              <div className="relative">
-                <item.icon className={cn("h-6 w-6", isActive && "fill-[#B57CFF]/10")} strokeWidth={isActive ? 2.5 : 2} />
-                {item.count !== undefined && item.count > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 bg-[#FF6B95] text-white text-[9px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center border border-white shadow-sm">
-                    {item.count}
-                  </span>
+              <motion.div
+                whileTap={{ scale: 0.88 }}
+                className="relative flex flex-col items-center justify-center w-full"
+              >
+                {isActive ? (
+                  <motion.div
+                    layoutId="mobileNavBubble"
+                    transition={{ type: 'spring', stiffness: 440, damping: 28 }}
+                    className="absolute -top-[34px] w-12 h-12 rounded-full bg-gradient-to-br from-[#9333ea] via-[#7c3aed] to-[#6d28d9] text-[#faf5ff] shadow-[0_8px_20px_rgba(124,58,237,0.42)] ring-[3.5px] ring-white flex items-center justify-center"
+                  >
+                    <motion.div
+                      initial={{ scale: 0.75, rotate: -8 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+                      className="relative"
+                    >
+                      <Icon className="h-[22px] w-[22px]" strokeWidth={2.2} />
+                      {item.count !== undefined && item.count > 0 && (
+                        <span className="absolute -top-2 -right-2.5 bg-[#ef4444] text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center border-2 border-white shadow-sm leading-none">
+                          {item.count > 99 ? '99+' : item.count}
+                        </span>
+                      )}
+                    </motion.div>
+                  </motion.div>
+                ) : (
+                  <div className="relative mb-0.5 flex items-center justify-center h-6">
+                    <Icon
+                      className="h-[21px] w-[21px] text-slate-700 transition-colors"
+                      strokeWidth={1.85}
+                    />
+                    {item.count !== undefined && item.count > 0 && (
+                      <span className="absolute -top-1.5 -right-2.5 bg-[#ef4444] text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center border-[1.5px] border-white shadow-sm leading-none">
+                        {item.count > 99 ? '99+' : item.count}
+                      </span>
+                    )}
+                  </div>
                 )}
-              </div>
-              <span className={cn(
-                "text-[10px] font-bold tracking-tight",
-                isActive ? "font-black" : "font-medium"
-              )}>
-                {item.label}
-              </span>
+
+                <span
+                  className={cn(
+                    "text-[11px] leading-tight tracking-tight transition-colors",
+                    isActive
+                      ? "text-[#7c3aed] font-extrabold mt-[22px]"
+                      : "text-slate-600 font-medium"
+                  )}
+                >
+                  {item.label}
+                </span>
+
+                {isActive && (
+                  <motion.div
+                    layoutId="mobileNavUnderline"
+                    transition={{ type: 'spring', stiffness: 440, damping: 30 }}
+                    className="w-5 h-[3px] rounded-full bg-[#7c3aed] mt-0.5"
+                  />
+                )}
+              </motion.div>
             </Link>
           );
         })}
       </div>
-    </div>
+    </nav>
   );
 }

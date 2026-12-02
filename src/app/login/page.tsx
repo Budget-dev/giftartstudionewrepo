@@ -34,6 +34,15 @@ export default function LoginPage() {
   const auth = useAuth();
   const db = useFirestore();
   const { toast } = useToast();
+  const [redirectTo, setRedirectTo] = useState('/');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const raw = new URLSearchParams(window.location.search).get('redirect');
+    if (raw && raw.startsWith('/') && !raw.startsWith('//')) {
+      setRedirectTo(raw);
+    }
+  }, []);
 
   // Auth Mode Toggle: Email & Password OR Mobile OTP
   const [authMode, setAuthMode] = useState<'email' | 'otp'>('email');
@@ -99,7 +108,7 @@ export default function LoginPage() {
       }
 
       toast({ title: 'Welcome Back! ✨', description: 'Signed in successfully.' });
-      router.push(isAdmin ? '/admin/dashboard' : '/');
+      router.push(isAdmin ? '/admin/dashboard' : redirectTo);
     } catch (error: any) {
       console.error('Google login error:', error);
       if (error.code !== 'auth/popup-closed-by-user') {
@@ -149,7 +158,7 @@ export default function LoginPage() {
         description: `Welcome back, ${user.displayName || user.email}!`,
       });
 
-      router.push(isAdmin ? '/admin/dashboard' : '/');
+      router.push(isAdmin ? '/admin/dashboard' : redirectTo);
     } catch (err: any) {
       console.error('Email login error:', err);
       let msg = err.message || 'Failed to sign in.';
@@ -251,7 +260,7 @@ export default function LoginPage() {
         );
       }
       toast({ title: 'Login Successful! ✨', description: 'Signed in via Mobile OTP.' });
-      router.push('/');
+      router.push(redirectTo);
     } catch (err: any) {
       toast({
         variant: 'destructive',
@@ -310,9 +319,14 @@ export default function LoginPage() {
           </div>
 
           <p className="mt-0.5 flex items-center justify-center gap-1.5 text-[13.5px] sm:text-[14.5px] font-bold text-[#542ca6]">
-            <span>Login to continue your journey</span>
+            <span>{redirectTo === '/checkout' ? 'Sign in to continue to Checkout' : 'Login to continue your journey'}</span>
             <HandDrawnHeart size={17} />
           </p>
+          {redirectTo === '/checkout' && (
+            <div className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/85 border border-purple-200 text-[#5620c4] text-[11px] font-extrabold shadow-xs">
+              🔒 Your shopping bag is saved — sign in to complete your order
+            </div>
+          )}
         </motion.div>
 
         {/* Character Stage + Animated 3D Atmospheric Sky Sprites */}

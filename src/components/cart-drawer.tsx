@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/lib/store/cart-context';
+import { useUser } from '@/firebase';
 import {
   Sheet,
   SheetContent,
@@ -25,6 +26,7 @@ import { getOptimizedImageUrl } from '@/lib/image-optimizer';
 
 export function CartDrawer() {
   const router = useRouter();
+  const { user } = useUser();
   const {
     cart,
     cartCount,
@@ -40,7 +42,7 @@ export function CartDrawer() {
 
   const handleProceedToCheckout = () => {
     closeCart();
-    router.push('/checkout');
+    router.push(user ? '/checkout' : '/login?redirect=/checkout');
   };
 
   return (

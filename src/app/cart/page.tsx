@@ -3,6 +3,7 @@
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { useCart } from '@/lib/store/cart-context';
+import { useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { 
   Trash2, 
@@ -22,6 +23,8 @@ import { cn } from '@/lib/utils';
 
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, subtotal, cartCount, gstTotal, total } = useCart();
+  const { user } = useUser();
+  const checkoutHref = user ? '/checkout' : '/login?redirect=/checkout';
   const shipping = 0;
 
   return (
@@ -151,7 +154,7 @@ export default function CartPage() {
 
                 <div className="pt-4 space-y-4">
                   <Button asChild className="w-full h-18 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest text-sm shadow-2xl shadow-indigo-100 group">
-                    <Link href="/checkout" className="flex items-center justify-center gap-2">Secure Checkout <ChevronRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" /></Link>
+                    <Link href={checkoutHref} className="flex items-center justify-center gap-2">Secure Checkout <ChevronRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" /></Link>
                   </Button>
                 </div>
 
@@ -179,7 +182,7 @@ export default function CartPage() {
             asChild
             className="h-11 px-5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-purple-600/20"
           >
-            <Link href="/checkout" className="inline-flex items-center gap-1.5">
+            <Link href={checkoutHref} className="inline-flex items-center gap-1.5">
               <span>Checkout</span>
               <ArrowRight className="h-4 w-4" />
             </Link>

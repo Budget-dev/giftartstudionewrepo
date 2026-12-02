@@ -990,7 +990,7 @@ service cloud.firestore {
                     resource == null ||
                     (isSignedIn() && (
                       (('userId' in resource.data) && resource.data.userId == request.auth.uid) ||
-                      (('email' in request.auth.token) && request.auth.token.email != null && ('email' in resource.data) && resource.data.email == request.auth.token.email) ||
+                      (('email_verified' in request.auth.token) && request.auth.token.email_verified == true && ('email' in request.auth.token) && request.auth.token.email != null && ('email' in resource.data) && resource.data.email == request.auth.token.email) ||
                       (('phone_number' in request.auth.token) && request.auth.token.phone_number != null && ('phone' in resource.data) && resource.data.phone == request.auth.token.phone_number)
                     )) ||
                     (isActiveShippingStaff() && (
@@ -1007,7 +1007,7 @@ service cloud.firestore {
                      isActiveShippingStaff() ||
                      (isSignedIn() && (
                        resource.data.userId == request.auth.uid ||
-                       (('email' in request.auth.token) && request.auth.token.email != null && resource.data.email == request.auth.token.email) ||
+                       (('email_verified' in request.auth.token) && request.auth.token.email_verified == true && ('email' in request.auth.token) && request.auth.token.email != null && resource.data.email == request.auth.token.email) ||
                        (('phone_number' in request.auth.token) && request.auth.token.phone_number != null && resource.data.phone == request.auth.token.phone_number)
                      ));
       allow create: if isSuperOwner() || isValidOrderCreate();

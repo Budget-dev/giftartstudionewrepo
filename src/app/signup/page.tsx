@@ -45,6 +45,15 @@ function SignupContent() {
   const auth = useAuth();
   const db = useFirestore();
   const { toast } = useToast();
+  const [redirectTo, setRedirectTo] = useState('/');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const raw = new URLSearchParams(window.location.search).get('redirect');
+    if (raw && raw.startsWith('/') && !raw.startsWith('//')) {
+      setRedirectTo(raw);
+    }
+  }, []);
 
   // Auth Mode Toggle: Email & Password OR Mobile OTP
   const [authMode, setAuthMode] = useState<'email' | 'otp'>('email');
@@ -112,7 +121,7 @@ function SignupContent() {
       }
 
       toast({ title: 'Welcome to GiftArtStudio! 🎉', description: 'Account created with Google.' });
-      router.push(isAdmin ? '/admin/dashboard' : '/');
+      router.push(isAdmin ? '/admin/dashboard' : redirectTo);
     } catch (error: any) {
       console.error('Google signup error:', error);
       if (error.code !== 'auth/popup-closed-by-user') {
@@ -186,7 +195,7 @@ function SignupContent() {
         description: `Account created successfully for ${cleanName}.`,
       });
 
-      router.push(isAdmin ? '/admin/dashboard' : '/');
+      router.push(isAdmin ? '/admin/dashboard' : redirectTo);
     } catch (err: any) {
       console.error('Email signup error:', err);
       let msg = err.message || 'Failed to create account.';
@@ -278,7 +287,7 @@ function SignupContent() {
         title: 'Welcome to GiftArtStudio! 🎉',
         description: `Account verified for ${cleanName}.`,
       });
-      router.push('/');
+      router.push(redirectTo);
     } catch (err: any) {
       toast({
         variant: 'destructive',

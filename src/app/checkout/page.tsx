@@ -46,7 +46,7 @@ declare global {
 
 export default function CheckoutPage() {
   const { cart, subtotal, clearCart, removeFromCart } = useCart();
-  const { user } = useUser();
+  const { user, loading: authLoading } = useUser();
   const auth = useAuth();
   const db = useFirestore();
   const { toast } = useToast();
@@ -694,7 +694,7 @@ export default function CheckoutPage() {
     );
   };
 
-  if (cart.length === 0 && !isProcessing) {
+  if (cart.length === 0 && !isProcessing && !confirmedOrder && !paymentSuccessData) {
     return (
       <div className="min-h-screen flex flex-col bg-slate-50/50">
         <Navbar />
@@ -704,6 +704,50 @@ export default function CheckoutPage() {
           <Button asChild className="rounded-2xl bg-purple-600 hover:bg-purple-700 text-white px-8 h-12 font-bold">
             <Link href="/collections">Shop Handcrafted Gifts</Link>
           </Button>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex flex-col bg-slate-50/50">
+        <Navbar />
+        <div className="flex-1 flex items-center justify-center pt-28">
+          <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!user && !confirmedOrder && !paymentSuccessData) {
+    return (
+      <div className="min-h-screen flex flex-col bg-slate-50/60">
+        <Navbar />
+        <div className="flex-1 flex items-center justify-center px-4 pt-28 pb-16">
+          <div className="max-w-md w-full bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-purple-100 text-center space-y-5">
+            <div className="w-14 h-14 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mx-auto border border-purple-100">
+              <Lock className="h-7 w-7" />
+            </div>
+            <div className="space-y-1.5">
+              <span className="inline-block px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-[10px] font-black uppercase tracking-widest">
+                Bag Saved • ₹{total.toLocaleString()}
+              </span>
+              <h1 className="text-2xl font-black text-slate-900">Sign In to Checkout</h1>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Please sign in to place your order so your confirmation, invoices, and live delivery tracking stay linked to your account.
+              </p>
+            </div>
+            <div className="space-y-2.5 pt-1">
+              <Button asChild className="w-full h-12 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-lg shadow-purple-600/20">
+                <Link href="/login?redirect=/checkout">Sign In / OTP Login to Continue →</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full h-11 rounded-2xl border-slate-200 text-slate-700 font-bold text-xs">
+                <Link href="/signup?redirect=/checkout">New here? Create Account</Link>
+              </Button>
+            </div>
+          </div>
         </div>
         <Footer />
       </div>
