@@ -133,10 +133,26 @@ export function CategoryGrid({ cms }: { cms?: any }) {
     dragFree: true
   });
 
+  const [mobileEmblaRef, mobileEmblaApi] = useEmblaCarousel({
+    loop: true,
+    align: 'start',
+    skipSnaps: false
+  });
+
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [scrollSnaps, setScrollSnaps] = useState<number[]>([]);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(true);
+  const [mobileSelectedIndex, setMobileSelectedIndex] = useState(0);
+  const [mobileScrollSnaps, setMobileScrollSnaps] = useState<number[]>([]);
+
+  const mobileSlides = useMemo(() => {
+    const chunks: CategoryCardItem[][] = [];
+    for (let i = 0; i < cards.length; i += 4) {
+      chunks.push(cards.slice(i, i + 4));
+    }
+    return chunks;
+  }, [cards]);
 
   const scrollTo = useCallback((index: number) => emblaApi && emblaApi.scrollTo(index), [emblaApi]);
   const scrollPrev = useCallback(() => emblaApi && emblaApi.scrollPrev(), [emblaApi]);
@@ -161,6 +177,23 @@ export function CategoryGrid({ cms }: { cms?: any }) {
     emblaApi.on('reInit', onSelect);
     emblaApi.on('select', onSelect);
   }, [emblaApi, onInit, onSelect]);
+
+  useEffect(() => {
+    if (!mobileEmblaApi) return;
+    const onMobSelect = () => {
+      setMobileSelectedIndex(mobileEmblaApi.selectedScrollSnap());
+      setMobileScrollSnaps(mobileEmblaApi.scrollSnapList());
+    };
+    onMobSelect();
+    mobileEmblaApi.on('reInit', onMobSelect);
+    mobileEmblaApi.on('select', onMobSelect);
+
+    const autoTimer = setInterval(() => {
+      mobileEmblaApi.scrollNext();
+    }, 4500);
+
+    return () => clearInterval(autoTimer);
+  }, [mobileEmblaApi]);
 
   return (
     <section className="py-10 md:py-16 bg-white relative overflow-hidden">
@@ -208,8 +241,66 @@ export function CategoryGrid({ cms }: { cms?: any }) {
           </div>
         </div>
 
-        {/* Horizontal Carousel */}
-        <div className="relative">
+        {/* Mobile 2x2 Grid Carousel (4 categories per slide + auto-swipe) */}
+        <div className="md:hidden">
+          <div className="overflow-hidden" ref={mobileEmblaRef}>
+            <div className="flex">
+              {mobileSlides.map((group, groupIdx) => (
+                <div key={groupIdx} className="flex-[0_0_100%] min-w-0 grid grid-cols-2 gap-3 px-0.5">
+                  {group.map((cat, idx) => {
+                    const globalIdx = groupIdx * 4 + idx;
+                    const cardBg = cat.backgroundColor || DESKTOP_PASTEL_BGS[globalIdx % DESKTOP_PASTEL_BGS.length];
+                    return (
+                      <Link
+                        key={cat.id || cat.title || globalIdx}
+                        href={cat.url || '#'}
+                        style={{ backgroundColor: cardBg }}
+                        className="flex flex-col items-center justify-between rounded-[22px] aspect-square pt-3.5 px-2.5 pb-1.5 overflow-hidden shadow-sm active:scale-[0.98] transition-transform"
+                      >
+                        <span className="font-headline font-black text-white text-[15px] tracking-wide uppercase text-center leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.14)] shrink-0 line-clamp-1">
+                          {cat.title}
+                        </span>
+                        <div className="w-full flex-1 min-h-0 flex items-end justify-center pt-1.5 overflow-hidden">
+                          {cat.imageUrl && (
+                            <img
+                              src={getOptimizedImageUrl(cat.imageUrl, 360, 72)}
+                              alt={cat.title}
+                              loading={globalIdx < 4 ? 'eager' : 'lazy'}
+                              style={getImageTransformStyle(cat.imageTransform)}
+                              className="w-full h-full object-contain object-bottom"
+                            />
+                          )}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {mobileScrollSnaps.length > 1 && (
+            <div className="flex justify-center gap-1.5 mt-4">
+              {mobileScrollSnaps.map((_, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => mobileEmblaApi?.scrollTo(index)}
+                  className={cn(
+                    "h-1.5 rounded-full transition-all duration-300",
+                    mobileSelectedIndex === index
+                      ? "bg-sky-500 w-6"
+                      : "bg-slate-200 w-1.5"
+                  )}
+                  aria-label={`Go to category group ${index + 1}`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Horizontal Carousel */}
+        <div className="hidden md:block relative">
           <button
             onClick={scrollPrev}
             disabled={!canScrollPrev}
@@ -310,9 +401,9 @@ export function CategoryGrid({ cms }: { cms?: any }) {
           </div>
         </div>
 
-        {/* Scroll Progress Indicator Dots */}
+        {/* Desktop Scroll Progress Indicator Dots */}
         {scrollSnaps.length > 1 && (
-          <div className="flex justify-center gap-2 mt-4 md:mt-6">
+          <div className="hidden md:flex justify-center gap-2 mt-4 md:mt-6">
             {scrollSnaps.map((_, index) => (
               <button
                 key={index}
