@@ -431,7 +431,7 @@ function SignupContent() {
             </button>
           </div>
 
-          <div id="recaptcha-signup-container" />
+          <div id="recaptcha-signup-container" className="hidden" aria-hidden="true" />
 
           {authMode === 'email' ? (
           <form onSubmit={handleEmailSignup} className="space-y-2.5">

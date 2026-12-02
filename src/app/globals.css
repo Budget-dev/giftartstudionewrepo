@@ -131,3 +131,10 @@
 .glass-card {
   @apply bg-white/70 backdrop-blur-md border border-white/40 shadow-xl;
 }
+
+/* Hide Google reCAPTCHA floating badge for invisible Firebase Phone OTP */
+.grecaptcha-badge {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

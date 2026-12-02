@@ -467,7 +467,7 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <div id="recaptcha-login-container" />
+          <div id="recaptcha-login-container" className="hidden" aria-hidden="true" />
 
           {authMode === 'email' ? (
           <form onSubmit={handleEmailLogin} className="space-y-3">
