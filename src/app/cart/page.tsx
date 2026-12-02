@@ -28,15 +28,15 @@ export default function CartPage() {
     <main className="min-h-screen bg-slate-50/50 flex flex-col">
       <Navbar />
       
-      <div className="flex-1 container mx-auto px-4 pt-28 pb-12 lg:pt-36 lg:pb-16 max-w-6xl">
-        <div className="flex flex-col lg:flex-row gap-10">
+      <div className="flex-1 container mx-auto px-3 sm:px-4 pt-24 pb-36 lg:pt-36 lg:pb-16 max-w-6xl">
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-10">
           
           {/* Main List */}
-          <div className="flex-1 space-y-8">
+          <div className="flex-1 space-y-4 sm:space-y-8">
             <div className="flex items-center justify-between">
-              <h1 className="text-3xl font-headline font-black text-slate-800 uppercase tracking-tight">Your Bag ({cartCount})</h1>
-              <div className="hidden md:flex items-center gap-2 bg-emerald-50 text-emerald-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border border-emerald-100">
-                <Truck className="h-3.5 w-3.5" /> 100% Free Pan-India Delivery
+              <h1 className="text-xl sm:text-3xl font-headline font-black text-slate-800 uppercase tracking-tight">Your Bag ({cartCount})</h1>
+              <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wider border border-emerald-100">
+                <Truck className="h-3.5 w-3.5 shrink-0" /> Free Delivery
               </div>
             </div>
 
@@ -164,6 +164,29 @@ export default function CartPage() {
           )}
         </div>
       </div>
+      {/* Sticky Mobile Bottom Checkout Bar (above MobileBottomNav) */}
+      {cart.length > 0 && (
+        <div className="lg:hidden fixed bottom-[72px] inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2.5 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 leading-none">
+              Total ({cartCount} {cartCount === 1 ? 'item' : 'items'})
+            </p>
+            <p className="text-lg font-black text-slate-900 leading-tight mt-0.5">
+              ₹{total.toLocaleString()}
+            </p>
+          </div>
+          <Button
+            asChild
+            className="h-11 px-5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-purple-600/20"
+          >
+            <Link href="/checkout" className="inline-flex items-center gap-1.5">
+              <span>Checkout</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      )}
+
       <div className="hidden lg:block">
         <Footer />
       </div>

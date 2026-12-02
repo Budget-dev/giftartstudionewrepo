@@ -6,7 +6,7 @@ import { ShoppingBag, Package, ChevronRight, Truck, CheckCircle2, Clock, Sparkle
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useUser, useCollection, useFirestore } from '@/firebase';
-import { collection, query, where, doc, getDoc } from 'firebase/firestore';
+import { collection, query, where, doc, getDoc, getDocs } from 'firebase/firestore';
 import { useMemo, useState, useEffect } from 'react';
 
 const STATUS_MAP: Record<string, string> = {
@@ -21,12 +21,13 @@ const STATUS_MAP: Record<string, string> = {
 };
 
 export default function MyOrdersPage() {
-  const { user } = useUser();
+  const { user, loading: authLoading } = useUser();
   const db = useFirestore();
   const [localOrders, setLocalOrders] = useState<any[]>([]);
+  const [freshUserOrders, setFreshUserOrders] = useState<any[]>([]);
   const [localLoading, setLocalLoading] = useState(false);
 
-  // Firestore query for authenticated user (WITHOUT compound index orderBy)
+  // Firestore realtime listener for authenticated user (WITHOUT compound index orderBy)
   const ordersQuery = useMemo(() => {
     if (!db || !user) return null;
     return query(
@@ -37,7 +38,20 @@ export default function MyOrdersPage() {
 
   const { data: userOrders, loading: userOrdersLoading } = useCollection<any>(ordersQuery);
 
-  // Also fetch any orders stored in localStorage (e.g. from guest/recent checkout)
+  // Direct fresh fetch on mount so newly placed orders always appear immediately
+  useEffect(() => {
+    if (!db || !user) return;
+    getDocs(query(collection(db, 'orders'), where('userId', '==', user.uid)))
+      .then((snap) => {
+        const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setFreshUserOrders(docs);
+      })
+      .catch((err) => {
+        console.warn('Direct orders fetch note:', err);
+      });
+  }, [db, user]);
+
+  // Also fetch any orders stored in localStorage (per-item catch so one stale ID never drops others)
   useEffect(() => {
     if (!db) return;
     try {
@@ -46,15 +60,21 @@ export default function MyOrdersPage() {
         const ids: string[] = JSON.parse(stored);
         if (Array.isArray(ids) && ids.length > 0) {
           setLocalLoading(true);
-          Promise.all(ids.map(id => getDoc(doc(db, 'orders', id)).then(snap => snap.exists() ? { id: snap.id, ...snap.data() } : null)))
-            .then(docs => {
+          Promise.all(
+            ids.map((id) =>
+              getDoc(doc(db, 'orders', id))
+                .then((snap) => (snap.exists() ? { id: snap.id, ...snap.data() } : null))
+                .catch(() => null)
+            )
+          )
+            .then((docs) => {
               setLocalOrders(docs.filter(Boolean));
             })
             .finally(() => setLocalLoading(false));
         }
       }
     } catch (e) {
-      console.warn("Could not load local orders", e);
+      console.warn('Could not load local orders', e);
     }
   }, [db]);
 
@@ -62,9 +82,10 @@ export default function MyOrdersPage() {
   const allOrders = useMemo(() => {
     const map = new Map<string, any>();
     if (userOrders) {
-      userOrders.forEach(o => map.set(o.id, o));
+      userOrders.forEach((o) => map.set(o.id, o));
     }
-    localOrders.forEach(o => map.set(o.id, o));
+    freshUserOrders.forEach((o) => map.set(o.id, o));
+    localOrders.forEach((o) => map.set(o.id, o));
 
     const list = Array.from(map.values());
     return list.sort((a, b) => {
@@ -72,9 +93,9 @@ export default function MyOrdersPage() {
       const timeB = b.createdAt?.seconds ? b.createdAt.seconds * 1000 : (b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0);
       return timeB - timeA;
     });
-  }, [userOrders, localOrders]);
+  }, [userOrders, freshUserOrders, localOrders]);
 
-  const loading = userOrdersLoading || localLoading;
+  const loading = authLoading || userOrdersLoading || localLoading;
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">

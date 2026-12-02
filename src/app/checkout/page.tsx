@@ -34,7 +34,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { CheckoutSchema, type CheckoutFormData } from '@/lib/validation/checkout';
 import { cn } from '@/lib/utils';
-import { useUser, useFirestore } from '@/firebase';
+import { useUser, useFirestore, useAuth } from '@/firebase';
 import { collection, addDoc, serverTimestamp, query, where, getDocs, doc, updateDoc, increment } from 'firebase/firestore';
 import Link from 'next/link';
 
@@ -47,6 +47,7 @@ declare global {
 export default function CheckoutPage() {
   const { cart, subtotal, clearCart, removeFromCart } = useCart();
   const { user } = useUser();
+  const auth = useAuth();
   const db = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
@@ -86,11 +87,35 @@ export default function CheckoutPage() {
   });
 
   useEffect(() => {
+    try {
+      const savedAddr = localStorage.getItem('giftmart_last_address');
+      if (savedAddr) {
+        const parsed = JSON.parse(savedAddr);
+        setFormData((prev) => ({
+          ...prev,
+          fullName: prev.fullName || parsed.fullName || '',
+          email: prev.email || parsed.email || '',
+          phone: prev.phone || parsed.phone || '',
+          pincode: prev.pincode || parsed.pincode || '',
+          addressLine1: prev.addressLine1 || parsed.addressLine1 || '',
+          addressLine2: prev.addressLine2 || parsed.addressLine2 || '',
+          city: prev.city || parsed.city || '',
+          state: prev.state || parsed.state || '',
+        }));
+      }
+    } catch {
+      // ignore invalid saved address
+    }
+  }, []);
+
+  useEffect(() => {
     if (user) {
+      const cleanPhone = (user.phoneNumber || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
       setFormData(prev => ({
         ...prev,
         fullName: prev.fullName || user.displayName || '',
         email: prev.email || user.email || '',
+        phone: prev.phone || cleanPhone || '',
       }));
     }
   }, [user]);
@@ -306,6 +331,11 @@ export default function CheckoutPage() {
       toast({ variant: "destructive", title: "Wait!", description: valid.error.errors[0].message });
       return;
     }
+    try {
+      localStorage.setItem('giftmart_last_address', JSON.stringify(formData));
+    } catch {
+      // ignore storage error
+    }
     setStep('payment');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -335,10 +365,11 @@ export default function CheckoutPage() {
     if (!db) return;
 
     try {
+      const resolvedUserId = auth?.currentUser?.uid || user?.uid || 'guest';
       const orderDoc = {
-        userId: user?.uid || 'guest',
+        userId: resolvedUserId,
         customerName: formData.fullName,
-        email: formData.email,
+        email: formData.email || '',
         phone: formData.phone,
         items: cart.map(i => {
           const rate = Number(i.gstRate) || 0;
@@ -412,9 +443,9 @@ export default function CheckoutPage() {
             paymentType: orderInfo.paymentType,
             paymentMethod: 'Razorpay',
             status: 'Captured',
-            userId: user?.uid || 'guest',
+            userId: resolvedUserId,
             customerName: formData.fullName,
-            customerEmail: formData.email,
+            customerEmail: formData.email || '',
             customerPhone: formData.phone,
             totalOrderAmount: total,
             remainingCodBalance: orderInfo.balanceAmount,
@@ -698,13 +729,13 @@ export default function CheckoutPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50/60 relative overflow-x-hidden pb-16">
+    <main className="min-h-screen bg-slate-50/60 relative overflow-x-hidden pb-24 lg:pb-16">
       <Navbar />
 
-      <div className="container mx-auto px-4 pt-24 pb-12 lg:pt-32 lg:pb-16 max-w-5xl">
+      <div className="container mx-auto px-3 sm:px-4 pt-20 pb-8 lg:pt-32 lg:pb-16 max-w-5xl">
 
         {/* Streamlined Stepper Header */}
-        <div className="flex items-center justify-center gap-3 mb-6 max-w-sm mx-auto">
+        <div className="flex items-center justify-center gap-2.5 mb-4 max-w-sm mx-auto">
           <button
             onClick={() => setStep('address')}
             className={cn(
@@ -802,13 +833,13 @@ export default function CheckoutPage() {
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8 space-y-6">
 
-            {/* Step 1: Delivery Address Form */}
+            {/* Step 1: Compact Zero-Scroll-Fatigue Delivery Address Form */}
             {step === 'address' && (
-              <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/80 space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-sm border border-slate-200/80 space-y-4">
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <div>
-                    <h2 className="text-xl font-bold text-slate-900">Delivery Address</h2>
-                    <p className="text-xs text-slate-500 mt-0.5">Where should we deliver your handcrafted gifts?</p>
+                    <h2 className="text-base sm:text-xl font-bold text-slate-900">Delivery Address</h2>
+                    <p className="text-[11px] sm:text-xs text-slate-500">Quick 1-screen address entry</p>
                   </div>
 
                   {/* 1-Tap Mobile GPS Auto-Detect Button */}
@@ -817,116 +848,113 @@ export default function CheckoutPage() {
                     onClick={handleDetectLocation}
                     disabled={isLocating}
                     variant="outline"
-                    className="h-10 px-4 rounded-xl border-purple-200 bg-purple-50/70 hover:bg-purple-100 text-purple-700 text-xs font-bold flex items-center justify-center gap-2 shadow-xs shrink-0"
+                    className="h-9 px-3 rounded-xl border-purple-200 bg-purple-50/70 hover:bg-purple-100 text-purple-700 text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-xs shrink-0"
                   >
-                    {isLocating ? <Loader2 className="h-4 w-4 animate-spin text-purple-600" /> : <Navigation className="h-4 w-4 text-purple-600" />}
-                    <span>{isLocating ? 'Detecting GPS...' : '📍 Auto-Detect My Location'}</span>
+                    {isLocating ? <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-600" /> : <Navigation className="h-3.5 w-3.5 text-purple-600" />}
+                    <span>{isLocating ? 'Detecting...' : 'Use GPS'}</span>
                   </Button>
                 </div>
 
                 {/* GPS Location Confirmation Badge */}
                 {gpsLocationName && (
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between text-xs text-emerald-800">
-                    <div className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-emerald-600 shrink-0" />
-                      <span>GPS Coordinates verified for <strong>{gpsLocationName}</strong></span>
+                  <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-[11px] text-emerald-800">
+                    <div className="flex items-center gap-1.5">
+                      <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      <span>GPS verified: <strong>{gpsLocationName}</strong></span>
                     </div>
-                    {gpsCoords && (
-                      <span className="text-[10px] text-emerald-600 font-mono hidden sm:inline">
-                        ({gpsCoords.lat.toFixed(3)}, {gpsCoords.lng.toFixed(3)})
-                      </span>
-                    )}
                   </div>
                 )}
 
-                <form onSubmit={handleAddressSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-700">Full Name *</Label>
+                <form id="checkout-address-form" onSubmit={handleAddressSubmit} className="grid grid-cols-2 gap-2.5 sm:gap-4">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-bold text-slate-700">Full Name *</Label>
                     <Input
                       required
-                      placeholder="e.g. Rahul Sharma"
+                      placeholder="Rahul Sharma"
                       value={formData.fullName}
                       onChange={e => setFormData({ ...formData, fullName: e.target.value })}
-                      className="h-12 rounded-xl text-sm"
+                      className="h-10 sm:h-11 rounded-xl text-xs sm:text-sm"
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-700">Mobile Phone Number *</Label>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-bold text-slate-700">Mobile (10 digits) *</Label>
                     <Input
                       required
                       type="tel"
-                      placeholder="e.g. 9876543210"
+                      inputMode="tel"
+                      placeholder="9876543210"
                       value={formData.phone}
                       onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                      className="h-12 rounded-xl text-sm font-medium"
+                      className="h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-medium"
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-700">Email Address *</Label>
-                    <Input
-                      required
-                      type="email"
-                      placeholder="e.g. rahul@example.com"
-                      value={formData.email}
-                      onChange={e => setFormData({ ...formData, email: e.target.value })}
-                      className="h-12 rounded-xl text-sm"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
+                  <div className="space-y-1">
                     <div className="flex justify-between items-center">
-                      <Label className="text-xs font-bold text-slate-700">PIN Code (6 Digits) *</Label>
-                      {isPincodeSearching && <span className="text-[10px] text-purple-600 font-semibold flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Verifying...</span>}
+                      <Label className="text-[11px] font-bold text-slate-700">PIN Code *</Label>
+                      {isPincodeSearching && <Loader2 className="h-3 w-3 animate-spin text-purple-600" />}
                     </div>
                     <Input
                       required
                       maxLength={6}
-                      placeholder="e.g. 560001"
+                      inputMode="numeric"
+                      placeholder="560001"
                       value={formData.pincode}
                       onChange={e => handlePincodeChange(e.target.value)}
-                      className="h-12 rounded-xl text-sm font-semibold tracking-wide"
+                      className="h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-semibold tracking-wide"
                     />
                   </div>
 
-                  <div className="sm:col-span-2 space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-700">House No, Flat, Street Address *</Label>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-bold text-slate-700">Email (for receipt)</Label>
+                    <Input
+                      type="email"
+                      inputMode="email"
+                      placeholder="rahul@example.com"
+                      value={formData.email}
+                      onChange={e => setFormData({ ...formData, email: e.target.value })}
+                      className="h-10 sm:h-11 rounded-xl text-xs sm:text-sm"
+                    />
+                  </div>
+
+                  <div className="col-span-2 space-y-1">
+                    <Label className="text-[11px] font-bold text-slate-700">House No, Flat, Street Address *</Label>
                     <Input
                       required
-                      placeholder="e.g. Flat 302, Green Valley Apartments, MG Road"
+                      placeholder="Flat 302, Green Valley Apts, MG Road"
                       value={formData.addressLine1}
                       onChange={e => setFormData({ ...formData, addressLine1: e.target.value })}
-                      className="h-12 rounded-xl text-sm"
+                      className="h-10 sm:h-11 rounded-xl text-xs sm:text-sm"
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-700">City / District *</Label>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-bold text-slate-700">City *</Label>
                     <Input
                       required
-                      placeholder="e.g. Bengaluru"
+                      placeholder="Bengaluru"
                       value={formData.city}
                       onChange={e => setFormData({ ...formData, city: e.target.value })}
-                      className="h-12 rounded-xl text-sm"
+                      className="h-10 sm:h-11 rounded-xl text-xs sm:text-sm"
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-700">State *</Label>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-bold text-slate-700">State *</Label>
                     <Input
                       required
-                      placeholder="e.g. Karnataka"
+                      placeholder="Karnataka"
                       value={formData.state}
                       onChange={e => setFormData({ ...formData, state: e.target.value })}
-                      className="h-12 rounded-xl text-sm"
+                      className="h-10 sm:h-11 rounded-xl text-xs sm:text-sm"
                     />
                   </div>
 
-                  <div className="sm:col-span-2 pt-2">
+                  <div className="hidden lg:block col-span-2 pt-2">
                     <Button
                       type="submit"
-                      className="w-full h-13 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-purple-600/20"
+                      className="w-full h-12 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-purple-600/20"
                     >
                       <span>Proceed to Payment Options</span>
                       <ChevronRight className="h-4 w-4" />
@@ -1091,12 +1119,12 @@ export default function CheckoutPage() {
                   <span>256-Bit SSL Encrypted & Protected by Razorpay Payments</span>
                 </div>
 
-                {/* Responsive Multi-Line CTA Button */}
+                {/* Desktop Multi-Line CTA Button */}
                 <Button
                   type="button"
                   disabled={isProcessing}
                   onClick={handlePlaceOrder}
-                  className="w-full h-auto min-h-[3.5rem] py-3.5 px-4 rounded-2xl bg-purple-600 hover:bg-purple-700 active:scale-[0.99] text-white shadow-lg shadow-purple-600/25 transition-all flex flex-col items-center justify-center"
+                  className="hidden lg:flex w-full h-auto min-h-[3.5rem] py-3.5 px-4 rounded-2xl bg-purple-600 hover:bg-purple-700 active:scale-[0.99] text-white shadow-lg shadow-purple-600/25 transition-all flex-col items-center justify-center"
                 >
                   {isProcessing ? (
                     <div className="flex items-center gap-2 font-bold text-sm">
@@ -1229,7 +1257,68 @@ export default function CheckoutPage() {
         </div>
       )}
 
-      <Footer />
+      {/* Sticky Mobile Bottom Action Bar — Zero Scroll Fatigue */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] flex items-center justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 leading-none">
+            {step === 'address'
+              ? 'Order Total'
+              : paymentMethod === 'full'
+                ? 'Pay Full Online'
+                : paymentMethod === 'cod_advance'
+                  ? 'Advance Now'
+                  : 'Pay on Delivery'}
+          </p>
+          <p className="text-lg font-black text-slate-900 leading-tight mt-0.5">
+            ₹{(step === 'payment' && paymentMethod === 'cod_advance'
+              ? codAdvanceAmount
+              : step === 'payment' && paymentMethod === 'cod_pure'
+                ? 0
+                : total
+            ).toLocaleString()}
+          </p>
+        </div>
+
+        {step === 'address' ? (
+          <Button
+            type="submit"
+            form="checkout-address-form"
+            className="h-11 px-5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-purple-600/20 inline-flex items-center gap-1.5"
+          >
+            <span>Continue to Pay</span>
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            disabled={isProcessing}
+            onClick={handlePlaceOrder}
+            className="h-11 px-5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-purple-600/20 inline-flex items-center gap-1.5"
+          >
+            {isProcessing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Processing...</span>
+              </>
+            ) : (
+              <>
+                <span>
+                  {paymentMethod === 'full'
+                    ? `Pay ₹${total.toLocaleString()}`
+                    : paymentMethod === 'cod_advance'
+                      ? `Pay ₹${codAdvanceAmount} Now`
+                      : 'Confirm Order'}
+                </span>
+                <ChevronRight className="h-4 w-4" />
+              </>
+            )}
+          </Button>
+        )}
+      </div>
+
+      <div className="hidden lg:block">
+        <Footer />
+      </div>
     </main>
   );
 }
