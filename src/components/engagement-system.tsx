@@ -122,102 +122,103 @@ export function EngagementSystem() {
       <motion.div
         initial={{ x: 100, opacity: 0, scale: 0.9 }}
         animate={{ x: 0, opacity: 1, scale: 1 }}
-        exit={{ x: 100, opacity: 0, scale: 0.9 }}
-        transition={{ type: 'spring', damping: 22, stiffness: 120 }}
-        className="fixed bottom-24 lg:bottom-10 right-6 z-[120] w-[320px] md:w-[380px]"
+        exit={{ x: 80, opacity: 0, scale: 0.94 }}
+        transition={{ type: 'spring', damping: 24, stiffness: 160 }}
+        className="fixed bottom-[78px] left-3 right-3 sm:left-auto sm:right-4 lg:bottom-6 lg:right-24 z-[120] sm:w-[300px]"
       >
-        <motion.div 
-          animate={{ y: [0, -6, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-          className="bg-white rounded-[2.5rem] shadow-[0_30px_70px_rgba(0,0,0,0.18)] border border-slate-100 overflow-hidden relative group"
-        >
-          {/* Header Accent */}
-          <div className={cn(
-            "h-1.5 w-full",
-            displayType === 'cart' ? "bg-sky-500" : "bg-rose-500"
-          )} />
+        <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_14px_34px_rgba(15,23,42,0.14)] border border-slate-200/90 overflow-hidden relative">
+          {/* Thin Official Top Accent */}
+          <div
+            className={cn(
+              "h-1 w-full",
+              displayType === 'cart' ? "bg-sky-600" : "bg-rose-500"
+            )}
+          />
 
-          {/* Close Action */}
-          <button 
+          {/* Compact Close Button */}
+          <button
+            type="button"
             onClick={handleDismiss}
-            className="absolute top-6 right-6 z-10 w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-rose-50 hover:text-rose-500 transition-all shadow-sm"
+            className="absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 hover:text-slate-800 transition-colors cursor-pointer"
             aria-label="Dismiss"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
 
-          <div className="p-6 md:p-8 space-y-6">
-            <div className="space-y-3">
-              <div className={cn(
-                "inline-flex items-center gap-2 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-[0.2em] border",
-                displayType === 'cart' ? "bg-sky-50 text-sky-600 border-sky-100" : "bg-rose-50 text-rose-600 border-rose-100"
-              )}>
-                {displayType === 'cart' ? <ShoppingCart className="h-3 w-3" /> : <Heart className="h-3 w-3" />}
-                <span>{displayType === 'cart' ? 'Your Bag is Ready' : 'Wishlist waiting'}</span>
-              </div>
-              
-              <h3 className="text-xl md:text-2xl font-headline font-black text-slate-800 leading-tight">
-                {displayType === 'cart' 
-                  ? "Your selected treasures are waiting for unboxing!" 
-                  : "Complete your unique gift collection today."}
-              </h3>
-            </div>
-
-            <div className="flex items-center gap-5">
-              <div className="flex -space-x-4 overflow-hidden py-1">
-                {displayItems.map((item: any, i: number) => (
-                  <div key={i} className="relative w-14 h-14 rounded-2xl border-4 border-white bg-slate-50 overflow-hidden shadow-md transform rotate-3 group-hover:rotate-0 transition-transform duration-500">
-                    <Image 
-                      src={item.image} 
-                      alt="Thumbnail" 
-                      fill 
-                      className="object-cover"
-                      unoptimized
-                    />
-                  </div>
-                ))}
-                {count > 3 && (
-                  <div className="relative w-14 h-14 rounded-2xl border-4 border-white bg-slate-900 flex items-center justify-center text-[11px] font-black text-white shadow-md">
-                    +{count - 3}
-                  </div>
+          <div className="p-3 sm:p-3.5 space-y-2.5">
+            <div className="flex items-center gap-1.5 pr-6">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider border",
+                  displayType === 'cart'
+                    ? "bg-sky-50 text-sky-700 border-sky-200"
+                    : "bg-rose-50 text-rose-700 border-rose-200"
                 )}
-              </div>
-              
-              <div className="space-y-0.5">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  {count} {count === 1 ? 'item' : 'items'} saved
-                </p>
-                <p className="text-lg font-black text-slate-800">
-                   ₹{totalValue.toLocaleString()}
-                </p>
-              </div>
+              >
+                {displayType === 'cart' ? <ShoppingCart className="h-2.5 w-2.5" /> : <Heart className="h-2.5 w-2.5" />}
+                <span>{displayType === 'cart' ? 'Bag Ready' : 'Wishlist Saved'}</span>
+              </span>
+              <span className="text-[11px] font-bold text-slate-500 truncate">
+                {displayType === 'cart' ? 'Ready for checkout' : 'Complete your gift pick'}
+              </span>
             </div>
 
-            <div className="pt-2">
-              <Button asChild className={cn(
-                "w-full h-16 rounded-2xl text-white font-black uppercase text-xs tracking-widest gap-3 shadow-2xl relative overflow-hidden group/btn transition-all active:scale-95",
-                displayType === 'cart' ? "bg-slate-900 hover:bg-slate-800" : "bg-rose-500 hover:bg-rose-600"
-              )}>
-                <Link href={displayType === 'cart' ? '/cart' : '/wishlist'}>
-                  <motion.div
-                    animate={{ scale: [1, 1.03, 1] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                    className="flex items-center gap-2"
-                  >
-                    {displayType === 'cart' ? 'Checkout Now' : 'View Wishlist'}
-                    <ArrowRight className="h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
-                  </motion.div>
+            <div className="flex items-center justify-between gap-2.5">
+              <Link
+                href={displayType === 'cart' ? '/cart' : '/wishlist'}
+                onClick={handleDismiss}
+                className="flex items-center gap-2.5 min-w-0 flex-1 group"
+              >
+                <div className="flex -space-x-2.5 shrink-0">
+                  {displayItems.slice(0, 2).map((item: any, i: number) => (
+                    <div
+                      key={i}
+                      className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-white bg-slate-50 overflow-hidden shadow-sm"
+                    >
+                      <Image
+                        src={item.image}
+                        alt="Saved item"
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    </div>
+                  ))}
+                  {count > 2 && (
+                    <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-white bg-slate-900 flex items-center justify-center text-[10px] font-black text-white shadow-sm">
+                      +{count - 2}
+                    </div>
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">
+                    {count} {count === 1 ? 'item' : 'items'}
+                  </p>
+                  <p className="text-sm sm:text-[15px] font-black text-slate-900 leading-tight mt-0.5">
+                    ₹{totalValue.toLocaleString()}
+                  </p>
+                </div>
+              </Link>
+
+              <Button
+                asChild
+                size="sm"
+                className={cn(
+                  "h-8 sm:h-9 px-3 sm:px-3.5 rounded-xl text-white font-bold text-[11px] uppercase tracking-wider shrink-0 shadow-sm transition-all active:scale-95",
+                  displayType === 'cart' ? "bg-slate-900 hover:bg-slate-800" : "bg-rose-500 hover:bg-rose-600"
+                )}
+              >
+                <Link href={displayType === 'cart' ? '/cart' : '/wishlist'} onClick={handleDismiss}>
+                  <span className="inline-flex items-center gap-1">
+                    {displayType === 'cart' ? 'Checkout' : 'View'}
+                    <ArrowRight className="h-3 w-3" />
+                  </span>
                 </Link>
               </Button>
             </div>
-
-            <div className="flex items-center justify-center gap-2 opacity-30 grayscale pointer-events-none">
-               <div className="w-10 h-0.5 bg-slate-200 rounded-full" />
-               <Sparkles className="h-3 w-3" />
-               <div className="w-10 h-0.5 bg-slate-200 rounded-full" />
-            </div>
           </div>
-        </motion.div>
+        </div>
       </motion.div>
     </AnimatePresence>
   );
