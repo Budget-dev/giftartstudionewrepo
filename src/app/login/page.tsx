@@ -1,19 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { User, Lock, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react';
+import { User, Lock, ArrowRight, Loader2, Eye, EyeOff, Phone, KeyRound, Mail } from 'lucide-react';
 import { useAuth, useFirestore } from '@/firebase';
 import {
   signInWithEmailAndPassword,
   signInWithPopup,
   GoogleAuthProvider,
   sendPasswordResetEmail,
+  ConfirmationResult,
+  RecaptchaVerifier,
 } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { sendPhoneOtp, formatPhoneAuthError } from '@/lib/phone-auth';
 import {
   AuthBrandHeader,
   StarSticker,
@@ -32,11 +35,40 @@ export default function LoginPage() {
   const db = useFirestore();
   const { toast } = useToast();
 
+  // Auth Mode Toggle: Email & Password OR Mobile OTP
+  const [authMode, setAuthMode] = useState<'email' | 'otp'>('email');
+
   // Direct Email & Password state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Mobile OTP state
+  const [phone, setPhone] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const [sentPhoneLabel, setSentPhoneLabel] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
+
+  useEffect(() => {
+    return () => {
+      if (recaptchaRef.current) {
+        try {
+          recaptchaRef.current.clear();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
 
   // Google Sign-In
   const handleGoogleLogin = async () => {
@@ -160,6 +192,74 @@ export default function LoginPage() {
         title: 'Password Reset Error',
         description: err.message || 'Could not send reset link.',
       });
+    }
+  };
+
+  // Send Phone OTP
+  const handleSendOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!auth) return;
+    setLoading(true);
+    try {
+      const res = await sendPhoneOtp(auth, phone, 'recaptcha-login-container', recaptchaRef.current);
+      recaptchaRef.current = res.verifier;
+      setConfirmationResult(res.confirmationResult);
+      setSentPhoneLabel(res.normalizedPhone);
+      setResendCooldown(30);
+      toast({
+        title: 'OTP Sent 📱',
+        description: `Enter the 6-digit verification code sent to ${res.normalizedPhone}.`,
+      });
+    } catch (err: any) {
+      toast({
+        variant: 'destructive',
+        title: 'OTP Send Failed',
+        description: formatPhoneAuthError(err),
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Verify Phone OTP
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!confirmationResult || otpCode.trim().length < 6) {
+      toast({
+        variant: 'destructive',
+        title: 'Valid OTP Required',
+        description: 'Please enter the 6-digit OTP sent to your mobile number.',
+      });
+      return;
+    }
+    setLoading(true);
+    try {
+      const cred = await confirmationResult.confirm(otpCode.trim());
+      const user = cred.user;
+      if (db && user) {
+        await setDoc(
+          doc(db, 'users', user.uid),
+          {
+            uid: user.uid,
+            displayName: user.displayName || 'Customer',
+            phoneNumber: user.phoneNumber || sentPhoneLabel,
+            role: 'user',
+            loginMethod: 'phone_otp',
+            lastLogin: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+      toast({ title: 'Login Successful! ✨', description: 'Signed in via Mobile OTP.' });
+      router.push('/');
+    } catch (err: any) {
+      toast({
+        variant: 'destructive',
+        title: 'OTP Verification Failed',
+        description: formatPhoneAuthError(err),
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -339,6 +439,37 @@ export default function LoginPage() {
           <StarSticker size={20} className="absolute -right-7 top-16 pointer-events-none" delay={0.6} />
           <RibbonSwirl color="purple" className="absolute -right-6 bottom-24 scale-75 pointer-events-none" delay={0.3} />
 
+          {/* Auth Mode Switcher: Email & Password OR Mobile OTP */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 mb-4 rounded-full bg-[#ede4ff] border border-[#d7c6fb]">
+            <button
+              type="button"
+              onClick={() => setAuthMode('email')}
+              className={`h-9 rounded-full text-[12.5px] font-extrabold transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                authMode === 'email'
+                  ? 'bg-white text-[#5b21b6] shadow-sm'
+                  : 'text-[#6c52a3] hover:text-[#4c1d95]'
+              }`}
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>Email &amp; Password</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAuthMode('otp')}
+              className={`h-9 rounded-full text-[12.5px] font-extrabold transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                authMode === 'otp'
+                  ? 'bg-white text-[#5b21b6] shadow-sm'
+                  : 'text-[#6c52a3] hover:text-[#4c1d95]'
+              }`}
+            >
+              <Phone className="w-3.5 h-3.5" />
+              <span>Mobile OTP</span>
+            </button>
+          </div>
+
+          <div id="recaptcha-login-container" />
+
+          {authMode === 'email' ? (
           <form onSubmit={handleEmailLogin} className="space-y-3">
             {/* Email Pill Input */}
             <div className="flex items-center h-[50px] sm:h-[52px] rounded-full bg-white/95 border-[1.5px] border-[#ded2fb] pl-1.5 pr-4 shadow-[inset_0_2px_5px_rgba(124,58,237,0.06),0_3px_8px_rgba(139,92,246,0.08)] focus-within:border-[#8b5cf6] focus-within:ring-2 focus-within:ring-[#8b5cf6]/25 transition-all">
@@ -416,6 +547,109 @@ export default function LoginPage() {
               </span>
             </motion.button>
           </form>
+          ) : !confirmationResult ? (
+          <form onSubmit={handleSendOtp} className="space-y-3">
+            <div className="flex items-center h-[50px] sm:h-[52px] rounded-full bg-white/95 border-[1.5px] border-[#ded2fb] pl-1.5 pr-4 shadow-[inset_0_2px_5px_rgba(124,58,237,0.06),0_3px_8px_rgba(139,92,246,0.08)] focus-within:border-[#8b5cf6] focus-within:ring-2 focus-within:ring-[#8b5cf6]/25 transition-all">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-b from-[#a77cff] to-[#7c3aed] shadow-[0_3px_8px_rgba(124,58,237,0.34),inset_0_1.5px_2px_rgba(255,255,255,0.45)] flex items-center justify-center text-white shrink-0">
+                <Phone className="w-[17px] h-[17px]" strokeWidth={2.2} />
+              </div>
+              <span className="pl-2.5 text-[13px] font-extrabold text-[#6c52a3] shrink-0">+91</span>
+              <input
+                id="login-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="10-digit Mobile Number"
+                className="w-full bg-transparent px-2.5 text-[14.5px] font-semibold text-[#2d1a5a] placeholder:text-[#8671ab] placeholder:font-semibold outline-none"
+                required
+              />
+            </div>
+
+            <p className="text-[11.5px] font-semibold text-[#6e559f] text-center px-2">
+              We&apos;ll send a 6-digit SMS OTP to verify your mobile number.
+            </p>
+
+            <motion.button
+              type="submit"
+              disabled={loading}
+              whileTap={{ scale: 0.98 }}
+              className="relative w-full h-[50px] sm:h-[52px] rounded-full bg-gradient-to-r from-[#8f5cf6] via-[#7c3aed] to-[#6c28d9] text-white font-bold shadow-[0_10px_22px_-6px_rgba(108,40,217,0.55),inset_0_1.5px_2px_rgba(255,255,255,0.45)] hover:brightness-105 disabled:opacity-70 transition-all flex items-center justify-center cursor-pointer"
+            >
+              <span
+                className="text-[19px] sm:text-[20px] font-extrabold tracking-wide"
+                style={{ fontFamily: "'Baloo 2', cursive, sans-serif" }}
+              >
+                {loading ? 'Sending OTP...' : 'Send OTP'}
+              </span>
+              <span className="absolute right-2.5 w-8 h-8 rounded-full bg-white text-[#7636e6] flex items-center justify-center shadow-sm">
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" strokeWidth={2.6} />}
+              </span>
+            </motion.button>
+          </form>
+          ) : (
+          <form onSubmit={handleVerifyOtp} className="space-y-3">
+            <div className="text-center text-[12px] font-bold text-[#5b21b6] bg-white/80 rounded-2xl py-2 px-3 border border-[#ded2fb]">
+              OTP sent to <span className="font-extrabold">{sentPhoneLabel}</span>
+            </div>
+
+            <div className="flex items-center h-[50px] sm:h-[52px] rounded-full bg-white/95 border-[1.5px] border-[#ded2fb] pl-1.5 pr-4 shadow-[inset_0_2px_5px_rgba(124,58,237,0.06),0_3px_8px_rgba(139,92,246,0.08)] focus-within:border-[#8b5cf6] focus-within:ring-2 focus-within:ring-[#8b5cf6]/25 transition-all">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-b from-[#a77cff] to-[#7c3aed] shadow-[0_3px_8px_rgba(124,58,237,0.34),inset_0_1.5px_2px_rgba(255,255,255,0.45)] flex items-center justify-center text-white shrink-0">
+                <KeyRound className="w-[17px] h-[17px]" strokeWidth={2.2} />
+              </div>
+              <input
+                id="login-otp"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="Enter 6-digit OTP"
+                className="w-full bg-transparent px-3 text-[15px] font-bold tracking-[0.25em] text-[#2d1a5a] placeholder:text-[#8671ab] placeholder:tracking-normal placeholder:font-semibold outline-none"
+                required
+              />
+            </div>
+
+            <div className="flex items-center justify-between px-1 text-[12px] font-bold">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmationResult(null);
+                  setOtpCode('');
+                }}
+                className="text-[#6c52a3] hover:text-[#4c1d95] hover:underline"
+              >
+                Change Number
+              </button>
+              <button
+                type="button"
+                disabled={resendCooldown > 0 || loading}
+                onClick={() => handleSendOtp()}
+                className="text-[#7145d6] hover:text-[#5220bc] disabled:opacity-50 hover:underline"
+              >
+                {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
+              </button>
+            </div>
+
+            <motion.button
+              type="submit"
+              disabled={loading}
+              whileTap={{ scale: 0.98 }}
+              className="relative w-full h-[50px] sm:h-[52px] rounded-full bg-gradient-to-r from-[#8f5cf6] via-[#7c3aed] to-[#6c28d9] text-white font-bold shadow-[0_10px_22px_-6px_rgba(108,40,217,0.55),inset_0_1.5px_2px_rgba(255,255,255,0.45)] hover:brightness-105 disabled:opacity-70 transition-all flex items-center justify-center cursor-pointer"
+            >
+              <span
+                className="text-[19px] sm:text-[20px] font-extrabold tracking-wide"
+                style={{ fontFamily: "'Baloo 2', cursive, sans-serif" }}
+              >
+                {loading ? 'Verifying...' : 'Verify & Login'}
+              </span>
+              <span className="absolute right-2.5 w-8 h-8 rounded-full bg-white text-[#7636e6] flex items-center justify-center shadow-sm">
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" strokeWidth={2.6} />}
+              </span>
+            </motion.button>
+          </form>
+          )}
 
           {/* Divider */}
           <div className="relative my-4 flex items-center justify-center">
