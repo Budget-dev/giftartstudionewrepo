@@ -107,7 +107,7 @@ export const DEFAULT_CATEGORIES_CARDS: CategoryCardItem[] = [
 
 const DESKTOP_PASTEL_BGS = ['#FFC2D1', '#93C5FD', '#F5BFFF', '#99EBE6', '#FDE68A', '#C4B5FD'];
 
-export function CategoryGrid({ cms }: { cms?: any }) {
+export function CategoryGrid({ cms, compact = false }: { cms?: any; compact?: boolean }) {
   const db = useFirestore();
 
   const categoriesDocRef = useMemo(() => {
@@ -196,22 +196,18 @@ export function CategoryGrid({ cms }: { cms?: any }) {
   }, [mobileEmblaApi]);
 
   return (
-    <section className="py-10 md:py-16 bg-white relative overflow-hidden">
+    <section className={cn("bg-white relative overflow-hidden", compact ? "pt-2 pb-6 md:pt-4 md:pb-10" : "py-8 md:py-14")}>
       <div className="container mx-auto px-4 max-w-7xl">
         {/* Header with Title and Slider Controls */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 md:mb-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5 md:mb-8">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-600 text-[10px] md:text-xs font-black uppercase tracking-wider mb-2 border border-sky-100">
-              <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-[10px] md:text-xs font-black uppercase tracking-wider mb-2 border border-purple-200/80">
+              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
               <span>Explore Handcrafted Gifts</span>
             </div>
-            <h2 className="font-headline font-black text-2xl md:text-4xl lg:text-5xl text-slate-800 tracking-tight">
-              Shop By <span className="text-sky-500">Category</span>
+            <h2 className="font-headline font-black text-2xl md:text-4xl lg:text-5xl text-slate-900 tracking-tight">
+              Shop By <span className="text-[#7c3aed]">Category</span>
             </h2>
-            <p className="text-xs md:text-sm font-semibold text-slate-400 mt-1 flex items-center gap-1.5">
-              <span>Scroll horizontally with arrow buttons or swipe</span>
-              <ArrowRight className="w-3.5 h-3.5 text-sky-500 hidden sm:inline" />
-            </p>
           </div>
 
           <div className="hidden md:flex items-center gap-1 self-end md:self-auto">
@@ -289,7 +285,7 @@ export function CategoryGrid({ cms }: { cms?: any }) {
                   className={cn(
                     "h-1.5 rounded-full transition-all duration-300",
                     mobileSelectedIndex === index
-                      ? "bg-sky-500 w-6"
+                      ? "bg-[#7c3aed] w-6"
                       : "bg-slate-200 w-1.5"
                   )}
                   aria-label={`Go to category group ${index + 1}`}
@@ -411,7 +407,7 @@ export function CategoryGrid({ cms }: { cms?: any }) {
                 className={cn(
                   "h-2 rounded-full transition-all duration-300",
                   selectedIndex === index
-                    ? "bg-sky-500 w-6"
+                    ? "bg-[#7c3aed] w-6"
                     : "bg-slate-200 hover:bg-slate-300 w-2"
                 )}
                 aria-label={`Go to slide ${index + 1}`}

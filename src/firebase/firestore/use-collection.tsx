@@ -66,6 +66,14 @@ function writeCache<T>(cacheKey: string | undefined, items: T[]) {
   }
 }
 
+export function seedCollectionCache<T>(cacheKey: string, items: T[]) {
+  writeCache(cacheKey, items);
+}
+
+export function readCollectionCache<T>(cacheKey: string): T[] | null {
+  return readCache<T>(cacheKey);
+}
+
 /**
  * Ultra-performant useCollection hook with Stale-While-Revalidate (SWR) caching,
  * instant response, and connection timeout guard.

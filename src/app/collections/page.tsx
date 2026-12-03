@@ -39,9 +39,12 @@ export default function CollectionsPage() {
     return query(collection(db, 'products'), limit(8));
   }, [db]);
   
-  const { data: bestSellers, loading: bestLoading } = useCollection<any>(bestSellersQuery);
-  const { data: newArrivals, loading: newLoading } = useCollection<any>(newArrivalsQuery);
-  const { data: allProducts, loading: allLoading } = useCollection<any>(allProductsQuery);
+  const { data: bestSellers, loading: bestLoadingRaw } = useCollection<any>(bestSellersQuery, 'collections_best_sellers');
+  const { data: newArrivals, loading: newLoadingRaw } = useCollection<any>(newArrivalsQuery, 'collections_new_arrivals');
+  const { data: allProducts, loading: allLoadingRaw } = useCollection<any>(allProductsQuery, 'all_products_catalog');
+  const bestLoading = bestLoadingRaw && !bestSellers && !allProducts;
+  const newLoading = newLoadingRaw && !newArrivals && !allProducts;
+  const allLoading = allLoadingRaw && !allProducts;
 
   const displayBestSellers = useMemo(() => {
     const pubBest = (bestSellers || []).filter((p: any) => p.isPublished !== false);
@@ -70,8 +73,8 @@ export default function CollectionsPage() {
       <Navbar />
       <KidsDecor />
       
-      <div className="pt-20 md:pt-24 lg:pt-28">
-        <div className="container mx-auto px-4 py-3 md:py-5 text-center flex flex-col items-center border-b border-slate-100">
+      <div className="pt-[84px] md:pt-24 lg:pt-28">
+        <div className="container mx-auto px-4 py-3 md:py-4 text-center flex flex-col items-center border-b border-purple-100/70">
           <h1 className="text-2xl md:text-3xl font-headline font-black tracking-tight text-slate-800 uppercase">
             Store Collections
           </h1>
@@ -81,18 +84,18 @@ export default function CollectionsPage() {
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-4 md:py-6 relative z-10">
-        <div className="mb-6 md:mb-10">
-          <CategoryGrid />
+      <div className="container mx-auto px-4 pt-1 pb-6 md:py-4 relative z-10">
+        <div className="mb-4 md:mb-8">
+          <CategoryGrid compact />
         </div>
 
         <div className="space-y-8 md:space-y-12">
           <section>
-            <div className="flex items-center justify-between mb-8 border-b border-slate-50 pb-4">
+            <div className="flex items-center justify-between mb-6 border-b border-slate-50 pb-3">
               <h2 className="text-xl font-headline font-black text-slate-800 flex items-center gap-3 uppercase tracking-tight">
                 <Star className="h-5 w-5 text-amber-400 fill-amber-400" /> Best Sellers
               </h2>
-              <Link href="/shop/new/best-sellers" className="text-[10px] font-black text-sky-600 uppercase tracking-widest hover:underline">View All</Link>
+              <Link href="/shop/new/best-sellers" className="text-[10px] font-black text-purple-600 uppercase tracking-widest hover:underline">View All</Link>
             </div>
             {bestLoading ? (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 animate-pulse">
@@ -116,11 +119,11 @@ export default function CollectionsPage() {
           </section>
 
           <section>
-            <div className="flex items-center justify-between mb-8 border-b border-slate-50 pb-4">
+            <div className="flex items-center justify-between mb-6 border-b border-slate-50 pb-3">
               <h2 className="text-xl font-headline font-black text-slate-800 flex items-center gap-3 uppercase tracking-tight">
-                <Sparkles className="h-5 w-5 text-sky-400 fill-sky-400" /> New Arrivals
+                <Sparkles className="h-5 w-5 text-purple-600 fill-purple-500" /> New Arrivals
               </h2>
-              <Link href="/shop/new/new-collection" className="text-[10px] font-black text-sky-600 uppercase tracking-widest hover:underline">View All</Link>
+              <Link href="/shop/new/new-collection" className="text-[10px] font-black text-purple-600 uppercase tracking-widest hover:underline">View All</Link>
             </div>
             {newLoading && allLoading ? (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 animate-pulse">

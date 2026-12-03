@@ -13,6 +13,7 @@ import { LivePurchaseNotifications } from '@/components/live-purchase-notificati
 import GrandOpeningOverlay from '@/components/GrandOpeningOverlay';
 import { CartDrawer } from '@/components/cart-drawer';
 import { AnalyticsTracker } from '@/components/analytics-tracker';
+import { CatalogPrefetcher } from '@/components/catalog-prefetcher';
 
 export const metadata: Metadata = {
   title: 'GiftArtStudio | Magical Personalized Gifts',
@@ -45,6 +46,7 @@ export default function RootLayout({
         <FirebaseClientProvider>
           <DynamicSEO />
           <AnalyticsTracker />
+          <CatalogPrefetcher />
           <CartProvider>
             {children}
             <CartDrawer />

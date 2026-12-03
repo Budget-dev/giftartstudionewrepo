@@ -34,7 +34,8 @@ export function ShopContent({ category, subcategory, onOpenFilters }: ShopConten
   }, [searchParams]);
 
   const productsCol = useMemo(() => db ? collection(db, 'products') : null, [db]);
-  const { data: allProducts, loading } = useCollection<any>(productsCol);
+  const { data: allProducts, loading: rawLoading } = useCollection<any>(productsCol, 'all_products_catalog');
+  const loading = rawLoading && !allProducts;
 
   useEffect(() => {
     if (allProducts && allProducts.length > 0) {
