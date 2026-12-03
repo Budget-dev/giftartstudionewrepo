@@ -80,17 +80,24 @@ export default function WishlistPage() {
 
   if (!wishlistItems || wishlistItems.length === 0) {
     return (
-      <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-xl shadow-slate-200/50 p-8 md:p-16 text-center space-y-8 max-w-2xl mx-auto">
-        <div className="w-24 h-24 rounded-full bg-rose-50 border-2 border-dashed border-rose-200 flex items-center justify-center text-rose-400 mx-auto">
-          <Heart className="h-10 w-10 fill-rose-100" />
-        </div>
-        
-        <div className="space-y-3">
-          <h2 className="text-2xl md:text-3xl font-headline font-black text-slate-800 uppercase tracking-tight">Your Wishlist is Empty</h2>
-          <p className="text-slate-500 font-medium max-w-sm mx-auto">Save your favorite magical treasures here to check back on them later.</p>
+      <div className="bg-white rounded-[2.5rem] border border-purple-100/80 shadow-xl shadow-slate-200/40 p-8 md:p-14 text-center space-y-6 max-w-xl mx-auto">
+        <div className="w-36 h-36 sm:w-44 sm:h-44 mx-auto animate-bounce" style={{ animationDuration: '3.2s' }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/empty-wishlist-cartoon.jpg"
+            alt="Empty wishlist mascot"
+            className="w-full h-full object-contain mix-blend-multiply"
+          />
         </div>
 
-        <Button asChild className="rounded-full bg-sky-600 hover:bg-sky-500 px-10 h-14 font-black uppercase text-xs tracking-widest gap-2">
+        <div className="space-y-2">
+          <h2 className="text-xl md:text-2xl font-headline font-black text-slate-900 tracking-tight">Your Wishlist is Waiting for Love!</h2>
+          <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-sm mx-auto">
+            Tap the heart on any personalized treasure to save it here for later.
+          </p>
+        </div>
+
+        <Button asChild className="rounded-full bg-purple-600 hover:bg-purple-700 text-white px-8 h-12 font-bold uppercase text-xs tracking-wider gap-2 shadow-lg shadow-purple-600/20">
           <Link href="/collections">
             Explore Magical Gifts <ArrowRight className="h-4 w-4" />
           </Link>

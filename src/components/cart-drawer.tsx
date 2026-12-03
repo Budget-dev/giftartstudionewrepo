@@ -69,22 +69,27 @@ export function CartDrawer() {
         {/* Scrollable Items List */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-slate-50/40">
           {cart.length === 0 ? (
-            <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center px-6 space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-purple-50 text-purple-300 flex items-center justify-center">
-                <ShoppingBag className="w-8 h-8" />
+            <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center px-6 space-y-3 bg-white rounded-2xl">
+              <div className="w-32 h-32 mx-auto animate-bounce" style={{ animationDuration: '3.2s' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/empty-cart-cartoon.jpg"
+                  alt="Empty bag mascot"
+                  className="w-full h-full object-contain mix-blend-multiply"
+                />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-black text-slate-800 uppercase tracking-wider">
-                  Your bag is empty
+                <p className="text-sm font-black text-slate-900">
+                  Your gift bag is empty!
                 </p>
                 <p className="text-xs text-slate-500">
-                  Add personalized gifts to see them here.
+                  Add personalized gifts to see your little bag buddy happy.
                 </p>
               </div>
               <Button
                 asChild
                 onClick={closeCart}
-                className="rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-6 h-10"
+                className="rounded-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-6 h-10 shadow-md shadow-purple-600/20"
               >
                 <Link href="/collections">Explore Gifts</Link>
               </Button>

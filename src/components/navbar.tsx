@@ -279,7 +279,7 @@ export function Navbar() {
           <TopBar color="#e9c9f2" borderColor="#ffffff" className="w-full h-full" />
         </div>
 
-        <div className="max-w-[1440px] mx-auto w-full flex items-center justify-between h-[56px] md:h-[88px] px-3 sm:px-5 lg:px-8 xl:px-10 relative z-10 gap-3 md:gap-4 pb-1 md:pb-2.5">
+        <div className="max-w-[1440px] mx-auto w-full flex items-center justify-between h-[72px] sm:h-[76px] md:h-[88px] px-2.5 sm:px-5 lg:px-8 xl:px-10 relative z-10 gap-2 md:gap-4 pb-3 md:pb-2.5">
           
           <div className="lg:hidden shrink-0">
             <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
@@ -413,11 +413,11 @@ export function Navbar() {
             </Sheet>
           </div>
           
-          <Link href="/" className="group flex items-center relative shrink-0 lg:order-1">
+          <Link href="/" className="group flex items-center shrink-0 absolute left-1/2 -translate-x-1/2 top-[43%] -translate-y-1/2 lg:static lg:translate-x-0 lg:translate-y-0 lg:order-1 z-20">
             <img
               src="/giftartstudio-wordmark.png"
               alt="GiftArtStudio - Make It Personal!"
-              className="h-8 sm:h-9 md:h-11 w-auto object-contain"
+              className="h-10 sm:h-11 md:h-11 w-auto max-w-[48vw] object-contain"
             />
           </Link>
 
@@ -444,15 +444,15 @@ export function Navbar() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-0.5 md:gap-3 shrink-0 lg:order-4">
+          <div className="flex items-center gap-0 sm:gap-1 md:gap-3 shrink-0 lg:order-4">
             {/* Search Icon Button (Mobile & Desktop) */}
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
               aria-label="Search products"
-              className="flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-white/40 transition-all"
+              className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-white/40 transition-all"
             >
-              <Search className="h-5 w-5 md:h-6 md:w-6" />
+              <Search className="h-[19px] w-[19px] md:h-6 md:w-6" />
             </button>
 
             <button className="hidden md:flex items-center justify-center w-10 h-10 rounded-full text-slate-700 hover:bg-slate-50/50 transition-all relative">
@@ -463,10 +463,10 @@ export function Navbar() {
             <button
               type="button"
               onClick={openCart}
-              className="relative flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all cursor-pointer"
+              className="relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all cursor-pointer"
               aria-label="Open Cart"
             >
-              <ShoppingBag className="h-5 w-5 md:h-6 md:w-6" />
+              <ShoppingBag className="h-[19px] w-[19px] md:h-6 md:w-6" />
               {cartCount > 0 && (
                 <span className="absolute top-0.5 right-0.5 bg-[#FF69B4] text-white text-[8px] font-black w-4 h-4 md:w-4.5 md:h-4.5 rounded-full flex items-center justify-center border border-white shadow-sm">
                   {cartCount}
@@ -478,8 +478,8 @@ export function Navbar() {
               {user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button className="flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all" aria-label="Account menu">
-                      <CircleUser className="h-5 w-5 md:h-6 md:w-6" />
+                    <button className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all" aria-label="Account menu">
+                      <CircleUser className="h-[19px] w-[19px] md:h-6 md:w-6" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="z-[10000] w-56 p-2 rounded-2xl border-slate-100 shadow-2xl">
@@ -502,8 +502,8 @@ export function Navbar() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <Link href="/login" className="flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all" aria-label="Sign in">
-                  <CircleUser className="h-5 w-5 md:h-6 md:w-6" />
+                <Link href="/login" className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full text-[#2E1065] hover:bg-slate-50/50 transition-all" aria-label="Sign in">
+                  <CircleUser className="h-[19px] w-[19px] md:h-6 md:w-6" />
                 </Link>
               )}
             </div>

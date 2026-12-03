@@ -121,11 +121,32 @@ export default function CartPage() {
                 </AnimatePresence>
               </div>
             ) : (
-              <div className="text-center py-20 bg-white rounded-[3rem] border-2 border-dashed border-slate-100 space-y-6">
-                 <ShoppingBag className="h-12 w-12 text-slate-100 mx-auto" />
-                 <p className="text-slate-400 font-bold uppercase tracking-widest text-sm">Your shopping bag is currently empty.</p>
-                 <Button asChild className="rounded-full text-white px-10 h-14 bg-indigo-600"><Link href="/collections">Discover Magic</Link></Button>
-              </div>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="text-center py-12 sm:py-16 px-6 bg-white rounded-[2.5rem] border border-purple-100/80 shadow-sm space-y-5"
+              >
+                <motion.div
+                  animate={{ y: [0, -7, 0] }}
+                  transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="w-36 h-36 sm:w-44 sm:h-44 mx-auto"
+                >
+                  <img
+                    src="/empty-cart-cartoon.jpg"
+                    alt="Empty bag mascot"
+                    className="w-full h-full object-contain mix-blend-multiply"
+                  />
+                </motion.div>
+                <div className="space-y-1.5">
+                  <h2 className="text-lg sm:text-xl font-black text-slate-900">Your gift bag feels a little lonely!</h2>
+                  <p className="text-slate-500 text-xs sm:text-sm font-medium max-w-xs mx-auto">
+                    Fill it with handcrafted bottles, mugs, bags &amp; personalised keepsakes.
+                  </p>
+                </div>
+                <Button asChild className="rounded-full text-white px-8 h-12 bg-purple-600 hover:bg-purple-700 font-bold text-xs uppercase tracking-wider shadow-lg shadow-purple-600/20">
+                  <Link href="/collections">Discover Gifts</Link>
+                </Button>
+              </motion.div>
             )}
           </div>
 

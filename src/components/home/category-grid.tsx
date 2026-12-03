@@ -255,19 +255,19 @@ export function CategoryGrid({ cms }: { cms?: any }) {
                         key={cat.id || cat.title || globalIdx}
                         href={cat.url || '#'}
                         style={{ backgroundColor: cardBg }}
-                        className="flex flex-col items-center justify-between rounded-[22px] aspect-square pt-3.5 px-2.5 pb-1.5 overflow-hidden shadow-sm active:scale-[0.98] transition-transform"
+                        className="flex flex-col items-center justify-between rounded-[24px] aspect-[3/4] pt-4 px-1.5 pb-1 overflow-hidden shadow-sm active:scale-[0.98] transition-transform"
                       >
-                        <span className="font-headline font-black text-white text-[15px] tracking-wide uppercase text-center leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.14)] shrink-0 line-clamp-1">
+                        <span className="font-headline font-black text-white text-[17px] tracking-wide uppercase text-center leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.14)] shrink-0 line-clamp-1 px-1">
                           {cat.title}
                         </span>
                         <div className="w-full flex-1 min-h-0 flex items-end justify-center pt-1.5 overflow-hidden">
                           {cat.imageUrl && (
                             <img
-                              src={getOptimizedImageUrl(cat.imageUrl, 360, 72)}
+                              src={getOptimizedImageUrl(cat.imageUrl, 420, 75)}
                               alt={cat.title}
                               loading={globalIdx < 4 ? 'eager' : 'lazy'}
                               style={getImageTransformStyle(cat.imageTransform)}
-                              className="w-full h-full object-contain object-bottom"
+                              className="w-full h-full object-contain object-bottom scale-[1.04]"
                             />
                           )}
                         </div>

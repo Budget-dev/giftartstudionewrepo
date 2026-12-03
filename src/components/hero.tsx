@@ -182,7 +182,7 @@ export const Hero = memo(({ cms, isMobile: forcedIsMobile }: HeroProps) => {
       onTouchEnd={touchHandlers.onTouchEnd}
       style={sectionStyle}
       className={cn(
-        "relative overflow-hidden flex items-center bg-sky-50 select-none group/hero touch-pan-y mt-[62px] md:mt-0",
+        "relative overflow-hidden flex items-center bg-sky-50 select-none group/hero touch-pan-y mt-[74px] md:mt-0",
         activeStyle?.widthMode === 'contained' ? "max-w-7xl mx-auto rounded-3xl my-4" : "w-full",
         activeStyle?.heightMode === 'custom'
           ? "min-h-0"
