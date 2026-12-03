@@ -1,4 +1,41 @@
+import type { Metadata } from 'next';
 import CatalogContent from './client';
+import { SITE_URL } from '@/lib/seo-config';
+
+function formatSlugLabel(slug: string): string {
+  return decodeURIComponent(slug)
+    .replace(/-/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }): Promise<Metadata> {
+  const { slug = [] } = await params;
+  const parts = slug.map(formatSlugLabel);
+  const displayName = parts.length > 0 ? parts.slice().reverse().join(' — ') : 'All Personalized Gifts';
+  const title = `${displayName} | Personalized Gifts India`;
+  const description = `Explore ${parts.join(' / ') || 'curated personalized gifts'} at Gift Art Studio (GiftArtStudio / gift.studio). Custom engraving, UV printing & gift wrapping with free shipping across India.`;
+  const canonicalUrl = slug.length > 0 ? `${SITE_URL}/shop/${slug.map(encodeURIComponent).join('/')}` : `${SITE_URL}/shop`;
+
+  return {
+    title,
+    description,
+    keywords: [
+      `Gift Art Studio ${parts.join(' ')}`.trim(),
+      `personalized ${parts.join(' ').toLowerCase()}`.trim(),
+      'Gift Art Studio',
+      'GiftArtStudio',
+      'gift.studio',
+    ],
+    alternates: { canonical: canonicalUrl },
+    openGraph: {
+      title: `${displayName} | Gift Art Studio`,
+      description,
+      url: canonicalUrl,
+      siteName: 'Gift Art Studio',
+      type: 'website',
+    },
+  };
+}
 
 export function generateStaticParams() {
   return [

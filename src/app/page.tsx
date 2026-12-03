@@ -19,6 +19,7 @@ import { WhyUs } from '@/components/home/why-us';
 import { MobileWhyUs } from '@/components/home/mobile-why-us';
 import { MagicalMedia } from '@/components/home/magical-media';
 import { MagicalPicksMobile } from '@/components/home/magical-picks-mobile';
+import { SeoBrandShowcase } from '@/components/home/seo-brand-showcase';
 
 export default function Home() {
   // Mount only the active viewport's sections (mobile OR desktop) to avoid
@@ -83,6 +84,9 @@ export default function Home() {
 
         {/* Trust Features */}
         <TrustBar />
+
+        {/* Semantic Brand SEO & Rich-Snippet FAQs */}
+        <SeoBrandShowcase />
       </div>
 
       <Footer />

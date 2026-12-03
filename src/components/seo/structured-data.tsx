@@ -1,4 +1,4 @@
-import { BRAND_SEO, SITE_URL } from '@/lib/seo-config';
+import { BRAND_SEO, HOMEPAGE_FAQS, SITE_URL } from '@/lib/seo-config';
 
 export function StructuredData() {
   const organizationAndStoreSchema = {
@@ -6,9 +6,15 @@ export function StructuredData() {
     '@type': ['Organization', 'Store', 'LocalBusiness'],
     '@id': `${SITE_URL}/#organization`,
     name: BRAND_SEO.name,
+    legalName: 'Gift Art Studio',
     alternateName: BRAND_SEO.alternateNames,
     url: SITE_URL,
-    logo: `${SITE_URL}/icon-512.png`,
+    logo: {
+      '@type': 'ImageObject',
+      url: `${SITE_URL}/icon-512.png`,
+      width: 512,
+      height: 512,
+    },
     image: BRAND_SEO.ogImage,
     description: BRAND_SEO.defaultDescription,
     telephone: BRAND_SEO.phone,
@@ -46,7 +52,7 @@ export function StructuredData() {
     '@type': 'WebSite',
     '@id': `${SITE_URL}/#website`,
     url: SITE_URL,
-    name: `${BRAND_SEO.name} (${BRAND_SEO.shortName})`,
+    name: `${BRAND_SEO.name} (${BRAND_SEO.compactName})`,
     alternateName: BRAND_SEO.alternateNames,
     description: BRAND_SEO.defaultDescription,
     publisher: {
@@ -66,27 +72,27 @@ export function StructuredData() {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     '@id': `${SITE_URL}/#navigation`,
-    name: 'GiftArtStudio Main Navigation',
+    name: 'Gift Art Studio Main Navigation',
     itemListElement: [
       {
         '@type': 'SiteNavigationElement',
         position: 1,
         name: 'About Us',
-        description: 'Our handcrafted personalized gifting story, quality standards, and studio mission.',
+        description: 'Official story, quality craft, and studio mission of Gift Art Studio.',
         url: `${SITE_URL}/about`,
       },
       {
         '@type': 'SiteNavigationElement',
         position: 2,
         name: 'Contact Us',
-        description: 'Reach GiftArtStudio for custom gift help, bulk orders, and customer care.',
+        description: 'Reach Gift Art Studio for custom orders, bulk hampers, and support.',
         url: `${SITE_URL}/contact`,
       },
       {
         '@type': 'SiteNavigationElement',
         position: 3,
         name: 'Store Collections',
-        description: 'Shop personalized gifts by category: bottles, mugs, bags, tumblers, and kids gifts.',
+        description: 'Shop Gift Art Studio bottles, mugs, kids school bags, tumblers & combos.',
         url: `${SITE_URL}/collections`,
       },
       {
@@ -107,7 +113,7 @@ export function StructuredData() {
         '@type': 'SiteNavigationElement',
         position: 6,
         name: 'Gifting Blog',
-        description: 'Personalized gift ideas, festive Secret Santa guides, and corporate gifting tips.',
+        description: 'Personalized gift ideas, Secret Santa guides & corporate gifting tips.',
         url: `${SITE_URL}/blog`,
       },
       {
@@ -121,10 +127,23 @@ export function StructuredData() {
         '@type': 'SiteNavigationElement',
         position: 8,
         name: 'Track Order',
-        description: 'Check live order and courier tracking updates across India.',
+        description: 'Check live Gift Art Studio order and courier tracking across India.',
         url: `${SITE_URL}/track-order`,
       },
     ],
+  };
+
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: HOMEPAGE_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
   };
 
   return (
@@ -140,6 +159,10 @@ export function StructuredData() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(sitelinksSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
     </>
   );

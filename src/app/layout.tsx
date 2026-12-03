@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: BRAND_SEO.defaultTitle,
-    template: '%s | GiftArtStudio (gift.studio)',
+    template: '%s | Gift Art Studio (gift.studio)',
   },
   description: BRAND_SEO.defaultDescription,
   keywords: BRAND_SEO.keywords,

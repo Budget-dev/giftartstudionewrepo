@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useDoc, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { getCachedProduct } from '@/lib/product-cache';
+import { BRAND_SEO, SITE_URL } from '@/lib/seo-config';
 
 export function DynamicSEO() {
   const pathname = usePathname();
@@ -72,12 +73,18 @@ export function DynamicSEO() {
         return;
       }
 
-      // Priority: Product SEO > Global SEO > Default
-      const title = productSeo.title || productData?.name || globalSeo.defaultTitle || 'GiftArtStudio (gift.studio) | Personalized Gifts, Custom Hampers & Unique Gift Ideas Near You';
-      const description = productSeo.description || productData?.description || globalSeo.defaultDescription || 'Discover GiftArtStudio (gift.studio) — personalized gifts, engraved bottles, kids school bags & corporate hampers with free delivery across India.';
-      const keywords = productSeo.keywords || globalSeo.keywords || '';
-      const ogImage = productSeo.ogImage || productData?.image || globalSeo.ogImage || 'https://rohanwakkar.sirv.com/Banners/main-home-banner-website-design-home-page.png';
-      const canonical = productSeo.canonicalUrl || `${globalSeo.canonicalBase || 'https://giftartstudio.com'}${pathname === '/' ? '' : pathname}`;
+      // Priority: Product SEO > Global SEO (when Gift Art Studio aligned) > Brand SEO Default
+      const firestoreTitle = typeof globalSeo.defaultTitle === 'string' && globalSeo.defaultTitle.toLowerCase().includes('gift art studio')
+        ? globalSeo.defaultTitle
+        : '';
+      const firestoreDesc = typeof globalSeo.defaultDescription === 'string' && globalSeo.defaultDescription.toLowerCase().includes('gift art studio')
+        ? globalSeo.defaultDescription
+        : '';
+      const title = productSeo.title || productData?.name || firestoreTitle || BRAND_SEO.defaultTitle;
+      const description = productSeo.description || productData?.description || firestoreDesc || BRAND_SEO.defaultDescription;
+      const keywords = productSeo.keywords || globalSeo.keywords || BRAND_SEO.keywords.join(', ');
+      const ogImage = productSeo.ogImage || productData?.image || globalSeo.ogImage || BRAND_SEO.ogImage;
+      const canonical = productSeo.canonicalUrl || `${globalSeo.canonicalBase || SITE_URL}${pathname === '/' ? '' : pathname}`;
       const noIndex = productSeo.noIndex === true;
 
       document.title = title;
@@ -96,6 +103,7 @@ export function DynamicSEO() {
       updateMeta('description', description);
       updateMeta('keywords', keywords);
       
+      updateMeta('og:site_name', BRAND_SEO.name, true);
       updateMeta('og:title', productSeo.ogTitle || title, true);
       updateMeta('og:description', productSeo.ogDescription || description, true);
       updateMeta('og:url', canonical, true);
