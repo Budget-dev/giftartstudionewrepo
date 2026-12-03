@@ -55,7 +55,6 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [personalizationName, setPersonalizationName] = useState('');
-  const [selectedVariantOption, setSelectedVariantOption] = useState('');
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [selectedCapacity, setSelectedCapacity] = useState<string>('');
   const [selectedDesignId, setSelectedDesignId] = useState<string>('');
@@ -120,30 +119,6 @@ export function ProductDetails({ product }: ProductDetailsProps) {
     if (product.sizes && product.sizes.length > 0) return product.sizes;
     return ['500 ml', '750 ml'];
   }, [product.capacities, product.sizes]);
-
-  const personalizationDropdownOptions = useMemo(() => {
-    const rawOptions = (product.personalizationOptions && product.personalizationOptions.length > 0)
-      ? product.personalizationOptions
-      : [
-          'Playful Comic',
-          'Elegant Cursive',
-          'Modern Bold',
-          'Star / Magic',
-          'Unicorn / Dino'
-        ];
-
-    return rawOptions.map(opt =>
-      opt
-        .replace(/^Font\s*Style:\s*/i, '')
-        .replace(/^Icon\s*Charm:\s*/i, '')
-        .replace(/\bFont\s*Style\b/gi, 'Style')
-        .replace(/\bIcon\s*Charm\b/gi, 'Design')
-        .replace(/\bFont\b/gi, '')
-        .replace(/\bCharm\b/gi, '')
-        .replace(/\s{2,}/g, ' ')
-        .trim()
-    ).filter(Boolean);
-  }, [product.personalizationOptions]);
 
   const highlights = useMemo(() => {
     if (product.highlights && product.highlights.length > 0) return product.highlights;
@@ -486,7 +461,6 @@ export function ProductDetails({ product }: ProductDetailsProps) {
         personalizationName,
         selectedColor,
         selectedCapacity,
-        personalizationOption: selectedVariantOption,
         ...(activeDesignObj ? {
           variantId: activeDesignObj.id,
           selectedDesign: activeDesignObj.name,
@@ -985,24 +959,6 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                 <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">
                   {personalizationName.length} / {maxChars}
                 </span>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="relative">
-                <select
-                  value={selectedVariantOption}
-                  onChange={(e) => setSelectedVariantOption(e.target.value)}
-                  className="w-full bg-white border border-[#d8b4fe] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#9333ea] appearance-none pr-8 cursor-pointer transition-all"
-                >
-                  <option value="">• Please Select Style / Design •</option>
-                  {personalizationDropdownOptions.map((opt, i) => (
-                    <option key={i} value={opt}>{opt}</option>
-                  ))}
-                </select>
-                <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
-                  ▼
-                </div>
               </div>
             </div>
           </div>
