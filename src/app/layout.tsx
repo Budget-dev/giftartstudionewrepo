@@ -36,6 +36,9 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="preload" as="image" href="/empty-cart-cartoon.jpg" />
+        <link rel="preload" as="image" href="/empty-wishlist-cartoon.jpg" />
+        <link rel="preload" as="image" href="/profile-cartoon.jpg" />
         <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&family=Baloo+2:wght@400..800&family=Poppins:ital,wght@0,400;0,600;0,700;0,900;1,600&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,600;1,700&family=Montserrat:ital,wght@0,500;0,700;0,900;1,700&family=Oswald:wght@500;700&family=Pacifico&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
       </head>
       <body suppressHydrationWarning className="font-body antialiased selection:bg-primary/30 lg:pb-0 pb-20">

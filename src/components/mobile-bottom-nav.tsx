@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Home, LayoutGrid, ShoppingCart, User, Heart } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -12,6 +13,14 @@ export function MobileBottomNav() {
   const pathname = usePathname() || '';
   const { cartCount } = useCart();
   const { user } = useUser();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    ['/empty-cart-cartoon.jpg', '/empty-wishlist-cartoon.jpg', '/profile-cartoon.jpg'].forEach((src) => {
+      const img = new window.Image();
+      img.src = src;
+    });
+  }, []);
 
   const isHiddenRoute =
     pathname.startsWith('/admin') ||

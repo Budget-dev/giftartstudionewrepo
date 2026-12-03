@@ -127,20 +127,23 @@ export default function CartPage() {
                 className="text-center py-12 sm:py-16 px-6 bg-white rounded-[2.5rem] border border-purple-100/80 shadow-sm space-y-5"
               >
                 <motion.div
-                  animate={{ y: [0, -7, 0] }}
+                  animate={{ y: [0, -6, 0] }}
                   transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-                  className="w-36 h-36 sm:w-44 sm:h-44 mx-auto"
+                  className="w-40 h-40 sm:w-48 sm:h-48 mx-auto"
                 >
                   <img
                     src="/empty-cart-cartoon.jpg"
-                    alt="Empty bag mascot"
+                    alt="Sad little kid holding empty shopping bag"
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="sync"
                     className="w-full h-full object-contain mix-blend-multiply"
                   />
                 </motion.div>
                 <div className="space-y-1.5">
-                  <h2 className="text-lg sm:text-xl font-black text-slate-900">Your gift bag feels a little lonely!</h2>
+                  <h2 className="text-lg sm:text-xl font-black text-slate-900">Aww... Your Gift Bag is Still Empty!</h2>
                   <p className="text-slate-500 text-xs sm:text-sm font-medium max-w-xs mx-auto">
-                    Fill it with handcrafted bottles, mugs, bags &amp; personalised keepsakes.
+                    Look at those puppy eyes! Add a personalised bottle, mug, or gift box to make this little buddy smile.
                   </p>
                 </div>
                 <Button asChild className="rounded-full text-white px-8 h-12 bg-purple-600 hover:bg-purple-700 font-bold text-xs uppercase tracking-wider shadow-lg shadow-purple-600/20">

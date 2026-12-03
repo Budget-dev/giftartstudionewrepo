@@ -63,7 +63,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
             className="w-full bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center justify-between text-slate-700 font-bold text-sm"
           >
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-sky-50 flex items-center justify-center text-sky-600">
+              <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600">
                 {(() => {
                   const ActiveIcon = navItems.find(item => item.href === pathname)?.icon || User;
                   return <ActiveIcon className="h-5 w-5" />;
@@ -87,15 +87,15 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                     className={cn(
                       "flex items-center justify-between px-4 py-3 rounded-xl transition-all",
                       isActive 
-                        ? "bg-sky-50 text-sky-600 font-black" 
+                        ? "bg-purple-50 text-purple-700 font-black" 
                         : "text-slate-500 hover:bg-slate-50"
                     )}
                   >
                     <div className="flex items-center gap-3">
-                      <ItemIcon className={cn("h-4 w-4", isActive ? "text-sky-600" : "text-slate-400")} />
+                      <ItemIcon className={cn("h-4 w-4", isActive ? "text-purple-600" : "text-slate-400")} />
                       <span className="text-xs font-bold">{item.label}</span>
                     </div>
-                    {isActive && <ChevronRight className="h-3 w-3 text-sky-600" />}
+                    {isActive && <ChevronRight className="h-3 w-3 text-purple-600" />}
                   </Link>
                 );
               })}
@@ -117,14 +117,14 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
 
         <div className="grid lg:grid-cols-12 gap-12">
           <aside className="hidden lg:block lg:col-span-3">
-            <div className="bg-white rounded-[2.5rem] shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden sticky top-32">
-              <div className="p-8 bg-sky-600 text-white text-center space-y-4">
-                <div className="w-20 h-20 bg-white/20 rounded-full mx-auto flex items-center justify-center text-3xl font-black">
-                  {user.displayName?.[0] || 'U'}
+            <div className="bg-white rounded-[2.5rem] shadow-xl shadow-purple-200/40 border-2 border-purple-100/70 overflow-hidden sticky top-32">
+              <div className="p-8 bg-gradient-to-br from-[#7c3aed] via-[#8b5cf6] to-[#db2777] text-white text-center space-y-4">
+                <div className="w-20 h-20 bg-white/20 rounded-full mx-auto flex items-center justify-center text-3xl font-black border-2 border-white/40">
+                  {user.displayName?.[0]?.toUpperCase() || 'G'}
                 </div>
                 <div>
-                  <h3 className="font-headline font-black text-xl leading-none">{user.displayName || 'Friend'}</h3>
-                  <p className="text-sky-100 text-xs mt-2 uppercase tracking-widest font-bold">Studio Collector</p>
+                  <h3 className="font-headline font-black text-xl leading-none">{user.displayName || 'Gift Maker'}</h3>
+                  <p className="text-purple-100 text-xs mt-2 uppercase tracking-widest font-bold">Studio Collector</p>
                 </div>
               </div>
               <nav className="p-4 space-y-1">
@@ -137,12 +137,12 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                       className={cn(
                         "flex items-center justify-between px-6 py-3.5 rounded-2xl transition-all group",
                         isActive 
-                          ? "bg-sky-50 text-sky-600 shadow-sm" 
-                          : "text-slate-500 hover:bg-slate-50"
+                          ? "bg-purple-50 text-purple-700 shadow-sm" 
+                          : "text-slate-500 hover:bg-purple-50/40"
                       )}
                     >
                       <div className="flex items-center gap-4">
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-sky-600" : "text-slate-300 group-hover:text-sky-400")} strokeWidth={isActive ? 2.5 : 2} />
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-purple-600" : "text-slate-300 group-hover:text-purple-400")} strokeWidth={isActive ? 2.5 : 2} />
                         <span className="text-sm font-bold tracking-tight">{item.label}</span>
                       </div>
                       {isActive && <ChevronRight className="h-4 w-4" />}

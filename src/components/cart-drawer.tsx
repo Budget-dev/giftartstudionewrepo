@@ -70,20 +70,23 @@ export function CartDrawer() {
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-slate-50/40">
           {cart.length === 0 ? (
             <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center px-6 space-y-3 bg-white rounded-2xl">
-              <div className="w-32 h-32 mx-auto animate-bounce" style={{ animationDuration: '3.2s' }}>
+              <div className="w-36 h-36 mx-auto animate-bounce" style={{ animationDuration: '3.2s' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/empty-cart-cartoon.jpg"
-                  alt="Empty bag mascot"
+                  alt="Sad little kid holding empty shopping bag"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="sync"
                   className="w-full h-full object-contain mix-blend-multiply"
                 />
               </div>
               <div className="space-y-1">
                 <p className="text-sm font-black text-slate-900">
-                  Your gift bag is empty!
+                  Aww... Your Bag is Empty!
                 </p>
                 <p className="text-xs text-slate-500">
-                  Add personalized gifts to see your little bag buddy happy.
+                  Add a personalised gift to put a big smile on this little face.
                 </p>
               </div>
               <Button

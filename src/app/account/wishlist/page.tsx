@@ -22,7 +22,11 @@ export default function WishlistPage() {
     return query(collection(db, 'wishlist'), where('userId', '==', user.uid));
   }, [db, user]);
 
-  const { data: wishlistItems, loading } = useCollection<any>(wishlistQuery);
+  const { data: wishlistItems, loading: rawLoading } = useCollection<any>(
+    wishlistQuery,
+    user ? `wishlist_${user.uid}` : undefined
+  );
+  const loading = rawLoading && !wishlistItems;
 
   const handleRemove = async (docId: string, name: string) => {
     if (!db) return;
@@ -86,6 +90,9 @@ export default function WishlistPage() {
           <img
             src="/empty-wishlist-cartoon.jpg"
             alt="Empty wishlist mascot"
+            loading="eager"
+            fetchPriority="high"
+            decoding="sync"
             className="w-full h-full object-contain mix-blend-multiply"
           />
         </div>

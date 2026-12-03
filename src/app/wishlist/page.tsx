@@ -42,10 +42,13 @@ export default function WishlistPage() {
     return query(collection(db, 'wishlist'), where('userId', '==', user.uid));
   }, [db, user]);
 
-  const { data: firebaseItems, loading: firebaseLoading } = useCollection<any>(wishlistQuery);
+  const { data: firebaseItems, loading: firebaseLoading } = useCollection<any>(
+    wishlistQuery,
+    user ? `wishlist_${user.uid}` : undefined
+  );
 
   const wishlistItems = user ? firebaseItems : localItems;
-  const loading = user ? (firebaseLoading || authLoading) : (localLoading || authLoading);
+  const loading = user ? (firebaseLoading && !firebaseItems) : (authLoading && localLoading);
 
   const handleRemove = async (docId: string, name: string) => {
     if (user) {
@@ -144,6 +147,9 @@ export default function WishlistPage() {
               <img
                 src="/empty-wishlist-cartoon.jpg"
                 alt="Empty wishlist mascot"
+                loading="eager"
+                fetchPriority="high"
+                decoding="sync"
                 className="w-full h-full object-contain mix-blend-multiply"
               />
             </div>
