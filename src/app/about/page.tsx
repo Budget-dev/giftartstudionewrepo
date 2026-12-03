@@ -179,7 +179,7 @@ export default function AboutPage() {
               </p>
             </motion.div>
 
-            {/* Right Founders Couple Real Photograph — Crisp Lossless Aspect Ratio Preserved */}
+            {/* Right Founders Couple High-Res Photograph With Original Torn Effect */}
             <motion.div
               initial={{ opacity: 0, scale: 0.98 }}
               whileInView={{ opacity: 1, scale: 1 }}
@@ -188,17 +188,15 @@ export default function AboutPage() {
               className="lg:col-span-7 relative"
             >
               <div className="relative mx-auto max-w-2xl">
-                {/* Soft Studio Card Base Behind Lower Portion So Rohan's Head Rises Cleanly Above */}
-                <div className="hidden sm:block absolute inset-x-0 bottom-0 top-[23%] rounded-2xl bg-gradient-to-br from-purple-50 to-amber-50/40 shadow-[0_14px_34px_rgba(76,29,149,0.08)] border border-purple-100/80 pointer-events-none" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/about/founders-couple.webp"
+                  src="/about/founders-couple.png"
                   alt="Founders Shraddha Wakkar and Rohan Wakkar at Gift Art Studio"
-                  width={1182}
-                  height={534}
+                  width={1024}
+                  height={598}
                   loading="eager"
                   decoding="sync"
-                  className="relative z-10 w-full h-auto rounded-2xl object-contain block"
+                  className="w-full h-auto object-contain block"
                 />
               </div>
             </motion.div>
