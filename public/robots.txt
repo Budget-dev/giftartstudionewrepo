@@ -1,0 +1,21 @@
+# GiftArtStudio (gift.studio) - Search Engine Crawler Directives
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /shipping
+Disallow: /shipping/
+Disallow: /checkout
+Disallow: /account
+Disallow: /cart
+Disallow: /login
+Disallow: /signup
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Googlebot-Image
+Allow: /
+
+Sitemap: https://giftartstudio.com/sitemap.xml
+Host: https://giftartstudio.com

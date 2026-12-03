@@ -64,14 +64,20 @@ export function DynamicSEO() {
 
     try {
       const isProductPage = !!productData;
+      const isHomepage = pathname === '/';
       const productSeo = productData?.seo || {};
 
+      // Preserve static route-specific titles/descriptions on core pages (about, contact, blog, collections, etc.)
+      if (!isProductPage && !isHomepage) {
+        return;
+      }
+
       // Priority: Product SEO > Global SEO > Default
-      const title = productSeo.title || productData?.name || globalSeo.defaultTitle || 'GiftArtStudio | Magical Personalized Gifts';
-      const description = productSeo.description || productData?.description || globalSeo.defaultDescription || 'Discover premium handcrafted gifts for kids and adults.';
+      const title = productSeo.title || productData?.name || globalSeo.defaultTitle || 'GiftArtStudio (gift.studio) | Personalized Gifts, Custom Hampers & Unique Gift Ideas Near You';
+      const description = productSeo.description || productData?.description || globalSeo.defaultDescription || 'Discover GiftArtStudio (gift.studio) — personalized gifts, engraved bottles, kids school bags & corporate hampers with free delivery across India.';
       const keywords = productSeo.keywords || globalSeo.keywords || '';
-      const ogImage = productSeo.ogImage || productData?.image || globalSeo.ogImage || '';
-      const canonical = productSeo.canonicalUrl || `${globalSeo.canonicalBase || ''}${pathname}`;
+      const ogImage = productSeo.ogImage || productData?.image || globalSeo.ogImage || 'https://rohanwakkar.sirv.com/Banners/main-home-banner-website-design-home-page.png';
+      const canonical = productSeo.canonicalUrl || `${globalSeo.canonicalBase || 'https://giftartstudio.com'}${pathname === '/' ? '' : pathname}`;
       const noIndex = productSeo.noIndex === true;
 
       document.title = title;

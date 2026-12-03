@@ -149,6 +149,7 @@ const CORE_ITEMS = [
   { label: 'Magical Reels', href: '/admin/reels', icon: Video },
   { label: 'Purchase Popups', href: '/admin/popups', icon: BellRing },
   { label: 'Art Gallery', href: '/admin/art-gallery', icon: Palette },
+  { label: 'Blog Studio', href: '/admin/blogs', icon: FileText },
   { label: 'Coupons', href: '/admin/coupons', icon: Ticket },
   { label: 'RTO Management', href: '/admin/rto', icon: Undo2 },
   { label: 'SEO Settings', href: '/admin/seo', icon: Search },

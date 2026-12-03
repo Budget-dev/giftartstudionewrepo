@@ -1,5 +1,8 @@
 const fs = require('fs');
 const path = require('path');
+const { generateSeoFiles } = require('./generate-seo-files');
+
+generateSeoFiles();
 
 const ROOT = path.resolve(__dirname, '..');
 const NEXT_STATIC = path.join(ROOT, '.next', 'static');

@@ -14,12 +14,67 @@ import GrandOpeningOverlay from '@/components/GrandOpeningOverlay';
 import { CartDrawer } from '@/components/cart-drawer';
 import { AnalyticsTracker } from '@/components/analytics-tracker';
 import { CatalogPrefetcher } from '@/components/catalog-prefetcher';
+import { StructuredData } from '@/components/seo/structured-data';
+import { BRAND_SEO, SITE_URL } from '@/lib/seo-config';
 
 export const metadata: Metadata = {
-  title: 'GiftArtStudio | Magical Personalized Gifts',
-  description: 'Unique, premium, and personalized greetings handcrafted with love.',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: BRAND_SEO.defaultTitle,
+    template: '%s | GiftArtStudio (gift.studio)',
+  },
+  description: BRAND_SEO.defaultDescription,
+  keywords: BRAND_SEO.keywords,
+  applicationName: BRAND_SEO.name,
+  authors: [{ name: BRAND_SEO.name, url: SITE_URL }],
+  creator: BRAND_SEO.name,
+  publisher: BRAND_SEO.name,
+  alternates: {
+    canonical: '/',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    url: SITE_URL,
+    siteName: `${BRAND_SEO.name} (${BRAND_SEO.shortName})`,
+    title: BRAND_SEO.defaultTitle,
+    description: BRAND_SEO.defaultDescription,
+    images: [
+      {
+        url: BRAND_SEO.ogImage,
+        width: 1200,
+        height: 630,
+        alt: 'GiftArtStudio — Personalized Gifts & Handcrafted Studio',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: BRAND_SEO.defaultTitle,
+    description: BRAND_SEO.defaultDescription,
+    images: [BRAND_SEO.ogImage],
+  },
+  manifest: '/manifest.webmanifest',
   icons: {
-    icon: 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><defs><linearGradient id=%22g%22 x1=%220%%22 y1=%220%%22 x2=%22100%%22 y2=%22100%%22><stop offset=%220%%22 style=%22stop-color:%230369A1%22/><stop offset=%22100%%22 style=%22stop-color:%23BAE6FD%22/></linearGradient></defs><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22url(%23g)%22/><text y=%22.75em%22 x=%2250%%22 text-anchor=%22middle%22 font-size=%2265%22 font-weight=%22900%22 font-family=%22Nunito, sans-serif%22 fill=%22white%22>G</text></svg>',
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32 48x48' },
+      { url: '/icon-48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    shortcut: ['/favicon.ico'],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 };
 
@@ -43,6 +98,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&family=Baloo+2:wght@400..800&family=Poppins:ital,wght@0,400;0,600;0,700;0,900;1,600&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,600;1,700&family=Montserrat:ital,wght@0,500;0,700;0,900;1,700&family=Oswald:wght@500;700&family=Pacifico&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
       </head>
       <body suppressHydrationWarning className="font-body antialiased selection:bg-primary/30 lg:pb-0 pb-20">
+        <StructuredData />
         <FirebaseClientProvider>
           <DynamicSEO />
           <AnalyticsTracker />

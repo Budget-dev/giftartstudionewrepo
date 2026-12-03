@@ -1109,6 +1109,13 @@ service cloud.firestore {
       allow read, write: if isSuperOwner();
     }
 
+    // Blogs: Public read for published posts (and non-existent doc checks); super owner full control.
+    match /blogs/{blogId} {
+      allow get: if isSuperOwner() || resource == null || (('published' in resource.data) && resource.data.published == true);
+      allow list: if isSuperOwner() || (('published' in resource.data) && resource.data.published == true);
+      allow create, update, delete: if isSuperOwner();
+    }
+
     // Catch-all: Default deny for all non-super-owners on unlisted collections (e.g. analytics)
     match /{path=**} {
       allow read, write: if isSuperOwner();

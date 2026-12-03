@@ -26,7 +26,8 @@ import {
   Briefcase,
   Truck,
   ChevronDown,
-  Info
+  Info,
+  BookOpen
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
@@ -143,6 +144,12 @@ const NAV_STRUCTURE = [
     icon: Palette,
     type: 'link',
     href: '/art-gallery'
+  },
+  {
+    label: 'BLOG',
+    icon: BookOpen,
+    type: 'link',
+    href: '/blog'
   },
 ];
 

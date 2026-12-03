@@ -139,6 +139,10 @@ export function MobileFooter({ cms }: MobileFooterProps) {
               <ul className="grid grid-cols-1 gap-3">
                 {[
                   { label: "About Us", href: "/about" },
+                  { label: "Collections", href: "/collections" },
+                  { label: "Best Sellers", href: "/shop/new/best-sellers" },
+                  { label: "Blog & Gift Guides", href: "/blog" },
+                  { label: "Corporate Gifts", href: "/corporate-gifts" },
                   { label: "Art Gallery", href: "/art-gallery" },
                   { label: "Register as an Artist", href: "/art-gallery/register" },
                   { label: "Contact Us", href: "/contact" },

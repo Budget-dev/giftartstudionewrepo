@@ -60,26 +60,32 @@ function Footerdemo() {
           <div>
             <h3 className="mb-4 text-lg font-black uppercase tracking-widest">Quick Links</h3>
             <nav className="space-y-3 text-sm font-bold">
-              <a href="/" className="block transition-colors hover:text-sky-600">
+              <a href="/" className="block transition-colors hover:text-purple-600">
                 Home
               </a>
-              <a href="/about" className="block transition-colors hover:text-sky-600">
+              <a href="/about" className="block transition-colors hover:text-purple-600">
                 About Us
               </a>
-              <a href="/collections" className="block transition-colors hover:text-sky-600">
+              <a href="/collections" className="block transition-colors hover:text-purple-600">
                 Collections
               </a>
-              <a href="/corporate-gifts" className="block transition-colors hover:text-sky-600">
+              <a href="/shop/new/best-sellers" className="block transition-colors hover:text-purple-600">
+                Best Sellers
+              </a>
+              <a href="/corporate-gifts" className="block transition-colors hover:text-purple-600">
                 Corporate Gifts
               </a>
-              <a href="/art-gallery" className="block transition-colors hover:text-sky-600">
+              <a href="/blog" className="block transition-colors hover:text-purple-600">
+                Blog &amp; Gift Guides
+              </a>
+              <a href="/art-gallery" className="block transition-colors hover:text-purple-600">
                 Art Gallery
               </a>
-              <a href="/art-gallery/register" className="block transition-colors text-purple-600 hover:text-purple-700">
-                Register as an Artist
+              <a href="/track-order" className="block transition-colors hover:text-purple-600">
+                Track Order
               </a>
-              <a href="/contact" className="block transition-colors hover:text-sky-600">
-                Contact
+              <a href="/contact" className="block transition-colors hover:text-purple-600">
+                Contact Us
               </a>
             </nav>
           </div>
