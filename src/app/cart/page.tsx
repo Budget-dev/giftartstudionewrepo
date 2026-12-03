@@ -121,16 +121,12 @@ export default function CartPage() {
                 </AnimatePresence>
               </div>
             ) : (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="text-center py-12 sm:py-16 px-6 bg-white rounded-[2.5rem] border border-purple-100/80 shadow-sm space-y-5"
-              >
-                <motion.div
-                  animate={{ y: [0, -6, 0] }}
-                  transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-                  className="w-40 h-40 sm:w-48 sm:h-48 mx-auto"
+              <div className="text-center py-12 sm:py-16 px-6 bg-white rounded-[2.5rem] border border-purple-100/80 shadow-sm space-y-5">
+                <div
+                  className="w-40 h-40 sm:w-48 sm:h-48 mx-auto animate-bounce"
+                  style={{ animationDuration: '3.2s' }}
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/empty-cart-cartoon.jpg"
                     alt="Sad little kid holding empty shopping bag"
@@ -139,7 +135,7 @@ export default function CartPage() {
                     decoding="sync"
                     className="w-full h-full object-contain mix-blend-multiply"
                   />
-                </motion.div>
+                </div>
                 <div className="space-y-1.5">
                   <h2 className="text-lg sm:text-xl font-black text-slate-900">Aww... Your Gift Bag is Still Empty!</h2>
                   <p className="text-slate-500 text-xs sm:text-sm font-medium max-w-xs mx-auto">
@@ -149,7 +145,7 @@ export default function CartPage() {
                 <Button asChild className="rounded-full text-white px-8 h-12 bg-purple-600 hover:bg-purple-700 font-bold text-xs uppercase tracking-wider shadow-lg shadow-purple-600/20">
                   <Link href="/collections">Discover Gifts</Link>
                 </Button>
-              </motion.div>
+              </div>
             )}
           </div>
 
