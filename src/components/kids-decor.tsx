@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Star, Sparkles, Heart } from 'lucide-react';
+import { Star, Heart } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export function KidsDecor() {
@@ -26,7 +26,7 @@ export function KidsDecor() {
         transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
         className="absolute top-[40%] right-[12%]"
       >
-        <Sparkles className="w-12 h-12 text-sky-400" />
+        <Heart className="w-12 h-12 text-sky-400" />
       </motion.div>
 
       <motion.div

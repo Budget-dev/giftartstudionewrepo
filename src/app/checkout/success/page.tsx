@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, ShoppingBag, ArrowRight, Star, Heart, Sparkles, MapPin, ShieldCheck, Truck, Copy, Check } from 'lucide-react';
+import { CheckCircle2, ShoppingBag, ArrowRight, Star, Heart, MapPin, ShieldCheck, Truck, Copy, Check } from 'lucide-react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useCart } from '@/lib/store/cart-context';
@@ -62,7 +62,6 @@ function SuccessContent() {
             transition={{ duration: 10, repeat: Infinity, ease: 'linear' }}
             className="absolute -inset-4 border-2 border-dashed border-purple-200 rounded-full"
            />
-           <Sparkles className="absolute -top-4 -right-4 h-8 w-8 text-amber-400 animate-pulse" />
         </div>
         
         <div className="space-y-4">

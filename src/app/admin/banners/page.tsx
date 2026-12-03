@@ -8,7 +8,6 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
-  Sparkles,
   Loader2,
   Layers,
   Clock,
@@ -441,7 +440,7 @@ export default function AdminBannersPage() {
               disabled={isSeeding}
               className="rounded-2xl border-purple-200 text-purple-700 hover:bg-purple-50 text-xs font-bold h-11"
             >
-              {isSeeding ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <Sparkles className="w-4 h-4 mr-1.5 text-purple-600" />}
+              {isSeeding ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <Upload className="w-4 h-4 mr-1.5 text-purple-600" />}
               Load Existing Banner
             </Button>
           )}
@@ -524,7 +523,7 @@ export default function AdminBannersPage() {
                 disabled={isSeeding}
                 className="w-full sm:w-auto rounded-xl border-purple-200 text-purple-700 text-xs font-bold"
               >
-                {isSeeding ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <Sparkles className="w-4 h-4 mr-1.5 text-purple-600" />}
+                {isSeeding ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <Upload className="w-4 h-4 mr-1.5 text-purple-600" />}
                 Import Existing Banner
               </Button>
               <Button
@@ -863,7 +862,7 @@ export default function AdminBannersPage() {
                               onClick={() => setOverlay(prev => ({ ...prev, ...preset.patch }))}
                               className="px-2.5 py-1 rounded-lg bg-white hover:bg-purple-100 border border-purple-200 text-[10px] font-bold text-purple-800 transition-colors"
                             >
-                              <Sparkles className="w-2.5 h-2.5 inline mr-1 text-purple-600" />
+                              <Layers className="w-2.5 h-2.5 inline mr-1 text-purple-600" />
                               {preset.name}
                             </button>
                           ))}

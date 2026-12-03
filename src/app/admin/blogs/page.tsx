@@ -43,7 +43,6 @@ import {
   Trash2,
   ExternalLink,
   Search,
-  Sparkles,
   Loader2,
   UploadCloud,
   Globe,
@@ -324,7 +323,7 @@ export default function AdminBlogsPage() {
             onClick={handleImportStarters}
             className="rounded-xl border-purple-200 text-purple-700 hover:bg-purple-50 h-11 font-bold text-xs gap-1.5"
           >
-            {isImporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            {isImporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
             Import Starter SEO Guides
           </Button>
           <Button

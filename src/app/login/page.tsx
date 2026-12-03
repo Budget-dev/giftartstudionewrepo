@@ -108,7 +108,7 @@ export default function LoginPage() {
         );
       }
 
-      toast({ title: 'Welcome Back! ✨', description: 'Signed in successfully.' });
+      toast({ title: 'Welcome Back!', description: 'Signed in successfully.' });
       router.push(isAdmin ? '/admin/dashboard' : redirectTo);
     } catch (error: any) {
       console.error('Google login error:', error);
@@ -155,7 +155,7 @@ export default function LoginPage() {
       }
 
       toast({
-        title: 'Login Successful! ✨',
+        title: 'Login Successful!',
         description: `Welcome back, ${user.displayName || user.email}!`,
       });
 
@@ -260,7 +260,7 @@ export default function LoginPage() {
           { merge: true }
         );
       }
-      toast({ title: 'Login Successful! ✨', description: 'Signed in via Mobile OTP.' });
+      toast({ title: 'Login Successful!', description: 'Signed in via Mobile OTP.' });
       router.push(redirectTo);
     } catch (err: any) {
       toast({

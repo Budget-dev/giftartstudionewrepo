@@ -6,7 +6,6 @@ import {
   Plus, 
   Trash2, 
   ImagePlus, 
-  Sparkles, 
   CheckCircle2, 
   Loader2, 
   ExternalLink,
@@ -786,7 +785,7 @@ export function ProductEditor({
         // Edit existing product
         await updateDoc(doc(db, 'products', productToEdit.id), payload);
         toast({
-          title: effectivePublish ? 'Product Updated & Live! ✨' : 'Saved as Draft',
+          title: effectivePublish ? 'Product Updated & Live!' : 'Saved as Draft',
           description: effectivePublish
             ? `"${name}" changes are now published across the store.`
             : `"${name}" is saved as a Draft (hidden from customers until published).`
@@ -832,7 +831,7 @@ export function ProductEditor({
         { id: 'basics', icon: Info, label: '1. Basics & Price' },
         { id: 'images', icon: ImagePlus, label: `2. Full-Width Photos (${imageUrls.filter(u => u.trim()).length})` },
         { id: 'variants', icon: Layers, label: `3. Designs & Variants (${designs.length > 0 ? `${designs.length} Designs` : `${colors.length} Colours`})` },
-        { id: 'details', icon: Sparkles, label: '4. Details & Customization' },
+        { id: 'details', icon: Tag, label: '4. Details & Customization' },
       ].map((t) => {
         const Icon = t.icon;
         const isActive = activeTab === t.id;
@@ -1021,7 +1020,7 @@ export function ProductEditor({
                   >
                     <option value="None">None (Standard)</option>
                     <option value="Best Seller">⭐ Best Seller (Features in Collections)</option>
-                    <option value="New Arrival">✨ New Arrival (Features in Collections)</option>
+                    <option value="New Arrival">New Arrival (Features in Collections)</option>
                     <option value="Trending">🔥 Trending Now</option>
                     <option value="Hot Deal">💥 Hot Deal</option>
                     <option value="Festive Special">🎉 Festive Special</option>
@@ -1431,7 +1430,7 @@ export function ProductEditor({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <Label className="text-xs font-black uppercase tracking-wider text-purple-950 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                      <Layers className="w-3.5 h-3.5 text-purple-600" />
                       <span>Selectable Product Designs (Optional)</span>
                     </Label>
                     <p className="text-[11px] text-slate-600 mt-0.5">
@@ -1606,7 +1605,7 @@ export function ProductEditor({
 
               {/* Info banner */}
               <div className="p-3.5 rounded-2xl bg-purple-50/70 border border-purple-200 flex items-start gap-3">
-                <Sparkles className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
+                <Layers className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
                 <div className="text-xs text-purple-900 leading-relaxed">
                   <p className="font-bold">Dynamic Colour Variant Management</p>
                   <p className="text-[11px] text-purple-700 mt-0.5">
@@ -1993,7 +1992,7 @@ export function ProductEditor({
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="text-xs font-black text-purple-950 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                      <Tag className="w-3.5 h-3.5 text-purple-600" />
                       <span>Allow Customer Customization?</span>
                     </span>
                     <p className="text-[10px] text-purple-700 font-medium mt-0.5">

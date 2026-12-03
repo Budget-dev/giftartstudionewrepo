@@ -5,7 +5,7 @@ import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { KidsDecor } from '@/components/kids-decor';
 import { ProductCard } from '@/components/product-card';
-import { Sparkles, Star, TrendingUp, Gem, Tag, Leaf, Loader2 } from 'lucide-react';
+import { Gift, Star, TrendingUp, Gem, Tag, Leaf, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
@@ -14,7 +14,7 @@ import { cacheProducts } from '@/lib/product-cache';
 
 const COLLECTIONS = [
   { name: 'Best Sellers', icon: Star, color: 'text-amber-500', bg: 'bg-amber-50' },
-  { name: 'New Arrivals', icon: Sparkles, color: 'text-sky-500', bg: 'bg-sky-50' },
+  { name: 'New Arrivals', icon: Gift, color: 'text-sky-500', bg: 'bg-sky-50' },
   { name: 'Trending', icon: TrendingUp, color: 'text-rose-500', bg: 'bg-rose-50' },
   { name: 'Premium', icon: Gem, color: 'text-indigo-500', bg: 'bg-indigo-50' },
   { name: 'Budget Gifts', icon: Tag, color: 'text-emerald-500', bg: 'bg-emerald-50' },
@@ -121,7 +121,7 @@ export default function CollectionsPage() {
           <section>
             <div className="flex items-center justify-between mb-6 border-b border-slate-50 pb-3">
               <h2 className="text-xl font-headline font-black text-slate-800 flex items-center gap-3 uppercase tracking-tight">
-                <Sparkles className="h-5 w-5 text-purple-600 fill-purple-500" /> New Arrivals
+                <Gift className="h-5 w-5 text-purple-600" /> New Arrivals
               </h2>
               <Link href="/shop/new/new-collection" className="text-[10px] font-black text-purple-600 uppercase tracking-widest hover:underline">View All</Link>
             </div>

@@ -2,7 +2,7 @@
 
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ShoppingBag, Package, ChevronRight, Truck, CheckCircle2, Clock, Sparkles } from 'lucide-react';
+import { ShoppingBag, Package, ChevronRight, Truck, CheckCircle2, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useUser, useCollection, useFirestore } from '@/firebase';

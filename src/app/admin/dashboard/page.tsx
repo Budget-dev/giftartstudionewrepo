@@ -17,7 +17,6 @@ import {
   MoreVertical,
   Eye,
   Calendar,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
   Loader2,

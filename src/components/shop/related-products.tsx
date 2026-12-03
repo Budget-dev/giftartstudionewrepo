@@ -2,7 +2,7 @@
 
 import { useMemo, useEffect } from 'react';
 import { ProductCard } from '@/components/product-card';
-import { Sparkles, Loader2 } from 'lucide-react';
+import { Gift, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
@@ -43,7 +43,7 @@ export function RelatedProducts({ currentProductId, category }: RelatedProductsP
       <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-6 md:mb-8 space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/80 backdrop-blur-md rounded-full border border-slate-100 shadow-sm">
-            <Sparkles className="h-3.5 w-3.5 text-sky-500" />
+            <Gift className="h-3.5 w-3.5 text-sky-500" />
             <span className="text-[10px] font-black text-sky-600 uppercase tracking-widest">Handpicked Magic</span>
           </div>
           <h3 className="text-2xl md:text-3xl font-headline font-black text-slate-800 tracking-tight">

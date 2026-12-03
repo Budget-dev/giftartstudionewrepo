@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Sparkles, HelpCircle, ArrowRight } from 'lucide-react';
+import { Gift, HelpCircle, ArrowRight } from 'lucide-react';
 import { HOMEPAGE_FAQS } from '@/lib/seo-config';
 
 const POPULAR_LINKS = [
@@ -24,7 +24,7 @@ export function SeoBrandShowcase() {
         {/* Semantic H1 & Concise Official Brand Overview */}
         <div className="bg-white rounded-3xl border border-purple-100/80 shadow-xs p-6 sm:p-8 space-y-4">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200/80 text-[10px] font-black uppercase tracking-widest">
-            <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+            <Gift className="w-3.5 h-3.5 text-purple-600" />
             <span>Official Online Store • giftartstudio.com</span>
           </div>
 

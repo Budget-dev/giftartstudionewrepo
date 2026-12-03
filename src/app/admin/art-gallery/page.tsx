@@ -15,7 +15,6 @@ import {
   Edit, 
   Trash2, 
   Eye, 
-  Sparkles, 
   Mail, 
   Phone, 
   MapPin, 
@@ -612,7 +611,7 @@ export default function AdminArtGalleryPage() {
         <Card className="rounded-2xl border-slate-100 shadow-sm bg-white p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-rose-600 uppercase">Pending Artworks</span>
-            <Sparkles className="w-4 h-4 text-rose-500" />
+            <Clock className="w-4 h-4 text-rose-500" />
           </div>
           <p className="text-2xl font-black text-rose-600 mt-2">{metrics.pendingArtworks}</p>
           <span className="text-[10px] text-slate-400 font-medium">Awaiting Price &amp; Approval</span>
@@ -1419,7 +1418,7 @@ export default function AdminArtGalleryPage() {
               onClick={handleConfirmPublishArtwork}
               className="rounded-xl h-11 px-6 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs shadow-md shadow-purple-600/20"
             >
-              {isProcessingArtwork ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <Sparkles className="w-4 h-4 mr-1.5" />}
+              {isProcessingArtwork ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <CheckCircle2 className="w-4 h-4 mr-1.5" />}
               Publish to Art Gallery
             </Button>
           </DialogFooter>

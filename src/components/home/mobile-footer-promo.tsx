@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Medal, Sparkles, Heart, Truck } from 'lucide-react';
+import { Medal, Gift, Heart, Truck } from 'lucide-react';
 
 interface MobileFooterPromoProps {
   cms?: any;
@@ -9,7 +9,7 @@ interface MobileFooterPromoProps {
 
 const TRUST_ITEMS = [
   { icon: Medal, label: 'Premium Quality' },
-  { icon: Sparkles, label: 'Unique & Personalised' },
+  { icon: Gift, label: 'Unique & Personalised' },
   { icon: Heart, label: 'Loved by Thousands' },
   { icon: Truck, label: 'Fast & Free Delivery' },
 ];

@@ -3,7 +3,7 @@
 import React, { useCallback, useMemo, useEffect } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ProductCard } from '@/components/product-card';
-import { ChevronLeft, ChevronRight, Rocket, Sparkles, ArrowRight, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Rocket, ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
@@ -57,7 +57,7 @@ export function TrendingCarousel() {
         >
           <div className="space-y-4 text-center md:text-left">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-rose-50 text-rose-600 rounded-full text-[10px] font-black uppercase tracking-[0.2em]">
-              <Sparkles className="h-3.5 w-3.5" /> Popular Right Now
+              <Rocket className="h-3.5 w-3.5" /> Popular Right Now
             </div>
             <h2 className="text-4xl md:text-5xl lg:text-6xl font-headline font-black text-slate-800 tracking-tight leading-tight">
               Trending <span className="text-sky-600 italic relative inline-block">

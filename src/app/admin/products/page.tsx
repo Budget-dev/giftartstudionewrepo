@@ -11,7 +11,6 @@ import {
   Box,
   Package,
   CheckCircle2,
-  Sparkles,
   Loader2,
   ExternalLink,
   Layers,
@@ -230,7 +229,7 @@ export default function AdminProductsPage() {
                             <p className="font-bold text-slate-800 text-xs">{p.name || p.title}</p>
                             <div className="flex items-center gap-2 mt-0.5">
                               <span className="text-[10px] text-slate-400 font-semibold">
-                                {p.isPersonalizable ? '✨ Custom Name' : 'Standard'}
+                                {p.isPersonalizable ? 'Custom Name' : 'Standard'}
                               </span>
                               {p.badge && (
                                 <span className="text-[9px] font-black text-purple-700 bg-purple-50 px-1.5 py-0.2 rounded border border-purple-200">

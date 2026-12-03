@@ -1,7 +1,7 @@
 "use client";
 
 import Image from 'next/image';
-import { Heart, Instagram, Sparkles, Star } from 'lucide-react';
+import { Heart, Instagram, Star } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const IG_POSTS = [
@@ -16,9 +16,6 @@ const IG_POSTS = [
 export function InstagramSection() {
   return (
     <section className="py-24 bg-white relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-32 h-32 text-pink-100 animate-pulse opacity-20">
-        <Sparkles className="w-full h-full" />
-      </div>
       <Heart className="absolute bottom-20 left-10 w-12 h-12 text-rose-100 animate-float opacity-40" />
       <Star className="absolute top-40 left-1/4 w-8 h-8 text-amber-100 animate-pulse" />
 

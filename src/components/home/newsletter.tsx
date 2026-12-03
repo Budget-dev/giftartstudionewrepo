@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Send, Plane, Sparkles, Gift } from 'lucide-react';
+import { Send, Plane, Gift } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
@@ -26,7 +26,6 @@ export function Newsletter() {
         </motion.div>
         
         <Plane className="absolute bottom-20 right-20 w-16 h-16 text-white/10 rotate-12 animate-float" />
-        <Sparkles className="absolute top-10 right-1/4 w-8 h-8 text-white/30 animate-pulse" />
         
         <div className="max-w-2xl mx-auto space-y-8 relative z-10">
           <motion.div 
@@ -36,7 +35,7 @@ export function Newsletter() {
             viewport={{ once: true }}
             className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-4 py-2 rounded-full border border-white/30"
           >
-            <Sparkles className="h-3.5 w-3.5 text-white" />
+            <Gift className="h-3.5 w-3.5 text-white" />
             <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Join the Family</span>
           </motion.div>
           

@@ -3,7 +3,7 @@
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { KidsDecor } from '@/components/kids-decor';
-import { Heart, Sparkles, ShieldCheck, Users, Star, Quote } from 'lucide-react';
+import { Heart, ShieldCheck, Users, Star, Quote } from 'lucide-react';
 import { WavySeparator } from '@/components/ui/wavy-separator';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
@@ -103,7 +103,7 @@ export default function AboutPage() {
               desc: "Every item is meticulously prepared in our boutique studio, ensuring a level of care that machines simply can't replicate." 
             },
             { 
-              icon: Sparkles, 
+              icon: Star, 
               title: "Uniquely Yours", 
               desc: "Personalization isn't an add-on; it's our core. We believe every child's world should reflect their unique personality." 
             },

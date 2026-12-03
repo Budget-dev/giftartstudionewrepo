@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, Heart, X, ArrowRight, Sparkles, ShoppingCart } from 'lucide-react';
+import { ShoppingBag, Heart, X, ArrowRight, ShoppingCart } from 'lucide-react';
 import { useCart } from '@/lib/store/cart-context';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';

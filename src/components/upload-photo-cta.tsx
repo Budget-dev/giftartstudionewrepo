@@ -2,15 +2,13 @@
 "use client";
 
 import { Button } from '@/components/ui/button';
-import { ImagePlus, Sparkles, Wand2 } from 'lucide-react';
+import { ImagePlus, Wand2 } from 'lucide-react';
 import Image from 'next/image';
 
 export function UploadPhotoCTA() {
   return (
     <section className="py-24 container mx-auto px-4">
       <div className="bg-[linear-gradient(135deg,#FFF0F5_0%,#FFDCE8_100%)] rounded-[3rem] p-10 md:p-16 flex flex-col md:flex-row items-center gap-12 border-4 border-white shadow-2xl relative overflow-hidden">
-        <Sparkles className="absolute top-10 left-10 text-primary opacity-20 h-20 w-20 animate-pulse" />
-        
         <div className="relative w-full md:w-1/2 aspect-square max-w-sm rounded-[2.5rem] overflow-hidden shadow-2xl border-8 border-white bg-white group rotate-2 hover:rotate-0 transition-transform duration-500">
            <Image 
              src="https://picsum.photos/seed/upload-demo/600/600" 

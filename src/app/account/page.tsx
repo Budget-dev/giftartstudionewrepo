@@ -18,7 +18,6 @@ import {
   Calendar,
   Loader2,
   Save,
-  Sparkles,
   ShoppingBag,
   Heart,
   Truck,
@@ -96,7 +95,7 @@ export default function ProfilePage() {
         await updateProfile(auth.currentUser, { displayName: cleanName }).catch(() => {});
       }
       toast({
-        title: 'Profile Saved! ✨',
+        title: 'Profile Saved!',
         description: 'Your personal GiftArtStudio details have been updated.',
       });
     } catch (err) {
@@ -135,7 +134,6 @@ export default function ProfilePage() {
       {/* Cartoonistic Pastel Hero Welcome Card */}
       <div className="relative overflow-hidden rounded-[2.2rem] bg-gradient-to-br from-[#f3e8ff] via-[#fce7f3] to-[#e0f2fe] border-2 border-white shadow-[0_14px_40px_rgba(124,58,237,0.12)] p-5 sm:p-8">
         <Star className="w-5 h-5 text-amber-400 fill-amber-300 absolute top-4 right-5 animate-pulse" />
-        <Sparkles className="w-5 h-5 text-purple-400 absolute bottom-4 right-8 opacity-70" />
 
         <div className="flex flex-col sm:flex-row items-center gap-5 sm:gap-7">
           <motion.div
@@ -160,7 +158,7 @@ export default function ProfilePage() {
               <span>{collectorLevel}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-headline font-black text-[#2E1065] tracking-tight leading-tight">
-              Hey, {formData.displayName || user?.displayName || 'Gift Maker'}! ✨
+              Hey, {formData.displayName || user?.displayName || 'Gift Maker'}!
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-purple-900/70 max-w-md">
               Customize your profile details so every personalised gift reaches you seamlessly.
@@ -263,7 +261,7 @@ export default function ProfilePage() {
         {/* Cute Pastel Collector Card + Quick Shortcuts */}
         <div className="space-y-5">
           <Card className="border-2 border-purple-200/70 shadow-[0_12px_30px_rgba(124,58,237,0.12)] rounded-[2.2rem] p-6 bg-gradient-to-br from-[#6d28d9] via-[#7c3aed] to-[#db2777] text-white relative overflow-hidden">
-            <Sparkles className="absolute top-4 right-4 text-amber-200 h-7 w-7 animate-pulse" />
+            <Gift className="absolute top-4 right-4 text-amber-200 h-7 w-7 animate-pulse" />
             <div className="relative z-10 space-y-4">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-[10px] font-black uppercase tracking-widest">
                 <Star className="w-3 h-3 fill-amber-300 text-amber-300" />

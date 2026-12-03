@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, ShoppingBag } from 'lucide-react';
+import { Play, ShoppingBag } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
@@ -76,7 +76,7 @@ export function MagicalPicksMobile({ cms }: { cms?: any }) {
                 />
 
                 <div className="absolute top-2 left-2 w-5 h-5 bg-white/20 backdrop-blur-md rounded-full border border-white/30 flex items-center justify-center">
-                  <Sparkles className="h-2.5 w-2.5 text-white fill-white" />
+                  <Play className="h-2.5 w-2.5 text-white fill-white" />
                 </div>
 
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />

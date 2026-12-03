@@ -25,7 +25,6 @@ import {
   Shield,
   Thermometer,
   Gift,
-  Sparkles,
   Package,
   Flame,
   Scale,
@@ -1147,7 +1146,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                   {/* Highlights Card */}
                   <div className="bg-[#faf5ff] border border-purple-100 rounded-2xl p-4 sm:p-5 space-y-2.5">
                     <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#5f259f]">
-                      <Sparkles className="h-4 w-4 text-[#9333ea]" />
+                      <Gift className="h-4 w-4 text-[#9333ea]" />
                       <span>Product Highlights</span>
                     </div>
                     <ul className="space-y-2">

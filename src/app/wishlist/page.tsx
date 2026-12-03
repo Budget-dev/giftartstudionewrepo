@@ -5,7 +5,7 @@ import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, deleteDoc, doc } from 'firebase/firestore';
 import { useCart } from '@/lib/store/cart-context';
 import { useToast } from '@/hooks/use-toast';
-import { Heart, Trash2, ShoppingCart, Loader2, Gift, ArrowRight, Sparkles } from 'lucide-react';
+import { Heart, Trash2, ShoppingCart, Loader2, Gift, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -116,7 +116,7 @@ export default function WishlistPage() {
           <div className="mb-8 bg-gradient-to-r from-violet-50 via-indigo-50 to-sky-50 border border-indigo-100 rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-500">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center text-indigo-500 shadow-sm shrink-0">
-                <Sparkles className="h-5 w-5 animate-pulse" />
+                <Heart className="h-5 w-5 animate-pulse" />
               </div>
               <div className="text-center sm:text-left">
                 <h3 className="font-bold text-slate-800 text-sm">Save your wishlist permanently!</h3>

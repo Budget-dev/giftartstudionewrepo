@@ -4,7 +4,7 @@
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Truck, Zap, Sparkles } from 'lucide-react';
+import { Truck, Zap, ArrowRight } from 'lucide-react';
 
 export function PromoBanners() {
   return (
@@ -29,7 +29,7 @@ export function PromoBanners() {
            <p className="text-white/80 font-bold uppercase tracking-widest text-sm">On all orders above ₹999</p>
            <Button asChild className="rounded-full bg-white text-[#FF9E7D] hover:bg-white/90 px-10 py-6 h-auto font-black uppercase tracking-widest shadow-xl group/btn">
              <Link href="/collections" className="flex items-center gap-2">
-               Shop Now <Sparkles className="h-4 w-4 group-hover/btn:rotate-12 transition-transform" />
+               Shop Now <ArrowRight className="h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
              </Link>
            </Button>
         </motion.div>
@@ -53,7 +53,7 @@ export function PromoBanners() {
            <p className="text-white/80 font-bold uppercase tracking-widest text-sm">Automated at checkout</p>
            <Button asChild className="rounded-full bg-white text-[#56C5C0] hover:bg-white/90 px-10 py-6 h-auto font-black uppercase tracking-widest shadow-xl group/btn">
              <Link href="/collections" className="flex items-center gap-2">
-               Start Saving <Sparkles className="h-4 w-4 group-hover/btn:rotate-12 transition-transform" />
+               Start Saving <ArrowRight className="h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
              </Link>
            </Button>
         </motion.div>

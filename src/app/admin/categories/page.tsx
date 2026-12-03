@@ -10,7 +10,6 @@ import {
   ArrowDown,
   Crop,
   Upload,
-  Sparkles,
   Loader2,
   ExternalLink,
   CheckCircle2

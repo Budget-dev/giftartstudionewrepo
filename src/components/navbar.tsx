@@ -7,7 +7,7 @@ import {
   Menu,
   Gift,
   X,
-  Sparkles,
+  Star,
   CircleUser,
   ShoppingBag,
   Home,
@@ -70,7 +70,7 @@ const NAV_STRUCTURE = [
   },
   {
     label: 'NEW',
-    icon: Sparkles,
+    icon: Star,
     type: 'dropdown',
     items: [
       { label: 'New Collection', href: '/shop/new/new-collection' },
@@ -381,7 +381,7 @@ export function Navbar() {
                       className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#5f259f] to-[#db2777] text-white shadow-sm"
                     >
                       <div className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-amber-300" />
+                        <Gift className="h-4 w-4 text-amber-300" />
                         <span className="text-xs font-extrabold tracking-wide uppercase">Christmas &amp; Festive Gifts</span>
                       </div>
                       <ArrowRight className="h-3.5 w-3.5" />

@@ -11,7 +11,6 @@ import {
   Database,
   ArrowRight,
   ExternalLink,
-  Sparkles,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -306,7 +305,7 @@ export default function AdminFirebaseStoragePage() {
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4 mr-2" />
+                <Upload className="w-4 h-4 mr-2" />
                 Migrate {totalMediaToMigrate > 0 ? `${totalMediaToMigrate} Item(s)` : 'All Media'}
               </>
             )}

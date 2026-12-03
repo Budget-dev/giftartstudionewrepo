@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from 'framer-motion';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { Gift, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useFirestore, useCollection } from '@/firebase';
@@ -82,7 +82,7 @@ export function FestiveSection({ cms }: FestiveSectionProps) {
     <section className="hidden md:block bg-white py-12 overflow-hidden relative">
       <div className="container mx-auto px-4 mb-10 text-center space-y-3">
         <div className="inline-flex items-center gap-2 px-4 py-2 bg-amber-50 text-amber-600 rounded-full font-black text-[10px] uppercase tracking-[0.2em] border border-amber-100">
-          <Sparkles className="h-3.5 w-3.5" />
+          <Gift className="h-3.5 w-3.5" />
           <span>Seasonal &amp; Sale Specials</span>
         </div>
         <h2 className="text-5xl md:text-7xl font-headline font-black text-slate-800 tracking-tight leading-tight">

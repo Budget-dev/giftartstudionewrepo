@@ -2,7 +2,7 @@
 "use client";
 
 import { Button } from '@/components/ui/button';
-import { Briefcase, CheckCircle2, ChevronRight, Package, Globe, Award, Sparkles } from 'lucide-react';
+import { Briefcase, CheckCircle2, ChevronRight, Package, Globe, Award } from 'lucide-react';
 import Link from 'next/link';
 
 const FEATURES = [
@@ -68,7 +68,7 @@ export function CorporateBanner() {
               <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 to-transparent" />
               <div className="absolute bottom-6 left-6 right-6">
                 <p className="text-white font-black text-xs uppercase tracking-widest flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-sky-400" /> Premium Curation
+                  <Award className="h-4 w-4 text-sky-400" /> Premium Curation
                 </p>
               </div>
            </div>

@@ -2,7 +2,7 @@
 "use client";
 
 import Image from 'next/image';
-import { Instagram, Sparkles } from 'lucide-react';
+import { Instagram } from 'lucide-react';
 
 const SOCIAL_POSTS = [
   { id: 1, seed: 'kids-happy-unboxing' },
@@ -15,9 +15,6 @@ const SOCIAL_POSTS = [
 export function SocialHub() {
   return (
     <section className="py-24 bg-white relative overflow-hidden">
-      {/* Small decorative sparkle */}
-      <Sparkles className="absolute top-10 right-10 text-primary/10 h-16 w-16" />
-      
       <div className="container mx-auto px-4">
         <div className="text-center mb-12 space-y-2">
           <h2 className="text-3xl md:text-4xl font-headline font-black text-slate-800">

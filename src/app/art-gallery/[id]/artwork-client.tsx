@@ -18,7 +18,6 @@ import {
   CheckCircle2, 
   Truck, 
   Package, 
-  Sparkles, 
   ChevronRight, 
   ArrowLeft,
   Heart,
@@ -266,7 +265,7 @@ export default function ArtworkClient({ id }: { id: string }) {
                     : "bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-purple-500/25 active:scale-95"
                 )}
               >
-                <Sparkles className="w-4 h-4 mr-2" />
+                <Palette className="w-4 h-4 mr-2" />
                 {artwork.soldOut ? "Original Already Sold" : "Buy Original Artwork"}
               </Button>
 

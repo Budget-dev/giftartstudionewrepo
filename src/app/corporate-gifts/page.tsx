@@ -14,7 +14,6 @@ import {
   Globe,
   CheckCircle2,
   Search,
-  Sparkles,
   ArrowRight,
   Loader2,
   Building2,
@@ -195,7 +194,7 @@ export default function CorporateGiftsPage() {
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="bg-white rounded-3xl border border-dashed border-purple-200 p-12 text-center space-y-4">
-              <Sparkles className="w-10 h-10 text-purple-400 mx-auto" />
+              <Briefcase className="w-10 h-10 text-purple-400 mx-auto" />
               <div className="space-y-1">
                 <h2 className="text-lg font-black text-slate-800">No Corporate Gifts Found</h2>
                 <p className="text-sm text-slate-500 max-w-md mx-auto">

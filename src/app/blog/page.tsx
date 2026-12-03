@@ -7,7 +7,7 @@ import { Footer } from '@/components/footer';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { BlogPost, BLOG_CATEGORIES, STARTER_BLOGS } from '@/lib/blogs-data';
-import { Search, Sparkles, Clock, Calendar, ArrowRight, BookOpen } from 'lucide-react';
+import { Search, Clock, Calendar, ArrowRight, BookOpen } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
@@ -127,7 +127,7 @@ export default function BlogIndexPage() {
         <section className="container mx-auto px-4 max-w-6xl pt-8 sm:pt-10 space-y-8">
           {!featured ? (
             <div className="bg-white rounded-3xl border border-purple-100 p-12 text-center space-y-3">
-              <Sparkles className="w-10 h-10 text-purple-400 mx-auto" />
+              <BookOpen className="w-10 h-10 text-purple-400 mx-auto" />
               <h2 className="text-lg font-black text-slate-900">No Matching Articles Found</h2>
               <p className="text-xs text-slate-500">Try clearing your search filter or picking another topic.</p>
             </div>

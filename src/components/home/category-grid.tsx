@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import useEmblaCarousel from 'embla-carousel-react';
-import { ChevronLeft, ChevronRight, ArrowRight, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowRight, Gift } from 'lucide-react';
 import { useFirestore, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { getOptimizedImageUrl, getImageTransformStyle } from '@/lib/image-optimizer';
@@ -202,7 +202,7 @@ export function CategoryGrid({ cms, compact = false }: { cms?: any; compact?: bo
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5 md:mb-8">
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-[10px] md:text-xs font-black uppercase tracking-wider mb-2 border border-purple-200/80">
-              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+              <Gift className="w-3.5 h-3.5 text-purple-600" />
               <span>Explore Handcrafted Gifts</span>
             </div>
             <h2 className="font-headline font-black text-2xl md:text-4xl lg:text-5xl text-slate-900 tracking-tight">

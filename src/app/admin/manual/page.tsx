@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Lightbulb,
-  Sparkles,
   ShoppingBag,
   Package,
   Layers,
@@ -475,7 +474,7 @@ export default function AdminManualPage() {
               href="#interactive-simulators"
               className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold text-xs px-4 h-11 rounded-2xl shadow-md transition-all"
             >
-              <Sparkles className="w-4 h-4" />
+              <Play className="w-4 h-4" />
               Practice Simulator
             </a>
           </div>
@@ -621,7 +620,7 @@ export default function AdminManualPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
                 <div className="space-y-1.5">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-700">
-                    <Sparkles className="w-3 h-3" />
+                    <BookOpen className="w-3 h-3" />
                     <span>{activeChapter.badge}</span>
                   </div>
                   <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">

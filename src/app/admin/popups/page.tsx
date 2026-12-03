@@ -11,7 +11,6 @@ import {
   Power,
   CheckCircle2,
   Loader2,
-  Sparkles,
   MapPin,
   Clock,
   ExternalLink,
@@ -384,7 +383,7 @@ export default function AdminPopupsPage() {
               "w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm",
               isWelcomeEnabled ? "bg-amber-500 text-white" : "bg-slate-600 text-white"
             )}>
-              <Sparkles className="w-6 h-6" />
+              <BellRing className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">

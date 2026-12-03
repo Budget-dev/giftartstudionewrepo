@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { CartItem, Product } from '../types';
 
 interface CartContextType {
@@ -22,50 +22,82 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+const buildCartItemKey = (item: {
+  id: string;
+  variantId?: string;
+  selectedDesign?: string;
+  selectedColor?: string;
+  selectedCapacity?: string;
+  selectedSize?: string;
+  personalizationOption?: string;
+  personalizationName?: string;
+}) =>
+  [
+    item.id,
+    item.variantId || item.selectedDesign || '',
+    item.selectedColor || '',
+    item.selectedCapacity || item.selectedSize || '',
+    item.personalizationOption || '',
+    item.personalizationName || ''
+  ].join('-');
+
+const normalizeCartItems = (items: any[]): CartItem[] => {
+  const seenKeys = new Set<string>();
+  return (Array.isArray(items) ? items : []).map((raw, idx) => {
+    const baseKey = raw?.cartItemId || buildCartItemKey(raw || { id: `item-${idx}` }) || `${raw?.id || 'item'}-${idx}`;
+    let uniqueKey = baseKey;
+    let suffix = 1;
+    while (seenKeys.has(uniqueKey)) {
+      uniqueKey = `${baseKey}__${suffix++}`;
+    }
+    seenKeys.add(uniqueKey);
+    return {
+      ...raw,
+      cartItemId: uniqueKey,
+      quantity: Math.max(1, Number(raw?.quantity) || 1),
+      price: Number(raw?.price) || 0,
+    };
+  });
+};
+
+const isExactItemMatch = (item: CartItem, idx: number, identifier: string) => {
+  if (!identifier) return false;
+  if (item.cartItemId && item.cartItemId === identifier) return true;
+  if (buildCartItemKey(item) === identifier) return true;
+  if (`${item.id}-${idx}` === identifier) return true;
+  return false;
+};
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const hasLoadedRef = useRef(false);
 
   const openCart = () => setIsCartOpen(true);
   const closeCart = () => setIsCartOpen(false);
 
-  // Load cart from localStorage on mount
+  // Load & normalize cart from localStorage on mount
   useEffect(() => {
     const savedCart = localStorage.getItem('giftart_cart');
     if (savedCart) {
       try {
-        setCart(JSON.parse(savedCart));
+        const parsed = JSON.parse(savedCart);
+        setCart(normalizeCartItems(parsed));
       } catch (e) {
         console.error('Failed to parse cart', e);
       }
     }
+    hasLoadedRef.current = true;
   }, []);
 
-  // Save cart to localStorage on change
+  // Save cart to localStorage on change (after initial hydration)
   useEffect(() => {
+    if (!hasLoadedRef.current) return;
     localStorage.setItem('giftart_cart', JSON.stringify(cart));
   }, [cart]);
 
-  const buildCartItemKey = (item: {
-    id: string;
-    variantId?: string;
-    selectedDesign?: string;
-    selectedColor?: string;
-    selectedCapacity?: string;
-    selectedSize?: string;
-    personalizationOption?: string;
-    personalizationName?: string;
-  }) =>
-    [
-      item.id,
-      item.variantId || item.selectedDesign || '',
-      item.selectedColor || '',
-      item.selectedCapacity || item.selectedSize || '',
-      item.personalizationOption || '',
-      item.personalizationName || ''
-    ].join('-');
-
   const addToCart = (product: Product, quantity: number, options?: Partial<CartItem>) => {
+    const qtyToAdd = Math.max(1, Number(quantity) || 1);
     setCart(prev => {
       const itemKey = options?.cartItemId || buildCartItemKey({
         id: product.id,
@@ -85,12 +117,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         const newCart = [...prev];
         newCart[existingItemIndex] = {
           ...newCart[existingItemIndex],
-          quantity: newCart[existingItemIndex].quantity + quantity
+          cartItemId: newCart[existingItemIndex].cartItemId || itemKey,
+          quantity: (Number(newCart[existingItemIndex].quantity) || 1) + qtyToAdd
         };
         return newCart;
       }
 
-      const effectivePrice = options?.variantPrice ?? product.price;
+      const effectivePrice = Number(options?.variantPrice ?? product.price) || 0;
       const effectiveImage = options?.variantImage || product.image;
       const effectiveGstType = options?.gstType || product.gstType || 'percentage';
       const effectiveGstRate = options?.gstRate !== undefined ? Number(options.gstRate) : (product.gstRate !== undefined ? Number(product.gstRate) : 0);
@@ -101,7 +134,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         price: effectivePrice,
         image: effectiveImage,
         cartItemId: itemKey,
-        quantity,
+        quantity: qtyToAdd,
         gstType: effectiveGstType,
         gstRate: effectiveGstRate
       }];
@@ -110,17 +143,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const removeFromCart = (identifier: string) => {
-    setCart(prev => prev.filter(item => 
-      (item.cartItemId || item.id) !== identifier && item.id !== identifier
-    ));
+    setCart(prev => {
+      const hasExact = prev.some((item, idx) => isExactItemMatch(item, idx, identifier));
+      return prev.filter((item, idx) =>
+        hasExact ? !isExactItemMatch(item, idx, identifier) : item.id !== identifier
+      );
+    });
   };
 
   const updateQuantity = (identifier: string, quantity: number) => {
-    setCart(prev => prev.map(item => 
-      ((item.cartItemId || item.id) === identifier || item.id === identifier)
-        ? { ...item, quantity: Math.max(1, quantity) }
-        : item
-    ));
+    const nextQty = Math.floor(Number(quantity));
+    if (!Number.isFinite(nextQty) || nextQty < 1) {
+      removeFromCart(identifier);
+      return;
+    }
+    setCart(prev => {
+      const hasExact = prev.some((item, idx) => isExactItemMatch(item, idx, identifier));
+      return prev.map((item, idx) => {
+        const matches = hasExact ? isExactItemMatch(item, idx, identifier) : item.id === identifier;
+        return matches ? { ...item, quantity: nextQty } : item;
+      });
+    });
   };
 
   const clearCart = () => setCart([]);

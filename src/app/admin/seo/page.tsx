@@ -6,7 +6,6 @@ import {
   Type, 
   Save,
   RefreshCw,
-  Sparkles,
   Link2,
   ShieldCheck,
   Search,
@@ -207,7 +206,7 @@ export default function SEOPage() {
                         <img src={formData.ogImage} className="w-full h-full object-cover" alt="OG Preview" />
                       ) : (
                         <div className="text-center opacity-40">
-                          <Sparkles className="h-8 w-8 mx-auto text-slate-300" />
+                          <Globe className="h-8 w-8 mx-auto text-slate-300" />
                           <p className="text-[9px] font-black uppercase tracking-widest mt-2">No Image Linked</p>
                         </div>
                       )}
@@ -355,7 +354,7 @@ export default function SEOPage() {
             <Card className="border-none shadow-sm rounded-[2.5rem] p-8 bg-slate-900 text-white relative overflow-hidden">
                <div className="relative z-10 space-y-6">
                   <div className="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full w-fit border border-white/10">
-                     <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+                     <Search className="h-3.5 w-3.5 text-indigo-400" />
                      <span className="text-[10px] font-black uppercase tracking-widest">SEO Health Tip</span>
                   </div>
                   <p className="text-sm font-medium leading-relaxed italic text-slate-300">

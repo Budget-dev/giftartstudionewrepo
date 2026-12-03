@@ -12,7 +12,6 @@ import {
   User, 
   Calendar, 
   CheckCircle2, 
-  Sparkles,
   ExternalLink,
   Eye,
   Filter
@@ -144,7 +143,7 @@ export default function AdminPaymentsPage() {
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[10px] font-black uppercase tracking-widest">₹100 COD Advances</span>
             <div className="w-9 h-9 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
-              <Sparkles className="h-4 w-4" />
+              <DollarSign className="h-4 w-4" />
             </div>
           </div>
           <div className="text-2xl font-black text-amber-700">
@@ -270,7 +269,7 @@ export default function AdminPaymentsPage() {
                     <TableCell>
                       {isCod ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                          <Sparkles className="h-3 w-3 text-amber-600" />
+                          <Receipt className="h-3 w-3 text-amber-600" />
                           COD Advance (₹100)
                         </span>
                       ) : (

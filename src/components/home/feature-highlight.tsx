@@ -2,7 +2,7 @@
 "use client";
 
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, ChevronRight, ArrowRight, Sparkles } from 'lucide-react';
+import { CheckCircle2, ChevronRight, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
@@ -150,13 +150,12 @@ export function FeatureHighlight() {
                   />
                </motion.div>
 
-               {/* ✨ Sparkles & Stars - Bottom Right */}
+               {/* Decorative Star - Bottom Right */}
                <motion.div 
-                animate={{ opacity: [0.3, 1, 0.3], scale: [0.9, 1.1, 0.9] }}
+                animate={{ opacity: [0.4, 1, 0.4], scale: [0.9, 1.1, 0.9] }}
                 transition={{ duration: 3, repeat: Infinity }}
                 className="absolute -bottom-8 -right-4 md:-bottom-12 md:-right-8 flex gap-4 z-20"
                >
-                 <Sparkles className="w-8 h-8 md:w-12 md:h-12 text-sky-400" />
                  <div className="mt-4 rotate-12">
                    <svg viewBox="0 0 24 24" className="w-6 h-6 md:w-10 md:h-10 text-amber-300 fill-current">
                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />

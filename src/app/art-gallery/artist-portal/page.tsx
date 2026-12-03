@@ -13,7 +13,6 @@ import {
   AlertCircle, 
   LogOut, 
   Eye, 
-  Sparkles, 
   User, 
   KeyRound, 
   Mail, 

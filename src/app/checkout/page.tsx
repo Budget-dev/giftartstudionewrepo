@@ -21,7 +21,6 @@ import {
   Check,
   Zap,
   Lock,
-  Sparkles,
   AlertCircle,
   AlertTriangle,
   RotateCcw,
@@ -1258,7 +1257,6 @@ export default function CheckoutPage() {
                   <div className="w-16 h-16 bg-emerald-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-emerald-500/30">
                     <CheckCircle2 className="h-9 w-9" />
                   </div>
-                  <Sparkles className="h-5 w-5 text-amber-400 absolute -top-1 -right-1 animate-pulse" />
                 </div>
                 <div className="space-y-1.5">
                   <span className="inline-block px-3 py-1 bg-emerald-50 text-emerald-700 text-[11px] font-black uppercase tracking-wider rounded-full border border-emerald-200">

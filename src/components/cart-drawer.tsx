@@ -20,7 +20,6 @@ import {
   ArrowRight,
   Truck,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { getOptimizedImageUrl } from '@/lib/image-optimizer';
 
@@ -106,20 +105,31 @@ export function CartDrawer() {
                   key={itemKey}
                   className="bg-white rounded-2xl p-3 border border-slate-100 shadow-xs flex gap-3 items-start"
                 >
-                  <div className="relative w-18 h-18 w-[72px] h-[72px] rounded-xl overflow-hidden bg-slate-50 border border-slate-100 shrink-0">
+                  <Link
+                    href={`/product?id=${item.id}`}
+                    as={`/product/${item.id}`}
+                    onClick={closeCart}
+                    className="relative w-[72px] h-[72px] rounded-xl overflow-hidden bg-slate-50 border border-slate-100 shrink-0 block"
+                    aria-label={`Preview ${item.name}`}
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={thumb}
                       alt={item.name}
                       className="w-full h-full object-cover"
                     />
-                  </div>
+                  </Link>
 
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-xs font-extrabold text-slate-900 leading-snug line-clamp-2">
+                      <Link
+                        href={`/product?id=${item.id}`}
+                        as={`/product/${item.id}`}
+                        onClick={closeCart}
+                        className="text-xs font-extrabold text-slate-900 leading-snug line-clamp-2 hover:text-purple-700"
+                      >
                         {item.name}
-                      </h4>
+                      </Link>
                       <button
                         type="button"
                         onClick={() => removeFromCart(itemKey)}
@@ -210,8 +220,8 @@ export function CartDrawer() {
                 <span className="text-emerald-600 font-extrabold">FREE</span>
               </div>
               <div className="flex justify-between items-center pt-2 border-t border-slate-100">
-                <span className="text-sm font-black text-slate-900 flex items-center gap-1">
-                  Total <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <span className="text-sm font-black text-slate-900">
+                  Total
                 </span>
                 <span className="text-xl font-black text-slate-900">
                   ₹{total.toLocaleString()}

@@ -13,7 +13,6 @@ import {
   ChevronRight,
   LogOut,
   ChevronDown,
-  Sparkles,
   Baby,
   UserCircle,
   Shapes,
@@ -47,7 +46,7 @@ import {
 const CATALOG_GROUPS = [
   {
     label: 'NEW',
-    icon: Sparkles,
+    icon: Gift,
     hrefPrefix: '/admin/products/new',
     items: [
       { label: 'New Collection', sub: 'new-collection' },

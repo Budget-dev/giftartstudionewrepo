@@ -3,7 +3,7 @@
 import { useMemo, useEffect } from 'react';
 import { ProductCard } from './product-card';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Sparkles, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Gift, Loader2 } from 'lucide-react';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, limit, query } from 'firebase/firestore';
 import Link from 'next/link';
@@ -41,7 +41,7 @@ export function ProductGallery({
         <div className="flex flex-col md:flex-row items-center justify-between mb-12 gap-6">
           <div className="space-y-2 text-center md:text-left">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-sky-50 rounded-full text-[10px] font-black text-sky-600 uppercase tracking-[0.2em] mb-2">
-              <Sparkles className="h-3 w-3" /> Popular Picks
+              <Gift className="h-3 w-3" /> Popular Picks
             </div>
             <h2 className="text-3xl md:text-5xl font-headline font-extrabold flex items-center justify-center md:justify-start gap-4 text-slate-800 tracking-tight">
               {title.split(' ').map((word, i) => (
