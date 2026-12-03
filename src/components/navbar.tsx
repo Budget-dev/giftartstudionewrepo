@@ -153,7 +153,7 @@ const MobileNavItem = ({
 }: {
   item: any;
   pathname: string;
-  onNavigate: () => void;
+  onNavigate: (href: string) => void;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const Icon = item.icon;
@@ -163,7 +163,10 @@ const MobileNavItem = ({
     return (
       <Link
         href={item.href}
-        onClick={onNavigate}
+        onClick={(e) => {
+          e.preventDefault();
+          onNavigate(item.href);
+        }}
         className={cn(
           "flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-200",
           isActive
@@ -207,7 +210,10 @@ const MobileNavItem = ({
           <Link
             key={subItem.href}
             href={subItem.href}
-            onClick={onNavigate}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate(subItem.href);
+            }}
             className={cn(
               "block px-3 py-2 rounded-lg text-xs font-semibold transition-all border-l-2",
               pathname === subItem.href
@@ -235,7 +241,10 @@ export function Navbar() {
     setIsSidebarOpen(false);
   }, [pathname]);
 
-  const closeSidebar = () => setIsSidebarOpen(false);
+  const navigateFromSidebar = (href: string) => {
+    setIsSidebarOpen(false);
+    router.push(href);
+  };
 
   const { cartCount, openCart } = useCart();
   const { user } = useUser();
@@ -309,7 +318,7 @@ export function Navbar() {
                 <div className="flex flex-col min-h-full bg-white">
                   {/* Boutique Header */}
                   <div className="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-[#f3e8ff] via-[#fae8ff] to-white border-b border-purple-100/80">
-                    <Link href="/" onClick={closeSidebar} className="flex items-center">
+                    <Link href="/" onClick={(e) => { e.preventDefault(); navigateFromSidebar('/'); }} className="flex items-center">
                       <img
                         src="/giftartstudio-wordmark.png"
                         alt="GiftArtStudio - Make It Personal!"
@@ -328,7 +337,7 @@ export function Navbar() {
                   <div className="px-4 pt-4 pb-2 space-y-2.5">
                     {user ? (
                       <div className="rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50/70 border border-purple-100 p-3.5 space-y-3">
-                        <Link href="/account" onClick={closeSidebar} className="flex items-center gap-3">
+                        <Link href="/account" onClick={(e) => { e.preventDefault(); navigateFromSidebar('/account'); }} className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center font-black text-sm shadow-sm shrink-0">
                             {user.displayName?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase() || 'G'}
                           </div>
@@ -339,20 +348,20 @@ export function Navbar() {
                           <ChevronRight className="h-4 w-4 text-purple-400 shrink-0" />
                         </Link>
                         <div className="grid grid-cols-2 gap-2">
-                          <Link href="/account/orders" onClick={closeSidebar} className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white border border-purple-100 text-[11px] font-bold text-purple-700 shadow-2xs">
+                          <Link href="/account/orders" onClick={(e) => { e.preventDefault(); navigateFromSidebar('/account/orders'); }} className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white border border-purple-100 text-[11px] font-bold text-purple-700 shadow-2xs">
                             <ShoppingBag className="h-3.5 w-3.5" /> My Orders
                           </Link>
-                          <Link href="/track-order" onClick={closeSidebar} className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white border border-purple-100 text-[11px] font-bold text-slate-700 shadow-2xs">
+                          <Link href="/track-order" onClick={(e) => { e.preventDefault(); navigateFromSidebar('/track-order'); }} className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white border border-purple-100 text-[11px] font-bold text-slate-700 shadow-2xs">
                             <Truck className="h-3.5 w-3.5 text-purple-600" /> Track Order
                           </Link>
                         </div>
                       </div>
                     ) : (
                       <div className="grid grid-cols-2 gap-2">
-                        <Link href="/login" onClick={closeSidebar} className="flex items-center justify-center gap-1.5 h-10 rounded-xl bg-purple-600 text-white font-bold text-xs shadow-sm">
+                        <Link href="/login" onClick={(e) => { e.preventDefault(); navigateFromSidebar('/login'); }} className="flex items-center justify-center gap-1.5 h-10 rounded-xl bg-purple-600 text-white font-bold text-xs shadow-sm">
                           <CircleUser className="h-4 w-4" /> Sign In
                         </Link>
-                        <Link href="/track-order" onClick={closeSidebar} className="flex items-center justify-center gap-1.5 h-10 rounded-xl bg-purple-50 border border-purple-100 text-purple-700 font-bold text-xs">
+                        <Link href="/track-order" onClick={(e) => { e.preventDefault(); navigateFromSidebar('/track-order'); }} className="flex items-center justify-center gap-1.5 h-10 rounded-xl bg-purple-50 border border-purple-100 text-purple-700 font-bold text-xs">
                           <Truck className="h-4 w-4" /> Track Order
                         </Link>
                       </div>
@@ -361,7 +370,7 @@ export function Navbar() {
                     {/* Festive Quick Pill */}
                     <Link
                       href="/shop/new/festive"
-                      onClick={closeSidebar}
+                      onClick={(e) => { e.preventDefault(); navigateFromSidebar('/shop/new/festive'); }}
                       className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#5f259f] to-[#db2777] text-white shadow-sm"
                     >
                       <div className="flex items-center gap-2">
@@ -378,17 +387,17 @@ export function Navbar() {
                       Browse Collections
                     </p>
                     {NAV_STRUCTURE.map((item, idx) => (
-                      <MobileNavItem key={idx} item={item} pathname={pathname} onNavigate={closeSidebar} />
+                      <MobileNavItem key={idx} item={item} pathname={pathname} onNavigate={navigateFromSidebar} />
                     ))}
                   </div>
 
                   {/* Footer Actions */}
                   <div className="px-4 py-4 mt-2 border-t border-slate-100 bg-slate-50/70 space-y-2">
                     <div className="grid grid-cols-2 gap-2">
-                      <Link href="/wishlist" onClick={closeSidebar} className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-700">
+                      <Link href="/wishlist" onClick={(e) => { e.preventDefault(); navigateFromSidebar('/wishlist'); }} className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-700">
                         <Heart className="h-3.5 w-3.5 text-pink-500" /> Wishlist
                       </Link>
-                      <Link href="/shop/new/best-sellers" onClick={closeSidebar} className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-700">
+                      <Link href="/shop/new/best-sellers" onClick={(e) => { e.preventDefault(); navigateFromSidebar('/shop/new/best-sellers'); }} className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-700">
                         <Gift className="h-3.5 w-3.5 text-purple-600" /> Best Sellers
                       </Link>
                     </div>
