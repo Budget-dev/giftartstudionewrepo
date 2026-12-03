@@ -10,6 +10,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   GoogleAuthProvider,
+  browserPopupRedirectResolver,
   sendPasswordResetEmail,
   ConfirmationResult,
   RecaptchaVerifier,
@@ -88,7 +89,7 @@ export default function LoginPage() {
     setLoading(true);
     const provider = new GoogleAuthProvider();
     try {
-      const result = await signInWithPopup(auth, provider);
+      const result = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       const user = result.user;
 
       const isAdmin = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();

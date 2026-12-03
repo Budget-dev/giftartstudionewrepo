@@ -8,7 +8,13 @@ import {
   persistentSingleTabManager,
   Firestore
 } from 'firebase/firestore';
-import { getAuth, Auth } from 'firebase/auth';
+import {
+  getAuth,
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  Auth,
+} from 'firebase/auth';
 import { getStorage, FirebaseStorage } from 'firebase/storage';
 import { firebaseConfig } from './config';
 
@@ -49,7 +55,15 @@ export function initializeFirebase(): FirebaseServices {
       firestore = getFirestore(firebaseApp);
     }
 
-    const auth = getAuth(firebaseApp);
+    let auth: Auth;
+    try {
+      // Avoid injecting cross-origin /__/auth/iframe.js on every storefront page (fixes Googlebot resource errors & boosts LCP).
+      auth = initializeAuth(firebaseApp, {
+        persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      });
+    } catch {
+      auth = getAuth(firebaseApp);
+    }
     const storage = getStorage(firebaseApp);
 
     cachedServices = { firebaseApp, firestore, auth, storage };

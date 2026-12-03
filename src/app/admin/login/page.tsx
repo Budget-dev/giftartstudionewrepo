@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, browserPopupRedirectResolver, signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { GoogleColorIcon } from '@/components/auth/auth-ornaments';
 
@@ -58,7 +58,7 @@ export default function AdminLoginPage() {
     }
     setLoading(true);
     try {
-      const result = await signInWithPopup(auth, new GoogleAuthProvider());
+      const result = await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
       if (result.user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
         await signOut(auth);
         toast({

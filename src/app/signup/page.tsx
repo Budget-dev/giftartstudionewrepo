@@ -21,6 +21,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithPopup,
   GoogleAuthProvider,
+  browserPopupRedirectResolver,
   updateProfile,
   ConfirmationResult,
   RecaptchaVerifier,
@@ -100,7 +101,7 @@ function SignupContent() {
     setLoading(true);
     const provider = new GoogleAuthProvider();
     try {
-      const result = await signInWithPopup(auth, provider);
+      const result = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       const user = result.user;
 
       const isAdmin = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
